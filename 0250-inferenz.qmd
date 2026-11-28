@@ -112,23 +112,15 @@ Den Anteil der R-Fans bezeichnen wir der Einfachheit halber hier mit `A`^[~~Meis
 
 Das *Grundproblem der Inferenzstatistik* ist, dass wir an Aussagen zur Grundgesamtheit interessiert sind, aber nur eine Stichprobe, also einen Ausschnitt oder eine Teilmenge der Grundgesamtheit (synonym: Population) vorliegen haben.
 Wir müssen also den Anteil der R-Fans *in der Population* auf Basis des Anteils *in der Stichprobe* schließen:
-Wir verallgemeinern oder generalisieren von der Stichprobe auf die Grundgesamtheit, s. Abb. @fig-pop-sample.
+Wir verallgemeinern oder generalisieren von der Stichprobe auf die Grundgesamtheit, s. Abb. [@fig-pop-sample]{.content-visible when-format="html"}[@fig-pop-sample-pdf]{.content-visible unless-format="html"}.
 
 
 
 ```{r}
-#| label: fig-pop-sample
+#| label: pop-sample-daten
+#| cache: false
 #| echo: false
-#| layout-ncol: 2
-#| fig-width: 4
-#| fig-height: 3.4
-#| fig-subcap:
-#|   - "Grundgesamtheit (Population)"
-#|   - "Stichprobe (Sample): dunkel = gewählt, hell = nicht gewählt"
-#| fig-cap: "Population vs. Stichprobe. Die Stichprobe entnimmt einen *Teil* der Daten der Population."
-#| fig-alt: "Zwei Raster aus 120 Kacheln mit den Buchstaben A und B. Links die gesamte Population in Dunkelgrau. Rechts die Stichprobe: gewählte Kacheln in Dunkelgrau, nicht gewählte in hellem Grau."
-library(ggplot2)
-
+# Population: 10 Zeilen x 12 Spalten mit den Buchstaben A und B (gemeinsam für Animation und PDF-Abbildung)
 buchstaben <- c(
   "AAAABAAAAAAA",
   "ABAABABABBAB",
@@ -141,6 +133,129 @@ buchstaben <- c(
   "ABABBABAAAAA",
   "BBAAAABBAAAA"
 )
+
+d_raster <- do.call(rbind, lapply(seq_along(buchstaben), function(i) {
+  data.frame(zeile = i, spalte = 1:12, buchstabe = strsplit(buchstaben[i], "")[[1]])
+}))
+
+ojs_define(
+  raster_df = d_raster,
+  grau_dunkel = dunkelgrau,
+  grau_mittel = mittelgrau,
+  grau_kachel = gitterfarbe,
+  grau_hell = hellgrau
+)
+```
+
+::: {.content-visible when-format="html"}
+Interaktiv (HTML): Ziehen Sie eine Stichprobe, indem Sie auf "Neue Stichprobe" klicken.
+Die Kacheln werden nacheinander zufällig gewählt; rechts sammeln sich die Anteile `A` der bisherigen Stichproben.
+
+```{ojs}
+//| echo: false
+raster = transpose(raster_df)
+pop_anteil = raster.filter(d => d.buchstabe === "A").length / raster.length
+
+viewof sp_n = Inputs.range([5, 60], {label: "Stichprobengröße n", step: 5, value: 30})
+viewof sp_neu = Inputs.button("Neue Stichprobe")
+hist = []
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+{
+  sp_n; // bei neuem n den Verlauf zurücksetzen
+  hist.length = 0;
+}
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+fmt_pct = z => (100 * z).toLocaleString("de-DE", {maximumFractionDigits: 0}) + " %"
+
+zeichne = (wahl, phase, p_stipro, verlauf) => {
+  const gewaehlt = new Set(wahl);
+  const farb = d => phase === "pop" || gewaehlt.has(d.i)
+    ? {kachel: grau_kachel, text: grau_dunkel, op: 1}
+    : {kachel: grau_hell, text: grau_mittel, op: 0.5};
+  const daten = raster.map((d, i) => ({...d, i, ...farb({i})}));
+  const gitter = Plot.plot({
+    width: Math.min(width, 460), aspectRatio: 1.2, margin: 4,
+    x: {axis: null, padding: 0.06}, y: {axis: null, padding: 0.06, reverse: true},
+    marks: [
+      Plot.cell(daten, {x: "spalte", y: "zeile", fill: "kachel", fillOpacity: "op"}),
+      Plot.text(daten, {x: "spalte", y: "zeile", text: "buchstabe", fill: "text", fontSize: 18})
+    ]
+  });
+  const skala = Plot.plot({
+    width: Math.min(width, 460), height: 150, marginLeft: 12, marginRight: 12,
+    x: {domain: [0, 1], label: "Anteil A in der Stichprobe →", tickFormat: ".0%"},
+    y: {axis: null},
+    marks: [
+      Plot.ruleX([pop_anteil], {stroke: "currentColor", strokeDasharray: "5,4", strokeWidth: 1.5,
+        strokeOpacity: phase === "fertig" || verlauf.length > 0 ? 1 : 0}),
+      Plot.dot(verlauf, Plot.dodgeY({x: d => d, fill: grau_dunkel, fillOpacity: 0.7, r: 5, anchor: "middle"})),
+      Plot.text(phase === "fertig" || verlauf.length > 0 ? [pop_anteil] : [], {x: d => d, frameAnchor: "top",
+        dy: 4, text: d => "Population: " + fmt_pct(d), fill: "currentColor"})
+    ]
+  });
+  const info = phase === "pop"
+    ? "Population: alle 120 Kacheln. Wie groß ist der Anteil von A? (unbekannt)"
+    : `Stichprobe: ${wahl.length} von ${raster.length} Kacheln gezogen – Anteil A: ${fmt_pct(p_stipro)}`
+      + (phase === "fertig" ? `; Population: ${fmt_pct(pop_anteil)}` : "");
+  return html`<div style="display:flex; flex-direction:column; gap:0.5rem; align-items:center">
+    ${gitter}${skala}
+  </div><p style="text-align:center; margin-top:0.5rem"><em>${info}</em></p>`;
+}
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-pop-sample
+//| fig-cap: "Population vs. Stichprobe (interaktiv). Die Stichprobe entnimmt einen *Teil* der Daten der Population; ihr Anteil von A weicht zufällig vom Anteil in der Population ab."
+//| fig-alt: "Raster aus 120 Kacheln mit den Buchstaben A und B. Zunächst ist die gesamte Population dunkel. Dann werden zufällig Kacheln für die Stichprobe gewählt, die übrigen werden hell. Rechts sammeln sich die Anteile von A der bisherigen Stichproben um den Anteil in der Population."
+{
+  sp_neu;
+  let stop = false;
+  invalidation.then(() => { stop = true; });
+  const n = sp_n;
+  const reihenfolge = d3.shuffle(d3.range(raster.length)).slice(0, n);
+  yield zeichne([], "pop", NaN, hist);
+  await Promises.delay(sp_neu === 0 ? 1200 : 700);
+  const wahl = [];
+  for (const i of reihenfolge) {
+    if (stop) return;
+    wahl.push(i);
+    const p = wahl.filter(j => raster[j].buchstabe === "A").length / wahl.length;
+    yield zeichne(wahl, "ziehen", p, hist);
+    await Promises.delay(Math.max(40, 1500 / n));
+  }
+  if (stop) return;
+  const p_end = wahl.filter(j => raster[j].buchstabe === "A").length / wahl.length;
+  hist.push(p_end);
+  yield zeichne(wahl, "fertig", p_end, hist);
+}
+```
+
+:::
+
+::: {.content-visible unless-format="html"}
+
+```{r}
+#| label: fig-pop-sample-pdf
+#| echo: false
+#| layout-ncol: 2
+#| fig-width: 4
+#| fig-height: 3.4
+#| fig-subcap:
+#|   - "Grundgesamtheit (Population)"
+#|   - "Stichprobe (Sample): dunkel = gewählt, hell = nicht gewählt"
+#| fig-cap: "Population vs. Stichprobe. Die Stichprobe entnimmt einen *Teil* der Daten der Population."
+#| fig-alt: "Zwei Raster aus 120 Kacheln mit den Buchstaben A und B. Links die gesamte Population in Dunkelgrau. Rechts die Stichprobe: gewählte Kacheln in Dunkelgrau, nicht gewählte in hellem Grau."
+library(ggplot2)
+
 # gewählte Spalten je Zeile (Stichprobe)
 gewaehlt <- list(1:11, c(4, 6, 8), c(2, 4, 8, 9, 11, 12), c(5, 6, 7, 12),
                  c(2, 5, 8, 10), c(1, 4, 6, 11, 12), c(3, 4, 5, 9, 10, 11),
@@ -175,6 +290,9 @@ plot_raster <- function(d, nur_gewaehlt_hervorheben) {
 plot_raster(d_pop, FALSE)
 plot_raster(d_pop, TRUE)
 ```
+
+:::
+
 
 
 
