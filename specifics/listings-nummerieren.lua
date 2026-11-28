@@ -83,6 +83,19 @@ function Div(el)
   if changed then return el end
 end
 
+-- pre-ast: statischer Code-Block (kein Chunk) mit Klasse .lst-auto
+-- (```{.r .lst-auto}) wird ebenfalls nummeriert
+function CodeBlock(b)
+  if b.classes:includes("lst-auto") and b.identifier == "" then
+    n = n + 1
+    b.identifier = "lst-auto-" .. stem .. "-" .. n
+    if not b.attributes["lst-cap"] then
+      b.attributes["lst-cap"] = "[\u{00A0}]{." .. PLATZHALTER .. "}"
+    end
+    return b
+  end
+end
+
 -- post-ast: Platzhalter-Beschriftung leeren
 function FloatRefTarget(float)
   if float.type ~= "Listing" or float.caption_long == nil then return nil end
