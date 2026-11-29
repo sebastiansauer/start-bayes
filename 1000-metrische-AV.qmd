@@ -1423,14 +1423,17 @@ s. @fig-penguines1?
 ```{r}
 #| echo: false
 #| label: fig-penguines1
-#| fig-cap: "Verteilung des Körpergewichts dreier Arten von Pinguinen -- Geom Violine"
-#| fig-alt: "Violindiagramm des Körpergewichts für die drei Pinguinarten Adelie, Chinstrap und Gentoo (je eigene Farbe); Adelie und Chinstrap liegen ähnlich tief, Gentoo ist deutlich schwerer."
-library(ggpubr)
-ggviolin(penguins,
-          x = "species",
-         fill = "species",  # Füllfarbe nach `species`
-          y = "body_mass_g") +
+#| fig-cap: "Verteilung des Körpergewichts dreier Arten von Pinguinen -- Raincloud-Plot"
+#| fig-alt: "Raincloud-Diagramm (halbe Dichte, Boxplot und Einzelwerte) des Körpergewichts für die drei Pinguinarten Adelie, Chinstrap und Gentoo (je eigene Farbe); Adelie und Chinstrap liegen ähnlich tief, Gentoo ist deutlich schwerer."
+# Raincloud: halbe Dichte ("Wolke"), Box, Einzelwerte ("Regen")
+ggplot(penguins, aes(x = species, y = body_mass_g, fill = species)) +
+  ggdist::stat_halfeye(adjust = 0.8, width = 0.6, justification = -0.2,
+                         .width = 0, point_colour = NA) +  # Wolke
+  geom_boxplot(width = 0.12, outlier.shape = NA, alpha = 0.6) +
+  ggdist::stat_dots(aes(colour = species), side = "left", justification = 1.15,
+                    width = 0.5, binwidth = 60, show.legend = FALSE) +  # Regen
   scale_fill_manual(values = species_linie) +  # wie in @tbl-penguins
+  scale_colour_manual(values = species_linie) +
   labs(x = "Pinguinart (species)",
        y = "Körpergewicht [g] (body_mass_g)") +
   theme(legend.position = "none")  # Legende überflüssig: Arten stehen auf der x-Achse
