@@ -1207,6 +1207,120 @@ Das liegt daran, dass wir viele Daten haben (`r nrow(kung_erwachsen)` Personen):
 Die Likelihood überstimmt die (ohnehin recht ähnlichen) Prioris.
 Bei kleinen Stichproben kann die Wahl der Priori für $\sigma$ dagegen einen spürbaren Unterschied machen. $\square$
 
+### Bayesbox für stetige Parameter {#sec-bayesbox-stetig}
+
+Beim Globusversuch konnte der Parameter nur endlich viele Werte annehmen,
+oder wir haben ihn auf ein paar Werte beschränkt.
+Die Parameter $\mu$ und $\sigma$ des Kung-Modells sind dagegen *stetig*:
+Dazwischen liegen unendlich viele Werte.
+Eine Bayesbox kann man trotzdem rechnen.
+Der Trick: Wir ersetzen das Kontinuum durch ein *Gitter* von Parameterwerten
+und tun so, als gäbe es nur diese.
+Mit zwei Parametern ist das Gitter zweidimensional:
+Jede Zeile der Bayesbox ist eine Kombination aus einem $\mu$- und einem $\sigma$-Wert.
+
+Damit die Tabelle kurz bleibt, rechnen wir mit einer kleinen Stichprobe von zehn zufällig gezogenen Erwachsenen.
+(Bei den 352 Personen wäre die Post-Verteilung so schmal,
+dass ein grobes Gitter sie verfehlen würde.)
+Als Prioris verwenden wir wieder $\mu \sim \mathcal{N}(178, 20)$ und $\sigma \sim \mathcal{E}(1/8)$.
+
+```{r}
+#| lst-cap: "Eine Bayesbox für zwei stetige Parameter: ein Gitter aus 10 x 10 Kombinationen"
+set.seed(42)
+kung_10 <- kung_erwachsen |> slice_sample(n = 10)
+
+bayesbox_kung <-
+  expand_grid(
+    # Gitter: 10 Werte für mu, 10 Werte für sigma, alle Kombinationen
+    mu    = seq(145, 175, length.out = 10),
+    sigma = seq(3, 16, length.out = 10)) |>
+  rowwise() |>
+  mutate(
+    Priori = dnorm(mu, mean = 178, sd = 20) * dexp(sigma, rate = 1/8),
+    # Likelihood: Produkt der Dichten aller 10 Körpergrößen
+    Likelihood = prod(dnorm(kung_10$height, mean = mu, sd = sigma))) |>
+  ungroup() |>
+  mutate(
+    unstd_Post = Likelihood * Priori,
+    Post = unstd_Post / sum(unstd_Post))
+```
+
+Das Gitter hat `r nrow(bayesbox_kung)` Zeilen.
+@tbl-bayesbox-kung zeigt die sechs Zeilen (Hypothesen) mit der höchsten Post-Wahrscheinlichkeit.
+
+```{r}
+#| label: tbl-bayesbox-kung
+#| tbl-cap: "Bayesbox für das Kung-Modell (Ausschnitt): die 6 Gitterpunkte mit der höchsten Post-Wahrscheinlichkeit"
+bayesbox_kung |>
+  slice_max(Post, n = 6) |>
+  mutate(
+    mu = round(mu, 1),
+    sigma = round(sigma, 1),
+    across(c(Priori, Likelihood, unstd_Post),
+           \(x) format(x, digits = 2, scientific = TRUE)),
+    Post = round(Post, 3)) |>
+  knitr::kable()
+```
+
+Die Gitterpunkte (Parameterkombinationen) mit viel Post-Wahrscheinlichkeit liegen beieinander.
+@fig-bayesbox-kung-fliesen zeigt alle Zellen der Bayesbox als Fliesendiagramm:
+Je dunkler eine Fliese, desto mehr Post-Wahrscheinlichkeit hat die zugehörige Kombination aus $\mu$ und $\sigma$.
+
+```{r}
+#| label: fig-bayesbox-kung-fliesen
+#| fig-cap: "Die Bayesbox als Fliesendiagramm: Jede Fliese ist ein Gitterpunkt (Kombination aus mu und sigma), die Grauintensität zeigt die Post-Wahrscheinlichkeit."
+#| fig-alt: "Fliesendiagramm mit μ (Mittelwert der Körpergröße, 145 bis 175 cm) auf der x-Achse und σ (Streuung, 3 bis 16 cm) auf der y-Achse. Die 100 Fliesen sind grau gefüllt; dunkle Fliesen liegen um μ von etwa 155 bis 160 cm und σ von etwa 7 bis 10 cm, die übrigen sind fast weiß."
+bayesbox_kung |>
+  ggplot() +
+  aes(x = mu, y = sigma, fill = Post) +
+  geom_tile() +
+  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"),
+       y = expression("Streuung der Körpergröße [cm] (" * sigma * ")"),
+       fill = "Post") +
+  guides(fill = "none")
+```
+
+Zum Vergleich berechnen wir das gleiche Modell mit Stan, @tbl-bayesbox-vs-stan.
+Aus der Bayesbox bekommen wir den Post-Mittelwert, indem wir jeden Parameterwert
+mit seiner Post-Wahrscheinlichkeit gewichten.
+
+```{r}
+#| results: hide
+m_kung_10 <-
+  stan_glm(height ~ 1,
+           prior_intercept = normal(178, 20),
+           prior_aux = exponential(1/8),
+           refresh = 0,
+           data = kung_10)
+```
+
+```{r}
+#| label: tbl-bayesbox-vs-stan
+#| tbl-cap: "Post-Mittelwerte von mu und sigma: Bayesbox (Gitter) vs. Stan"
+post_stan <- as_tibble(m_kung_10)
+
+tibble(
+  Methode = c("Bayesbox (Gitter)", "Stan"),
+  mu = c(sum(bayesbox_kung$mu * bayesbox_kung$Post),
+         mean(post_stan$`(Intercept)`)),
+  sigma = c(sum(bayesbox_kung$sigma * bayesbox_kung$Post),
+            mean(post_stan$sigma))) |>
+  knitr::kable(digits = 2)
+```
+
+Die beiden Methoden liefern ähnliche Ergebnisse;
+Abweichungen kommen vom groben Gitter und von der Zufallsstichprobe bei Stan.
+Mit einem feineren Gitter würde die Bayesbox noch näher an das Stan-Ergebnis rücken.
+
+Warum nutzen wir dann nicht immer die Bayesbox?
+Die Zahl der Zeilen wächst mit jedem weiteren Parameter *exponentiell*:
+Bei 10 Gitterwerten pro Parameter sind es mit zwei Parametern 100 Zeilen,
+mit drei Parametern 1000 und mit zehn Parametern zehn Milliarden.
+Außerdem müsste das Gitter bei vielen Daten sehr fein sein,
+damit es die schmale Post-Verteilung trifft.
+Stan dagegen zieht Stichproben vor allem dort, wo die Post-Wahrscheinlichkeit hoch ist,
+und bleibt auch bei vielen Parametern handhabbar. $\square$
+
 ## Aufgaben
 
 ### Papier-und-Bleistift-Aufgaben
