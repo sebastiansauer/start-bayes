@@ -68,15 +68,51 @@ Ab diesem Kapitel benötigen Sie *Stan*, eine Software zur Berechnung von Bayes-
 
 
 
-Wir benötigen den Datensatz `penguins` aus dem R-Paket `{palmerpenguins}`. Die Daten stammen von @gorman2014 und wurden als R-Paket von @horst2020 aufbereitet.
+### Der Pinguin-Datensatz {#sec-penguins-daten}
+
+Ab diesem Kapitel nutzen wir immer wieder den Datensatz `penguins` aus dem R-Paket `{palmerpenguins}`. Die Daten stammen von @gorman2014 und wurden als R-Paket von @horst2020 aufbereitet.
+Der Datensatz enthält Messungen an Pinguinen dreier Arten, die auf Inseln des Palmer-Archipels (Antarktis) erhoben wurden.
+
+![Possierlich: Die Pinguine [@horst_statistics_2024]](img/penguins.png){#fig-penguins width="50%" fig-alt="Zeichnung von drei Pinguinen vor bunten Farbklecksen: links ein Zügelpinguin (Chinstrap) vor Lila, in der Mitte ein Eselspinguin (Gentoo) mit ausgebreiteten Flügeln vor Petrol, rechts ein Adeliepinguin vor Orange."}
+
+:::{#exr-peng-start}
+### Machen Sie sich mit den Pinguinen vertraut
+
+Machen Sie sich zunächst mit dem Pinguin-Datensatz vertraut. 
+Importieren Sie den Datensatz (s. unten) und verschaffen Sie sich einen Überblick über 
+die Verteilungen jeder Variablen des Datensatzes. $\square$
+:::
+
+**Datenimport.** Hier erklären wir einmal ausführlich, wie Sie den Datensatz importieren; in den folgenden Kapiteln verweisen wir nur noch auf diesen Abschnitt.
+Sie haben zwei Möglichkeiten; beide sind okay.
+
+*Möglichkeit 1: Über das R-Paket.* Das Paket `palmerpenguins` installieren Sie auf gewohnte Art (`install.packages("palmerpenguins")`); dann steht der Datensatz `penguins` zur Verfügung:
 
 ```{r Post-Regression-3}
 library(palmerpenguins)  # Datensatz `penguins`
 
+data("penguins", package = "palmerpenguins")
 head(penguins, n = 5)
 ```
 
-Der Datensatz enthält Messungen an Pinguinen dreier Arten, die auf Inseln des Palmer-Archipels (Antarktis) erhoben wurden.
+*Möglichkeit 2: Über eine CSV-Datei aus dem Internet.* Der Datensatz liegt auch als CSV-Datei auf GitHub vor (Sammlung *Rdatasets*). Sie können ihn direkt über die URL einlesen:
+
+```{r import-penguins}
+#| results: "hide"
+#| message: false
+#| eval: false
+penguins_url <- paste0(
+  "https://vincentarelbundock.github.io/Rdatasets/",
+  "csv/palmerpenguins/penguins.csv")
+
+penguins <- read.csv(penguins_url)
+```
+
+Alternativ laden Sie die CSV-Datei herunter und lesen sie von Ihrer Festplatte ein (`read.csv("pfad/zu/penguins.csv")`):
+
+{{< downloadthis data/penguins.csv dname="penguins" >}}
+
+Beachten Sie: Die CSV-Version aus *Rdatasets* hat eine zusätzliche Spalte `rownames` und kann sich in Details (z. B. Variablentypen) vom Paket-Datensatz unterscheiden. $\square$
 
 ::: {.content-visible when-format="html"}
 ::: {.callout-note}

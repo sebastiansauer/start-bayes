@@ -46,6 +46,7 @@ In diesem Kapitel werden die üblichen R-Pakete benötigt.
 library(rstanarm)   # Bayes-Modelle
 library(tidyverse)  # Datenjudo
 library(easystats)  # Statistik-Komfort
+library(palmerpenguins)  # Datensatz "penguins"
 ```
 
 
@@ -76,33 +77,7 @@ Alternativ können Sie die Daten herunterladen [@kidiq].
 data("kidiq", package = "rstanarm")
 ```
 
-Außerdem benötigen wir den Datensatz `penguins`.
-Sie können den Datensatz `penguins` entweder über den Pfad importieren oder über das zugehörige R-Paket. Beide Möglichkeiten sind okay.
-
-
-```{r import-penguins}
-#| results: "hide"
-#| message: false
-#| eval: false
-penguins_url <- paste0(
-  "https://vincentarelbundock.github.io/Rdatasets/",
-  "csv/palmerpenguins/penguins.csv")
-
-penguins <- read.csv(penguins_url)
-```
-
-{{< downloadthis data/penguins.csv dname="penguins" >}}
-
-
-
-```{r}
-data("penguins", package = "palmerpenguins")
-```
-
-
-
-
-
+Außerdem benötigen wir den Pinguin-Datensatz `penguins`; Informationen zum Datensatz und zum Import finden Sie in @sec-penguins-daten.
 
 :::{#exm-skalenniveaus}
 ### Was waren noch mal die Skalenniveaus?
@@ -1494,7 +1469,7 @@ Der Unterschied im mittleren Gewicht von den Gruppen Chinstrap und Gentoo zur Re
 #| fig-alt: "Posteriori-Dichten der Unterschiede zur Referenzart Adelie, das 95 %-HDI blau eingefärbt: Chinstrap liegt um null und überdeckt die gepunktete Nulllinie, Gentoo liegt weit rechts bei gut 1300 g."
 #| label: fig-m106-params
 
-plot(hdi(m10.6)) +
+plot(bayestestR::hdi(m10.6)) +
   scale_fill_intervall()
 ```
 
@@ -1648,7 +1623,7 @@ Der Wechsel der Referenzkategorie ändert nichts Wesentliches am Modell, s. @tbl
 ```{r echo = TRUE}
 #| results: hide
 m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-hdi(m10.6a)
+bayestestR::hdi(m10.6a)
 ```
 
 
@@ -1657,7 +1632,7 @@ hdi(m10.6a)
 #| tbl-cap: "m10.6a mit geänderter Referenzkategorie; die Effekte der UVs bleiben gleich."
 #| label: tbl-m106a
 m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-hdi(m10.6a) |> display()
+bayestestR::hdi(m10.6a) |> display()
 ```
 
 
