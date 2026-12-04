@@ -5,7 +5,7 @@ library(patchwork)
 # library(tidybayes)
 # library(bayesplot)
 
-# Genutzt für Abb 8.2 (m_kung) in Start-Bayes 8.3.4
+# Genutzt für das Adelie-Modell (m_adelie) in Kap. 8 (img/kruschke_plot3.png)
 
 # Source: https://bookdown.org/content/3686/16.html
 
@@ -144,7 +144,7 @@ p5 <- tibble(
 p6 <- tibble(
   x = 0.5,
   y = 0.5,
-  label = "italic(h[i])"
+  label = "italic(f[i])"
 ) |>
   ggplot(aes(x = x, y = y, label = label)) +
   geom_text(color = col1, family = "Times", parse = TRUE, size = 7) +

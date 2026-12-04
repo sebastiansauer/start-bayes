@@ -40,6 +40,7 @@ library(tidyverse)
 library(easystats)
 library(rstanarm)  # Bayes-Golem
 library(ggpubr)  # Datenvisualisierung
+library(palmerpenguins)  # Pinguin-Daten
 ```
 
 
@@ -55,27 +56,21 @@ Da wir in diesem Kapitel immer mal wieder eine Funktion aus dem R-Paket `{easyst
 
 
 
-In diesem Kapitel benötigen wir den Datensatz zu den !Kung-Leuten, aus der Datei `Howell1a.csv`, @mcelreath2020.
-
-
-{{< downloadthis data/Howell1a.csv dname="Howell1a" label = "Download CSV">}}
-{{< downloadthis data/Howell1a.xlsx dname="Howell1a" label = "Download XLSX">}}
+In diesem Kapitel benötigen wir (wie im letzten Kapitel) den Datensatz zu den Pinguinen aus dem R-Paket `{palmerpenguins}` [@gorman2014; @horst2020].
 
 
 ```{r Post-Regression-2}
 #| fig-asp: 0.5
 #| message: false
-kung_path <- paste0(
-  "https://raw.githubusercontent.com/sebastiansauer/",
-  "Lehre/main/data/Howell1a.csv")  # <1>
-
-kung <- read.csv(kung_path)   # <2>
-
-kung_erwachsen <- kung |> filter(age > 18)  # <3>
+adelie <- penguins |>   # <1>
+  filter(species == "Adelie") |>   # <2>
+  drop_na(flipper_length_mm, body_mass_g) |>   # <3>
+  mutate(body_mass_kg = body_mass_g / 1000)  # <4>
 ```
-1. Pfad zum Datensatz; Sie müssen online sein, um die Daten herunterzuladen.
-2. Daten einlesen
-3. Auf Erwachsene Personen begrenzen (d. h. Alter > 18)
+1. Datensatz `penguins` aus dem Paket `{palmerpenguins}`
+2. Auf die Art Adelie begrenzen
+3. Pinguine ohne Angabe zu Flossenlänge oder Körpermasse entfernen
+4. Körpermasse von Gramm in Kilogramm umrechnen
 
 ::: {.content-visible when-format="html"}
 ::: {.callout-note}
@@ -101,7 +96,7 @@ Erklären Sie kurz, was eine Post-Verteilung ist -- insbesondere im Zusammenhang
 
 
 Dieses Kapitel stellt ein einfaches Regressionsmodell vor,
-bei dem die Körpergröße auf das Gewicht zurückgeführt wird; also ein sehr eingängiges Modell.
+bei dem die Flossenlänge auf die Körpermasse zurückgeführt wird; also ein sehr eingängiges Modell.
 Neu (im Vergleich zu einer Frequentistischen Regression mit `lm`) ist dabei lediglich, dass die drei Parameter des Modells -- $\beta_0$, $\beta_1$, $\sigma$ -- jetzt über eine Post-Verteilung verfügen. 
 Die Post-Verteilung ist der Zusatznutzen der Bayes-Statistik.
 Die "normale" Regression hat uns nur einzelne Werte für die Modellparameter geliefert ("Punktschätzer"). 
@@ -115,43 +110,35 @@ das ist informationsreicher als mit der Frequentistischen Regressionsanalyse.
 
 
 
-### Statistiken zum !Kung-Datensatz
+### Statistiken zum Adelie-Datensatz
 
-```{r}
-#| echo: false
-rm(kung)
-rm(kung_erwachsen)
-```
-
-
-@tbl-kung1 zeigt die zentralen deskriptiven Statistiken zum !Kung-Datensatz.
+@tbl-adelie1 zeigt die zentralen deskriptiven Statistiken zum Adelie-Datensatz.
 
 ```{r Post-Regression-3}
 #| echo: true
 #| eval: true
 #| results: hide
-Kung_path <- "data/Howell1a.csv"  
-kung <- read_csv(Kung_path)  
-
-kung_erwachsen <- kung |> filter(age > 18)
-
-describe_distribution(kung_erwachsen)
+adelie |> 
+  select(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_kg) |> 
+  describe_distribution()
 ```
 
 
 
 ```{r eval = TRUE}
 #| echo: false
-#| label: tbl-kung1
-#| tbl-cap: "Verteilung der (metrischen) Variablen im !Kung-Datensatz"
-describe_distribution(kung_erwachsen) |> 
+#| label: tbl-adelie1
+#| tbl-cap: "Verteilung der (metrischen) Variablen im Adelie-Datensatz"
+adelie |> 
+  select(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_kg) |> 
+  describe_distribution() |> 
   as.data.frame() |>
   select(-Skewness, -Kurtosis, -n_Missing, -IQR) |>
   knitr::kable()
 ```
 
 
-Wie aus @tbl-kung1 abzulesen ist, liegt das mittlere Körpergewicht (`weight`) bei ca. 45 kg (SD ca. 7 kg).
+Wie aus @tbl-adelie1 abzulesen ist, liegt die mittlere Körpermasse (`body_mass_kg`) bei ca. 3,7 kg (SD ca. 0,5 kg).
 
 
 
@@ -163,41 +150,43 @@ was essenziell ist, wenn man Erkenntnisse aus den Daten gewinnen will.
 Das Paket `ggpubr` und die Pakete des `tidyverse` bieten ein paar nette Hilfen zur explorativen Datenanalyse.
 Was man im Rahmen einer EDA stets prüfen sollte, sind fehlende Werte. 
 Gibt es in diesem Datensatz fehlende Werte?
-Nein, s. @fig-na.
+Bei Flossenlänge und Körpermasse nicht (die haben wir ja entfernt);
+nur beim Geschlecht fehlen ein paar Angaben, s. @fig-na.
 
 ```{r}
-#| fig-cap: Fehlende Werte -- fehlen.
-#| fig-alt: "Balkendiagramm der Anzahl fehlender Werte (y-Achse) für die Variablen Größe, Gewicht, Alter und Geschlecht (x-Achse): Es ist kein einziger Balken zu sehen, alle Anzahlen sind null."
+#| fig-cap: Fehlende Werte -- nur beim Geschlecht.
+#| fig-alt: "Balkendiagramm der Anzahl fehlender Werte (y-Achse) für die Variablen Flossenlänge, Körpermasse, Schnabellänge und Geschlecht (x-Achse): Nur beim Geschlecht ist ein Balken zu sehen, mit 5 fehlenden Werten; bei den übrigen Variablen sind alle Anzahlen null."
 #| label: fig-na
-kung_erwachsen |> 
+adelie |> 
+  select(flipper_length_mm, body_mass_kg, bill_length_mm, sex) |> 
   summarise(across(everything(), ~ sum(is.na(.x)))) |> 
   pivot_longer(everything(), names_to = "Variable", values_to = "Fehlende Werte") |>
-  mutate(Variable = recode(Variable, height = "Größe", weight = "Gewicht",
-                           age = "Alter", male = "Geschlecht")) |>
+  mutate(Variable = recode(Variable, flipper_length_mm = "Flossenlänge", body_mass_kg = "Körpermasse",
+                           bill_length_mm = "Schnabellänge", sex = "Geschlecht")) |>
   ggbarplot(x = "Variable", y = "Fehlende Werte")
 ```
 
 
 
-Betrachten wir als Nächstes die Verteilung der *numerischen* Variablen des Datensatzes, s. @fig-kung_erwachsen-hists.
+Betrachten wir als Nächstes die Verteilung der *numerischen* Variablen des Datensatzes, s. @fig-adelie-hists.
 
 
 ```{r}
 #| eval: false
-kung_erwachsen |> 
-  select(age, height, weight) |> 
+adelie |> 
+  select(bill_length_mm, flipper_length_mm, body_mass_kg) |> 
   pivot_longer(everything(), names_to = "Variable", values_to = "Wert") |> 
   gghistogram(x = "Wert", facet.by = "Variable", scales = "free")
 ```
 
 
 ```{r}
-#| label: fig-kung_erwachsen-hists
+#| label: fig-adelie-hists
 #| echo: false
 #| fig-cap: "Verteilung (als Histogramme dargestellt) der numerischen Variablen des Datensatzes"
-#| fig-alt: "Drei Histogramme mit blauer Dichtekurve nebeneinander: Alter (age) rechtsschief mit langem Ausläufer zu hohen Werten; Größe (height) recht symmetrisch, aber mit zwei Gipfeln um 150 und 160 cm; Gewicht (weight) annähernd symmetrisch mit Gipfel um 45 kg."
-kung_erwachsen |> 
-  select(age, height, weight) |>  # Fixed duplicate 'age' column
+#| fig-alt: "Drei Histogramme mit blauer Dichtekurve nebeneinander: Schnabellänge (bill_length_mm) annähernd symmetrisch mit Gipfel um 39 mm; Flossenlänge (flipper_length_mm) annähernd symmetrisch mit Gipfel um 190 mm; Körpermasse (body_mass_kg) leicht rechtsschief mit Gipfel um 3,6 kg."
+adelie |> 
+  select(bill_length_mm, flipper_length_mm, body_mass_kg) |>
   pivot_longer(cols = everything(), names_to = "variable", values_to = "value") |>  # Pivot to long format
   ggplot(aes(x = value)) +
   geom_histogram(aes(y = after_stat(density))) +  # Histogram with density scaling
@@ -207,27 +196,26 @@ kung_erwachsen |>
   labs(y = "Wahrscheinlichkeitsdichte")
 ```
 
-Wie man in @fig-kung_erwachsen-hists sieht, ist Alter (`age`) rechtsschief verteilt,
-wohingegen Größe (`height`) und Gewicht (`weight`) deutlich symmetrischer oder sogar normalverteilt sind.
-`height` ist bimodal (zweigipflig), 
-vermutlich auf Grund der Vermischung der Verteilung der beiden Geschlechter.
+Wie man in @fig-adelie-hists sieht, sind alle drei Variablen recht symmetrisch,
+die Körpermasse (`body_mass_kg`) ist leicht rechtsschief;
+Schnabel- und Flossenlänge sind annähernd normalverteilt.
 Betrachten wir nun die Verteilung der *kategorialen* Variablen des Datensatzes:
-Es gibt etwas mehr Männer als Frauen im Datensatz.
+Es gibt gleich viele Weibchen wie Männchen im Datensatz, bei ein paar Tieren fehlt die Angabe.
 
 ```{r}
-kung_erwachsen |> 
-  count(male) |> 
-  mutate(Anteil_maenner = n / sum(n))
+adelie |> 
+  count(sex) |> 
+  mutate(Anteil = n / sum(n))
 ```
 
 <!-- 
 
 ```{r}
-#| label: fig-kung_erwachsen-bars
+#| label: fig-adelie-bars
 #| fig-cap: "Verteilung (als Balkendiagramme dargestellt) der kategorialen Variablen des Datensatzes"
-kung_erwachsen |> 
-  count(male) |> 
-  ggbarplot(x = "male", y = "n")
+adelie |> 
+  count(sex) |> 
+  ggbarplot(x = "sex", y = "n")
 ```
  -->
 
@@ -239,26 +227,27 @@ Die Korrelationen der (numerischen) Variablen sind in @fig-num-korrs dargestellt
 ```{r}
 #| label: fig-num-korrs
 #| fig-cap: "Korrelationsmatrix"
-#| fig-alt: "Farbige Korrelationsmatrix (Heatmap) der Variablen height, weight, age und male; blaue Kacheln stehen für positive, rote für negative Korrelationen. Kräftig blau sind height mit weight (0,75) und height mit male (0,70), mittel blau weight mit male (0,53); Alter korreliert nur schwach (−0,19 bis 0,01)."
-kung_erwachsen |> 
+#| fig-alt: "Farbige Korrelationsmatrix (Heatmap) der Variablen flipper_length_mm, body_mass_kg, bill_length_mm und bill_depth_mm; blaue Kacheln stehen für positive Korrelationen. Alle Korrelationen sind positiv und mittelstark: Körpermasse mit Schnabeltiefe (0,58) und Schnabellänge (0,55) am stärksten, Flossenlänge mit Körpermasse 0,47, mit Schnabellänge 0,33 und mit Schnabeltiefe 0,31."
+adelie |> 
+  select(flipper_length_mm, body_mass_kg, bill_length_mm, bill_depth_mm) |> 
   correlation() |> 
   summary() |> 
   plot()
 ```
 
 
-Starke Zusammenhänge finden sich (wenig überraschend) zwischen Größe und Gewicht sowie zwischen Geschlecht und Größe/Gewicht.
+Mittelstarke Zusammenhänge finden sich (wenig überraschend) zwischen Flossenlänge und Körpermasse sowie zwischen Körpermasse und den Schnabelmaßen: Größere Tiere sind in mehreren Maßen größer.
 
 
 :::{#exr-Bonus}
 ### Vertiefung: EDA-Bericht
 
-Probieren Sie mal die folgende Funktion aus, die Ihnen einen Überblick über die Daten erstellt: `describe_distribution(kung_erwachsen)` (aus dem Paket `{datawizard}`, Teil von `{easystats}`). $\square$
+Probieren Sie mal die folgende Funktion aus, die Ihnen einen Überblick über die Daten erstellt: `describe_distribution(adelie)` (aus dem Paket `{datawizard}`, Teil von `{easystats}`). $\square$
 :::
 
 
 
-### Der Zusammenhang von Gewicht und Größe
+### Der Zusammenhang von Körpermasse und Flossenlänge
 
 
 
@@ -268,15 +257,15 @@ Je mehr sie zusammenhängen, desto besser kann man $X$ nutzen, um $Y$ vorherzusa
 Hängen $X$ und $Y$ zusammen, heißt das nicht (unbedingt), 
 dass es einen *kausalen* Zusammenhang zwischen $X$ und $Y$ gibt.
 *Linear* ist ein Zusammenhang, wenn der Zuwachs in $Y$ relativ zu $X$ konstant ist: wenn $X$ um eine Einheit steigt, steigt $Y$ immer um $b$ Einheiten (nicht kausal, sondern deskriptiv gemeint).^[
-Datenquelle: [@howell1a; @mcelreath2020].]
-Laden wir die !Kung-Daten und visualisieren wir uns den Zusammenhang zwischen *Gewicht* (X, UV) und *Größe* (Y, AV), @fig-kung-zshg.
+Datenquelle: [@gorman2014; @horst2020].]
+Visualisieren wir uns den Zusammenhang zwischen *Körpermasse* (X, UV) und *Flossenlänge* (Y, AV) der Adelie-Pinguine, @fig-adelie-zshg.
 
 
 
 
 ::: {.content-visible when-format="html"}
 
-:::::{#fig-kung-zshg}
+:::::{#fig-adelie-zshg}
 
 
 
@@ -287,14 +276,14 @@ Laden wir die !Kung-Daten und visualisieren wir uns den Zusammenhang zwischen *G
 ### Mit `ggplot2`
 
 ```{r}
-#| label: kung-zshg-ggplot
-#| fig-alt: "Streudiagramm Körpergewicht in kg (x-Achse, etwa 31 bis 63) gegen Körpergröße in cm (y-Achse, etwa 136 bis 180) mit blauer Regressionsgerade samt hellblauem Unsicherheitsband: Die Punktwolke steigt deutlich linear an."
-kung_erwachsen |>
+#| label: adelie-zshg-ggplot
+#| fig-alt: "Streudiagramm Körpermasse in kg (x-Achse, etwa 2,9 bis 4,8) gegen Flossenlänge in mm (y-Achse, etwa 172 bis 210) mit blauer Regressionsgerade samt hellblauem Unsicherheitsband: Die Punktwolke steigt leicht, aber erkennbar linear an."
+adelie |>
   ggplot(
-       aes(x = weight, y = height)) +
+       aes(x = body_mass_kg, y = flipper_length_mm)) +
   geom_point(alpha = .4) +
   geom_smooth(method = "lm") +
-  labs(x = "Körpergewicht [kg] (weight)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse [kg] (body_mass_kg)", y = "Flossenlänge [mm] (flipper_length_mm)")
 ```
 
 
@@ -302,17 +291,17 @@ kung_erwachsen |>
 
 ```{r}
 #| eval: false
-ggscatter(kung_erwachsen,
-          x = "weight", y = "height",
-          xlab = "Körpergewicht [kg] (weight)", ylab = "Körpergröße [cm] (height)",
+ggscatter(adelie,
+          x = "body_mass_kg", y = "flipper_length_mm",
+          xlab = "Körpermasse [kg] (body_mass_kg)", ylab = "Flossenlänge [mm] (flipper_length_mm)",
           add = "reg.line")
 ```
 
 ```{r}
 #| echo: false
-#| fig-alt: "Mit ggpubr erstelltes Streudiagramm weight (x-Achse) gegen height (y-Achse) mit blauer Regressionsgerade: dieselbe deutlich ansteigende Punktwolke wie in der ggplot2-Variante."
-ggscatter(kung_erwachsen,
-          x = "weight", y = "height",
+#| fig-alt: "Mit ggpubr erstelltes Streudiagramm body_mass_kg (x-Achse) gegen flipper_length_mm (y-Achse) mit blauer Regressionsgerade: dieselbe ansteigende Punktwolke wie in der ggplot2-Variante."
+ggscatter(adelie,
+          x = "body_mass_kg", y = "flipper_length_mm",
           add = "reg.line",
           color = dunkelgrau,
           alpha = .7,
@@ -328,7 +317,7 @@ ggscatter(kung_erwachsen,
 
 
 
-Der Zusammenhang zwischen Gewicht (X) und Größe (Y)
+Der Zusammenhang zwischen Körpermasse (X) und Flossenlänge (Y)
 
 :::::
 
@@ -343,20 +332,20 @@ aequivalenten Darstellungen als normale Abbildung. -->
 
 ```{r}
 #| echo: false
-#| label: fig-kung-zshg
-#| fig-cap: "Der Zusammenhang zwischen Gewicht (X) und Größe (Y)"
-#| fig-alt: "Streudiagramm Körpergewicht in kg (x-Achse) gegen Körpergröße in cm (y-Achse) mit Regressionsgerade samt Unsicherheitsband: Die Punktwolke steigt deutlich linear an."
-kung_erwachsen |>
-  ggplot(aes(x = weight, y = height)) +
+#| label: fig-adelie-zshg
+#| fig-cap: "Der Zusammenhang zwischen Körpermasse (X) und Flossenlänge (Y)"
+#| fig-alt: "Streudiagramm Körpermasse in kg (x-Achse) gegen Flossenlänge in mm (y-Achse) mit Regressionsgerade samt Unsicherheitsband: Die Punktwolke steigt leicht, aber erkennbar linear an."
+adelie |>
+  ggplot(aes(x = body_mass_kg, y = flipper_length_mm)) +
   geom_point(alpha = .4) +
   geom_smooth(method = "lm") +
-  labs(x = "Körpergewicht [kg] (weight)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse [kg] (body_mass_kg)", y = "Flossenlänge [mm] (flipper_length_mm)")
 ```
 
 :::
 
-Wie man sieht in @fig-kung-zshg, gibt es einen deutlichen linearen Zusammenhang zwischen Gewicht und Größe:
-Je schwerer (je höher das Gewicht einer Person), desto größer (desto höher ihr Wert in der Körpergröße).
+Wie man sieht in @fig-adelie-zshg, gibt es einen erkennbaren linearen Zusammenhang zwischen Körpermasse und Flossenlänge:
+Je schwerer ein Pinguin (je höher seine Körpermasse), desto länger seine Flossen (desto höher sein Wert in der Flossenlänge).
 
 
 
@@ -371,24 +360,24 @@ macht es Sinn, das Thema (jetzt) zu lernen, s. [hier](https://sebastiansauer.git
 :::
 
 
-Zieht man von jedem Gewichtswert den Mittelwert ab, so bekommt man die Abweichung des Gewichts vom Mittelwert; der Prädiktor ist dann *zentriert* (engl. to *c*enter).
-Wenn man den Prädiktor *Gewicht* (`weight`) zentriert hat, ist der Achsenabschnitt, $\beta_0$, einfacher zu verstehen:
-In einem Modell mit zentriertem Prädiktor (`weight`) gibt der Achsenabschnitt 
-die Größe einer Person mit durchschnittlichem Gewicht an. 
-Würde man `weight` nicht zentrieren, gibt der Achsenabschnitt die Größe einer Person 
-mit `weight=0` an, was nicht wirklich sinnvoll zu interpretieren ist;
+Zieht man von jedem Wert der Körpermasse den Mittelwert ab, so bekommt man die Abweichung der Körpermasse vom Mittelwert; der Prädiktor ist dann *zentriert* (engl. to *c*enter).
+Wenn man den Prädiktor *Körpermasse* (`body_mass_kg`) zentriert hat, ist der Achsenabschnitt, $\beta_0$, einfacher zu verstehen:
+In einem Modell mit zentriertem Prädiktor (`body_mass_kg`) gibt der Achsenabschnitt 
+die Flossenlänge eines Pinguins mit durchschnittlicher Körpermasse an. 
+Würde man `body_mass_kg` nicht zentrieren, gibt der Achsenabschnitt die Flossenlänge eines Pinguins 
+mit `body_mass_kg=0` an, was nicht wirklich sinnvoll zu interpretieren ist;
 vgl. @gelman2021, Kap. 10.4, 12.2.
 Man zentriert eine Variable $X$, indem man von $x_i$ den Mittelwert $\bar{x}$ abzieht: $x_i - \bar{x}$. 
-Im Folgenden zentrieren wir *Gewicht* (`weight`);
-die resultierende Variable nennen wir `weight_c` (*c* wie "centered").
+Im Folgenden zentrieren wir *Körpermasse* (`body_mass_kg`);
+die resultierende Variable nennen wir `body_mass_kg_c` (*c* wie "centered").
 
 
 
 ```{r Post-Regression-7, echo = TRUE}
 #| eval: false
-kung_zentriert <-
-  kung_erwachsen |> 
-  mutate(weight_c = weight - mean(weight))
+adelie_zentriert <-
+  adelie |> 
+  mutate(body_mass_kg_c = body_mass_kg - mean(body_mass_kg))
 ```
 
 
@@ -396,9 +385,9 @@ Mit Hilfe der Funktion `center()` aus `{easystats}` kann man sich das Zentrieren
 
 
 ```{r}
-kung_zentriert <- 
-  kung_erwachsen |> 
-  mutate(weight_c = as.numeric(center(weight)))
+adelie_zentriert <- 
+  adelie |> 
+  mutate(body_mass_kg_c = as.numeric(center(body_mass_kg)))
 ```
 
 
@@ -408,68 +397,69 @@ kung_zentriert <-
 
 ```{r}
 #| echo: false
-#| label: tbl-kung-zentriert
-#| tbl-cap: "Gewicht (`weight`) und zentriertes Gewicht (`weight_c`): Zentrierte Gewichtswerte zeigen, wie viele Kilogramm eine Person vom Mittelwert entfernt ist. So ist die Person mit der ID 1 drei Kilogramm schwerer als der Mittelwert von 45 kg."
-kung_zentriert |> 
+#| label: tbl-adelie-zentriert
+#| tbl-cap: "Körpermasse (`body_mass_kg`) und zentrierte Körpermasse (`body_mass_kg_c`): Zentrierte Werte zeigen, wie viele Kilogramm ein Pinguin vom Mittelwert entfernt ist. So ist der Pinguin mit der ID 1 etwa 0,05 kg schwerer als der Mittelwert von 3,7 kg."
+adelie_zentriert |> 
   mutate(id = 1:n()) |> 
-  select(id, weight, weight_c, everything()) |> 
+  select(id, body_mass_kg, body_mass_kg_c, flipper_length_mm) |> 
   slice_head(n=3) |> 
   gt() |> 
-  fmt_number(columns = everything(), decimals = 0)
+  fmt_number(columns = c(body_mass_kg, body_mass_kg_c), decimals = 2) |> 
+  fmt_number(columns = flipper_length_mm, decimals = 0)
 ```
 
 
-Wie man sieht, wird die Verteilung von `weight` durch die Zentrierung "zur Seite geschoben": 
-Der Mittelwert von `weight_c` (das zentrierte Gewicht) liegt jetzt bei 0, s. @fig-kung_zentriert-center.
+Wie man sieht, wird die Verteilung von `body_mass_kg` durch die Zentrierung "zur Seite geschoben": 
+Der Mittelwert von `body_mass_kg_c` (die zentrierte Körpermasse) liegt jetzt bei 0, s. @fig-adelie_zentriert-center.
 
 
 
 ```{r fig.asp=0.4}
 #| echo: false
-#| label: fig-kung_zentriert-center
+#| label: fig-adelie_zentriert-center
 #| fig-cap: 'Das Zentrieren ändert die Verteilungsform nicht, sondern "schiebt" die Verteilung nur zur Seite. Der resultierende Mittelwert ist dann null. Die zentrierten Werte zeigen, wie weit ein Messwert vom Mittelwert entfernt ist (hier in der Einheit kg).'
-#| fig-alt: "Zwei gleich geformte Histogramme auf einer gemeinsamen x-Achse: rechts das Gewicht in Hellgrau um seinen Mittelwert von etwa 45 kg, links das zentrierte Gewicht in Dunkelgrau um 0. Ein orangefarbener Pfeil führt vom Mittelwert des Gewichts zur Null; gestrichelte orange Linien markieren beide Mittelwerte."
+#| fig-alt: "Zwei gleich geformte Histogramme auf einer gemeinsamen x-Achse: rechts die Körpermasse in Hellgrau um ihren Mittelwert von etwa 3,7 kg, links die zentrierte Körpermasse in Dunkelgrau um 0. Ein orangefarbener Pfeil führt vom Mittelwert der Körpermasse zur Null; gestrichelte orange Linien markieren beide Mittelwerte."
 
-kung_zentriert |> 
-  select(weight, weight_c) |> 
+adelie_zentriert |> 
+  select(body_mass_kg, body_mass_kg_c) |> 
   ggplot() +
-  geom_histogram(aes(x = weight)) +
-  geom_histogram(aes(x = weight_c), fill = dunkelgrau) +
-  geom_segment(x = mean(kung_zentriert$weight),
+  geom_histogram(aes(x = body_mass_kg), bins = 20) +
+  geom_histogram(aes(x = body_mass_kg_c), fill = dunkelgrau, bins = 20) +
+  geom_segment(x = mean(adelie_zentriert$body_mass_kg),
                xend = 0, 
                y = 20, yend = 20, 
                arrow = arrow(length = unit(0.2, "cm"), type = "closed"),
                color = orange, linewidth = trend_linienbreite) +
-  referenzlinie(xintercept = c(0, mean(kung_zentriert$weight)), colour = orange) +
-  annotate("label", x = 0, y = 5, label = "Gewicht zentriert") +
-  annotate("label", x = mean(kung_zentriert$weight), y = 5, label = "Gewicht")  +
+  referenzlinie(xintercept = c(0, mean(adelie_zentriert$body_mass_kg)), colour = orange) +
+  annotate("label", x = 0, y = 5, label = "Körpermasse zentriert") +
+  annotate("label", x = mean(adelie_zentriert$body_mass_kg), y = 5, label = "Körpermasse")  +
   labs(caption = "Die vertikalen gepunkteten Linien zeigen die Mittelwerte der Verteilungen.")
 ```
 
 
 
-Das Schwierigste ist dabei nur, nicht zu vergessen, dass `kung_zentriert` die Tabelle mit zentriertem Prädiktor ist, nicht `kung_erwachsen`.
+Das Schwierigste ist dabei nur, nicht zu vergessen, dass `adelie_zentriert` die Tabelle mit zentriertem Prädiktor ist, nicht `adelie`.
 
 
-## Modell m_kung_gewicht_c: zentrierter Prädiktor
+## Modell m_adelie_masse_c: zentrierter Prädiktor
 
 ::: {.content-visible when-format="html"}
 📺 [Prädiktoren zentrieren](https://youtu.be/3Z1dXPO_MSE)
 :::
 
-Erstellen wir nun ein Regressionsmodell mit dem zentrierten Prädiktor, Gewicht.
-Die Forschungsfrage lautet: "Wie stark ist der lineare Zusammenhang von Größe und Gewicht?".
-Anders formuliert: "Um wie viele Zentimeter Körpergröße unterscheiden sich zwei erwachsene Kung,
-wobei die eine Person um 1 kg leichter ist als die andere?".
+Erstellen wir nun ein Regressionsmodell mit dem zentrierten Prädiktor, Körpermasse.
+Die Forschungsfrage lautet: "Wie stark ist der lineare Zusammenhang von Flossenlänge und Körpermasse?".
+Anders formuliert: "Um wie viele Millimeter Flossenlänge unterscheiden sich zwei Adelie-Pinguine,
+wobei der eine um 1 kg leichter ist als der andere?".
 
 
 
 Einige Regressionskoeffizienten, wie der Achsenabschnitt (engl. intercept) sind schwer zu interpretieren:
-Bei einem (erwachsenen) Menschen mit *Gewicht 0*, was wäre wohl die Körpergröße?
+Bei einem Pinguin mit *Körpermasse 0*, was wäre wohl die Flossenlänge?
 Hm, Philosophie steht heute nicht auf der Tagesordnung.
 Da wäre es schön, wenn wir die Daten so umformen könnten, 
 dass der Achsenabschnitt eine sinnvolle Aussage macht.
-Zum Glück geht das leicht: Wir zentrieren den Prädiktor (Gewicht)!
+Zum Glück geht das leicht: Wir zentrieren den Prädiktor (Körpermasse)!
 
 
 ::: {.callout-important}
@@ -480,16 +470,16 @@ Durch Zentrieren kann man die Ergebnisse einer Regression einfacher interpretier
 
 
 
-Zuerst stellen wir die Modelldefinition von `m_kung_gewicht_c` auf.
-Für jede Ausprägung des Prädiktors *Gewicht zentriert* (`weight_centered`), $wc_i$, wird eine Post-Verteilung für die abhängige Variable *Größe* (`height`, $h_i$) berechnet.
+Zuerst stellen wir die Modelldefinition von `m_adelie_masse_c` auf.
+Für jede Ausprägung des Prädiktors *Körpermasse zentriert* (`body_mass_kg_c`), $mc_i$, wird eine Post-Verteilung für die abhängige Variable *Flossenlänge* (`flipper_length_mm`, $f_i$) berechnet.
 Der Mittelwert $\mu$ für jede Post-Verteilung ergibt 
 sich aus dem linearen Modell (unserer Regressionsformel).
  Die Post-Verteilung berechnet sich auf Basis der Priori-Werte und des Likelihoods (Bayes-Formel).
  Wir brauchen Priori-Werte für die Steigung $\beta_1$ 
  und den Achsenabschnitt $\beta_0$ der Regressionsgeraden.
  Außerdem brauchen wir einen Priori-Wert, 
- der die Streuung $\sigma$ der Größe (`height`) angibt; dieser Wert wird als exponentialverteilt angenommen.
- Der Likelihood gibt an, wie wahrscheinlich ein bestimmter Wert `height` ist, 
+ der die Streuung $\sigma$ der Flossenlänge (`flipper_length_mm`) angibt; dieser Wert wird als exponentialverteilt angenommen.
+ Der Likelihood gibt an, wie wahrscheinlich ein bestimmter Wert `flipper_length_mm` ist, 
  gegeben $\mu$ und $\sigma$. 
 @thm-modm42 stellt die Modelldefinition dar.
 @fig-kruschke_regr_one_predictor zeigt, wie die drei Parameter zusammen die Likelihood definieren.
@@ -499,23 +489,23 @@ sich aus dem linearen Modell (unserer Regressionsformel).
 
 @thm-modm42 stellt @fig-kruschke_regr_one_predictor als Modellgleichung dar.
 @fig-regression-normal-dist-gray zeigt anhand der Regressionsgerade,
-wie die vorhergesagten Körpergrößen zustande kommen:
-$\mu$ (vorhergesagte Körpergröße) beruht auf dem jeweiligen $X$-Wert (d. h. Gewicht, UV);
-zusammen mit der Streuung der Körpergrößen um den Mittelwert ($\sigma$)
-ergibt sich dann die Normalverteilung der Körpergrößen, $y_i$ (AV).
+wie die vorhergesagten Flossenlängen zustande kommen:
+$\mu$ (vorhergesagte Flossenlänge) beruht auf dem jeweiligen $X$-Wert (d. h. Körpermasse, UV);
+zusammen mit der Streuung der Flossenlängen um den Mittelwert ($\sigma$)
+ergibt sich dann die Normalverteilung der Flossenlängen, $y_i$ (AV).
 
-![Die Körpergrößen, $Y$ (AV) sind abhängig vom Wert des Körpergewichts, $X$, (UV)](img/regression-normal-dist-gray.png){#fig-regression-normal-dist-gray width=75% fig-alt="Schema mit x- und y-Achse und einer ansteigenden Regressionsgerade. An einer Stelle sitzt ein Punkt μ auf der Geraden; senkrecht darum ist eine Normalverteilungskurve gezeichnet, deren Breite mit σ beschriftet ist."}
+![Die Flossenlängen, $Y$ (AV) sind abhängig vom Wert der Körpermasse, $X$, (UV)](img/regression-normal-dist-gray.png){#fig-regression-normal-dist-gray width=75% fig-alt="Schema mit x- und y-Achse und einer ansteigenden Regressionsgerade. An einer Stelle sitzt ein Punkt μ auf der Geraden; senkrecht darum ist eine Normalverteilungskurve gezeichnet, deren Breite mit σ beschriftet ist."}
 
 
 ::: {#thm-modm42}
 
-### Modelldefinition m_kung_gewicht_c
+### Modelldefinition m_adelie_masse_c
 
 $$
 \begin{aligned}
-\color{red}{\text{height}_i} & \color{red}\sim \color{red}{\operatorname{Normal}(\mu_i, \sigma)} && \color{red}{\text{Likelihood}} \\
-\color[RGB]{0,158,115}{\mu_i} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{weightcentered}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell, Regressionsformel} } \\
-\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(178, 20)} && \color{blue}{\text{Priori}} \\
+\color{red}{\text{flipper}_i} & \color{red}\sim \color{red}{\operatorname{Normal}(\mu_i, \sigma)} && \color{red}{\text{Likelihood}} \\
+\color[RGB]{0,158,115}{\mu_i} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell, Regressionsformel} } \\
+\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(200, 20)} && \color{blue}{\text{Priori}} \\
 \color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 10)}  && \color{blue}{\text{Priori}}\\
 \color{blue}\sigma & \color{blue}\sim \color{blue}{\operatorname{Exp}(0.1)}  && \color{blue}{\text{Priori}}
 \end{aligned}\quad \square
@@ -526,14 +516,14 @@ $$
 
 
 
- Der Likelihood von `m_kung_gewicht_c` ist ähnlich zu den vorherigen Modellen (`m_kung`).
- Nur gibt es jetzt ein kleines "Index-i" am $\mu$ und am $h$ (h wie `heights`).
+ Der Likelihood von `m_adelie_masse_c` ist ähnlich zu den vorherigen Modellen (`m_adelie`).
+ Nur gibt es jetzt ein kleines "Index-i" am $\mu$ und am $f$ (f wie `flipper`).
  Es gibt jetzt nicht mehr nur einen Mittelwert $\mu$,
- wie in `m_kung`,
+ wie in `m_adelie`,
  sondern für jede Beobachtung (Zeile) einen Mittelwert $\mu_i$.
  Lies  etwa so:
 
->    "Die Wahrscheinlichkeit, eine bestimmte Größe $h$ bei Person $i$ zu beobachten, gegeben $\mu$ und $\sigma$ ist normalverteilt (mit Mittelwert $\mu$ und Streuung $\sigma$)".
+>    "Die Wahrscheinlichkeit, eine bestimmte Flossenlänge $f$ bei Pinguin $i$ zu beobachten, gegeben $\mu$ und $\sigma$ ist normalverteilt (mit Mittelwert $\mu$ und Streuung $\sigma$)".
 
 
 
@@ -541,7 +531,7 @@ $$
 
 $$
 \begin{aligned}
-\color{red}{\text{height}_i} & \color{red}\sim \color{red}{\operatorname{Normal}(\mu_i, \sigma)} && \color{red}{\text{Likelihood}}
+\color{red}{\text{flipper}_i} & \color{red}\sim \color{red}{\operatorname{Normal}(\mu_i, \sigma)} && \color{red}{\text{Likelihood}}
 \end{aligned}
 $$
 
@@ -550,54 +540,54 @@ $$
 
 
 
-Betrachten wir als nächstes die Regressionsformel, `m_kung_gewicht_c`:
+Betrachten wir als nächstes die Regressionsformel, `m_adelie_masse_c`:
 
 
 $$
 \begin{aligned}
-\color[RGB]{0,158,115}{\mu_i} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{weightcentered}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell} } \\
+\color[RGB]{0,158,115}{\mu_i} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell} } \\
 \end{aligned}
 $$
 
 
- $\mu$ ist jetzt *nicht* mehr ein Parameter, der (stochastisch) geschätzt werden muss (wie in `m_kung`). 
+ $\mu$ ist jetzt *nicht* mehr ein Parameter, der (stochastisch) geschätzt werden muss (wie in `m_adelie`). 
  $\mu$ wird jetzt (deterministisch) *berechnet*. 
  Gegeben $\beta_0$ und $\beta_1$ ist $\mu$ also ohne Ungewissheit bekannt.
- $\text{weightcentered}_i$ ist der zentrierte Gewichtswert (`weight_c`) der $i$ten Beobachtung, also einer !Kung-Person (Zeile $i$ im Datensatz).
+ $\text{mass-c}_i$ ist die zentrierte Körpermasse (`body_mass_kg_c`) der $i$ten Beobachtung, also eines Adelie-Pinguins (Zeile $i$ im Datensatz).
 Lies  etwa so:
 
->    "Der vorhergesagte mittlere Wert der Körpergröße, $\mu_i$, der $i$ten Person berechnet sich als Summe von $\beta_0$ und $\beta_1$ mal  $\text{weightcentered}_i$".
+>    "Der vorhergesagte mittlere Wert der Flossenlänge, $\mu_i$, des $i$ten Pinguins berechnet sich als Summe von $\beta_0$ und $\beta_1$ mal  $\text{mass-c}_i$".
 
 
- $\mu_i$ ist eine lineare Funktion von `weight_c`.
- $\beta_1$ gibt den Unterschied in `height` zweier Beobachtung an, die sich um eine Einheit in `weight_c` (also auch in `weight`) unterscheiden (Steigung der Regressionsgeraden).
- $\beta_0$ gibt an, wie groß $\mu$ ist, wenn `weight_c` null ist, d.h. beim Durchschnittsgewicht (Achsenabschnitt, engl. intercept).
+ $\mu_i$ ist eine lineare Funktion von `body_mass_kg_c`.
+ $\beta_1$ gibt den Unterschied in `flipper_length_mm` zweier Beobachtung an, die sich um eine Einheit in `body_mass_kg_c` (also auch in `body_mass_kg`) unterscheiden (Steigung der Regressionsgeraden).
+ $\beta_0$ gibt an, wie groß $\mu$ ist, wenn `body_mass_kg_c` null ist, d.h. bei der durchschnittlichen Körpermasse (Achsenabschnitt, engl. intercept).
 
 
 
-Was sind unsere Priori-Verteilung des Modells `m_kung_gewicht_c`?
-Sie gleichen denen von `m_kung`, allerdings haben wir jetzt zusätzlich $\beta_1$.
+Was sind unsere Priori-Verteilung des Modells `m_adelie_masse_c`?
+Sie gleichen denen von `m_adelie`, allerdings haben wir jetzt zusätzlich $\beta_1$.
 Dieser Parameter gibt die Steigung der Regressionsgeraden an (auch als "Regressiongsgewicht" bezeichnet).
 Damit wird die Stärke des (linearen) Zusammenhangs zwischen UV (X) und AV (Y) festgelegt.
-Hier definieren wir den Zusammenhang als normalverteilt mit Mittelwert 0 und Streuung 10 cm.
-Damit liegt der Bereich plausibler Werte für den Zusammenhang von Gewicht und Größe zwischen -20 cm bis +20 cm Unterschied in der Körpergröße pro Kilogramm Unterschied im Körpergewicht.
+Hier definieren wir den Zusammenhang als normalverteilt mit Mittelwert 0 und Streuung 10 mm.
+Damit liegt der Bereich plausibler Werte für den Zusammenhang von Körpermasse und Flossenlänge zwischen -20 mm bis +20 mm Unterschied in der Flossenlänge pro Kilogramm Unterschied in der Körpermasse.
 Das ist ein recht informationsarmer Wert: Viele Werte sind möglich, auch unerwartete.
-Man kann argumentieren, dass diese Priori-Verteilung biologisch nicht realistisch ist.
+Man kann argumentieren, dass diese Priori-Verteilung biologisch nicht ganz realistisch ist.
 Dazu später mehr.
 
 
 
 \begin{align*}
-\color{blue}\beta_0 & \color{blue}\sim \color{blue}{\operatorname{Normal}(178, 20)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
+\color{blue}\beta_0 & \color{blue}\sim \color{blue}{\operatorname{Normal}(200, 20)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
 \color{blue}\beta_1  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 10)}  && \color{blue}{\text{Priori Regressionsgewicht}}\\
 \color{blue}\sigma & \color{blue}\sim \color{blue}{\operatorname{Exp}(0.1)}  && \color{blue}{\text{Priori Sigma}}
 \end{align*}
 
 Parameter sind hypothetische Kreaturen: Man kann sie nicht beobachten, sie existieren nicht wirklich. Ihre Verteilungen nennt man Priori-Verteilungen.
-$\beta_0$ wurde in `m_kung` als $\mu$ bezeichnet, da wir dort eine "Regression ohne Prädiktoren" berechnet haben.
+$\beta_0$ wurde in `m_adelie` als $\mu$ bezeichnet, da wir dort eine "Regression ohne Prädiktoren" berechnet haben.
 $\sigma$ ist uns schon als Parameter bekannt und behält seine Bedeutung aus dem letzten Kapitel.
-Da `height` nicht zentriert ist, liegt der Mittelwert von $\beta_0$ bei 178 und nicht bei 0.
-$\beta_1$ fasst unser Vorwissen, ob und wie sehr der Zusammenhang zwischen Gewicht und Größe positiv (gleichsinnig) ist.
+Da `flipper_length_mm` nicht zentriert ist, liegt der Mittelwert von $\beta_0$ bei 200 und nicht bei 0.
+$\beta_1$ fasst unser Vorwissen, ob und wie sehr der Zusammenhang zwischen Körpermasse und Flossenlänge positiv (gleichsinnig) ist.
 $\beta_1$ ist hier schwach informativ: Im Schnitt behauptet diese Priori-Verteilung,
 sei der Zusammenhang gleich null.
 Aber die Priori-Verteilung akzeptiert auch recht starke positive und negative (!) Werte. 
@@ -611,50 +601,50 @@ Jetzt sind wir bereit, das Model bzw. die Post-Verteilung zu berechnen.
 Erinnern wir uns: "Prioris plus Daten gleich Post".
 Los, Stan, an die Arbeit!
 Berechne uns die Post-Verteilung.
-Nennen wir das Modell `m_kung_gewicht_c`.
+Nennen wir das Modell `m_adelie_masse_c`.
 
 
 
 ```{r}
 #| results: hide
-m_kung_gewicht_c <-
+m_adelie_masse_c <-
   stan_glm(
-    height ~ weight_c,  # Regressionsformel
+    flipper_length_mm ~ body_mass_kg_c,  # Regressionsformel
     prior = normal(0, 10),  # Regressionsgewicht (beta 1)
-    prior_intercept = normal(178, 20),  # beta 0
+    prior_intercept = normal(200, 20),  # beta 0
     prior_aux = exponential(0.1),  # sigma
     refresh = 0,  # zeig mir keine Details
-    data = kung_zentriert)
+    data = adelie_zentriert)
 
-parameters(m_kung_gewicht_c)
+parameters(m_adelie_masse_c)
 ```
 
 ```{r}
-#| label: tbl-m_kung_gewicht_c_params
-#| tbl-cap: "Parameter von m_kung_gewicht_c"
-parameters(m_kung_gewicht_c) |>
+#| label: tbl-m_adelie_masse_c_params
+#| tbl-cap: "Parameter von m_adelie_masse_c"
+parameters(m_adelie_masse_c) |>
   select(1,2,4,5) |>
   print_md()
 ```
 
 
-Wie man in @tbl-m_kung_gewicht_c_params sieht, wird
-der Zusammenhang von Gewicht und Größe, d. h. $\beta_1$, die Steigung der Regressionsgeraden,
-auf einen Wert zwischen ca. 0.8 bis 1.0 kg Unterschied in der Körpergröße geschätzt (wenn sich die Personen um 1 kg Körpergewicht unterscheiden).
-Es gibt also einen Zusammenhang zwischen Gewicht und Größe (laut unserem Modell).
+Wie man in @tbl-m_adelie_masse_c_params sieht, wird
+der Zusammenhang von Körpermasse und Flossenlänge, d. h. $\beta_1$, die Steigung der Regressionsgeraden,
+auf einen Wert zwischen ca. 4,5 und 8,5 mm Unterschied in der Flossenlänge geschätzt (wenn sich die Pinguine um 1 kg Körpermasse unterscheiden).
+Es gibt also einen Zusammenhang zwischen Körpermasse und Flossenlänge (laut unserem Modell).
 Danke, Stan!
 
 
 
 :::{#exr-wie-ensteht-mu}
-### Peer-Instruction: Wie leitet sich der Wert der Körpergrößen $h_i$ her?
+### Peer-Instruction: Wie leitet sich der Wert der Flossenlängen $f_i$ her?
 
-Welche Aussage zur Herleitung der *Körpergrößen*, $h_i$, ist korrekt?
+Welche Aussage zur Herleitung der *Flossenlängen*, $f_i$, ist korrekt?
 
-- Die Körpergrößen sind gleich mit dem um das Regressionsgewicht gewichteten Wert des jeweiligen Körpergewichts (d. h. $h_i = \beta_1 \cdot wc_i$).
-- Die Körpergrößen sind a priori normalverteilt mit dem Mittelwert 178 cm (in diesem Modell).
-- Die Körpergrößen sind a priori normalverteilt mit dem Mittelwert, der sich aus dem Regressionsmodell ergibt für jede Beobachtung $i$.
-- Die Körpergrößen sind das Resultat zweier Parameter: Der mittleren Körpergröße, $\mu$, sowie der Streuung in der Population, $\sigma$. $\square$
+- Die Flossenlängen sind gleich mit dem um das Regressionsgewicht gewichteten Wert der jeweiligen Körpermasse (d. h. $f_i = \beta_1 \cdot mc_i$).
+- Die Flossenlängen sind a priori normalverteilt mit dem Mittelwert 200 mm (in diesem Modell).
+- Die Flossenlängen sind a priori normalverteilt mit dem Mittelwert, der sich aus dem Regressionsmodell ergibt für jede Beobachtung $i$.
+- Die Flossenlängen sind das Resultat zweier Parameter: Der mittleren Flossenlänge, $\mu$, sowie der Streuung in der Population, $\sigma$. $\square$
 :::
 
 
@@ -668,49 +658,49 @@ Welche Aussage zur Herleitung der *Körpergrößen*, $h_i$, ist korrekt?
 📺 [Post-Verteilung auslesen 2](https://youtu.be/8NrUQ1_d7vI)
 :::
 
-### `m_kung_starkes_beta1`
+### `m_adelie_starkes_beta1`
 
-Mit der Priori-Verteilung von $\beta_1$ in `m_kung_gewicht_c` sind wir nicht zufrieden.
+Mit der Priori-Verteilung von $\beta_1$ in `m_adelie_masse_c` sind wir nicht zufrieden.
 Sagen wir stattdessen, auf Basis gut geprüfter Evidenz haben wir folgendes Modell festgelegt: 
-`height ~ weight_c`, s. @eq-m_kung_starkes_beta1. 
+`flipper_length_mm ~ body_mass_kg_c`, s. @eq-m_adelie_starkes_beta1. 
 Dabei haben wir folgende Priori-Verteilungen gewählt:
 
 
 $$\beta_1 \sim N(5,3); \\
-\beta_0 \sim N(178, 20); \\
-\sigma \sim E(0.1)$${#eq-m_kung_starkes_beta1}
+\beta_0 \sim N(200, 20); \\
+\sigma \sim E(0.1)$${#eq-m_adelie_starkes_beta1}
 
 Dieses Mal haben wir für $\beta_1$ durchaus "meinungsstarke" Werte ausgewählt.
 Im Schnitt gehen wir von einem Zusammenhang aus,
-so dass es einen Unterschied von 5 cm in der AV (Größe) gibt, 
-wenn sich die UV (Gewicht) um 1 Einheit (1 kg) unterscheidet zwischen zwei Personen.
-Wir nennen das Modell `m_kung_starkes_beta1`^[Wer ist hier für die Namensgebung zuständig? Besoffen oder was?].
+so dass es einen Unterschied von 5 mm in der AV (Flossenlänge) gibt, 
+wenn sich die UV (Körpermasse) um 1 Einheit (1 kg) unterscheidet zwischen zwei Pinguinen.
+Wir nennen das Modell `m_adelie_starkes_beta1`^[Wer ist hier für die Namensgebung zuständig? Besoffen oder was?].
 
 
 
-```{r m_kung_starkes_beta1}
-#| lst-cap: Modelldefinition von `m_kung_starkes_beta1` in R
-m_kung_starkes_beta1 <-
+```{r m_adelie_starkes_beta1}
+#| lst-cap: Modelldefinition von `m_adelie_starkes_beta1` in R
+m_adelie_starkes_beta1 <-
   stan_glm(
-    height ~ weight_c,  # Regressionsformel
+    flipper_length_mm ~ body_mass_kg_c,  # Regressionsformel
     prior = normal(5, 3),  # Regressionsgewicht (beta 1)
-    prior_intercept = normal(178, 20),  # beta 0
+    prior_intercept = normal(200, 20),  # beta 0
     prior_aux = exponential(0.1),  # sigma
     refresh = 0,  # zeig mir keine Details
-    data = kung_zentriert)
+    data = adelie_zentriert)
 ```
 
 ```{r m43b-ACHTUNG-MUSS-NOCH-ANGEPASST-WERDEN, echo = FALSE}
 # Posteriori-Vert. berechnen:
-m_kung_starkes_beta1 <-
+m_adelie_starkes_beta1 <-
   stan_glm(
-    height ~ weight_c,  # Regressionsformel
+    flipper_length_mm ~ body_mass_kg_c,  # Regressionsformel
     prior = normal(5, 3),  # Regressionsgewicht (beta 1)
-    prior_intercept = normal(178, 20),  # mu
+    prior_intercept = normal(200, 20),  # mu
     prior_aux = exponential(0.1),  # sigma
     refresh = 0,  # zeig mir keine Details
     seed = 42,  # lege die Zufallszahlen fest für Reproduzierbarkeit
-    data = kung_zentriert)
+    data = adelie_zentriert)
 ```
 
 
@@ -733,8 +723,8 @@ Das Argument `seed` ist nur relevant, wenn man die Ergebnisse von Stan zwischen 
 
 
 Betrachten wir die ersten paar Zeilen aus der Post-Verteilung, 
-s. @tbl-m_kung_starkes_beta1_post.
-Dazu wandeln wir das Ergebnis-Objekt von `stan_glm`, d. h. `m_kung_starkes_beta1`
+s. @tbl-m_adelie_starkes_beta1_post.
+Dazu wandeln wir das Ergebnis-Objekt von `stan_glm`, d. h. `m_adelie_starkes_beta1`
 in eine Tabelle (einen "Tibble") um.
 
 
@@ -742,21 +732,21 @@ in eine Tabelle (einen "Tibble") um.
 ```{r}
 #| eval: false
 #| lst-cap: "Die Post-Verteilung bekommen wir, indem wir das Ergebnisobjekt von `stan_glm` in einen Tibble (Dataframe) umwandeln."
-m_kung_starkes_beta1_post <- 
-m_kung_starkes_beta1 |> 
+m_adelie_starkes_beta1_post <- 
+m_adelie_starkes_beta1 |> 
   as_tibble() |> 
   head()
 ```
 
 ```{r}
 #| echo: false
-#| label: tbl-m_kung_starkes_beta1_post
-#| tbl-cap: "Die ersten paar Zeilen der Post-Verteilung von `m_kung_starkes_beta1`"
-m_kung_starkes_beta1_post <- 
-m_kung_starkes_beta1 |> 
+#| label: tbl-m_adelie_starkes_beta1_post
+#| tbl-cap: "Die ersten paar Zeilen der Post-Verteilung von `m_adelie_starkes_beta1`"
+m_adelie_starkes_beta1_post <- 
+m_adelie_starkes_beta1 |> 
   as_tibble()
 
-m_kung_starkes_beta1 |>  
+m_adelie_starkes_beta1 |>  
   as_tibble() |> 
   mutate(id = row_number(), .before = 1) |>
   head(n=3) |> 
@@ -764,15 +754,15 @@ m_kung_starkes_beta1 |>
   fmt_number(columns = 2:4, decimals = 1)
 ```
 
- @tbl-m_kung_starkes_beta1-params zeigt die Zusammenfassung der Stichproben aus der Post-Verteilung;
- komfortabel zu erhalten mit dem Befehl `parameters(m_kung_starkes_beta1)`.
+ @tbl-m_adelie_starkes_beta1-params zeigt die Zusammenfassung der Stichproben aus der Post-Verteilung;
+ komfortabel zu erhalten mit dem Befehl `parameters(m_adelie_starkes_beta1)`.
 
 
 ```{r}
 #| echo: false
-#| tbl-cap: Parameter von m_kung_starkes_beta1
-#| label: tbl-m_kung_starkes_beta1-params
-parameters(m_kung_starkes_beta1) |> 
+#| tbl-cap: Parameter von m_adelie_starkes_beta1
+#| label: tbl-m_adelie_starkes_beta1-params
+parameters(m_adelie_starkes_beta1) |> 
   select(1,2,4,5, 6) |> 
   display()
 ```
@@ -797,10 +787,10 @@ Am besten das Diagramm zur Effektwahrscheinlichkeit (`pd`) anschauen, s. @fig-pd
 Wir werden uns aber mit diesen beiden Kennwerten nicht weiter beschäftigen in diesem Kurs.
 
 ```{r}
-#| fig-cap: Diagramm zur Probability of Direction, Modell m_kung_starkes_beta1
+#| fig-cap: Diagramm zur Probability of Direction, Modell m_adelie_starkes_beta1
 #| label: fig-pd1
-#| fig-alt: "Rot gefüllte Dichtekurve der Post-Verteilung des Koeffizienten weight_c über möglichen Parameterwerten von 0 bis gut 1: Die gesamte Verteilung liegt um 0,9 und damit weit rechts der gepunkteten Null-Linie; der Effekt ist eindeutig positiv."
-plot(p_direction(m_kung_starkes_beta1))
+#| fig-alt: "Rot gefüllte Dichtekurve der Post-Verteilung des Koeffizienten body_mass_kg_c über möglichen Parameterwerten von 0 bis gut 8: Die gesamte Verteilung liegt um 6,5 und damit weit rechts der gepunkteten Null-Linie; der Effekt ist eindeutig positiv."
+plot(p_direction(m_adelie_starkes_beta1))
 ```
 
 
@@ -814,23 +804,23 @@ plot(p_direction(m_kung_starkes_beta1))
 
 Zur Erinnerung: Die Bayes-Analyse liefert uns viele Stichproben zu den gesuchten Parametern,
 hier $\beta_0$, $\beta_1$ und $\sigma$.
-Überzeugen wir uns mit einem Blick in die Post-Verteilung von `m_kung_starkes_beta1`, s. @tbl-m_kung_starkes_beta1_post.
-Wir können z. B. ein Lagemaß wie den Median hernehmen, um die "mittlere" Regressionsgerade zu betrachten, s. @fig-kung-zentiert-regr-line.
+Überzeugen wir uns mit einem Blick in die Post-Verteilung von `m_adelie_starkes_beta1`, s. @tbl-m_adelie_starkes_beta1_post.
+Wir können z. B. ein Lagemaß wie den Median hernehmen, um die "mittlere" Regressionsgerade zu betrachten, s. @fig-adelie-zentiert-regr-line.
 
 
 ```{r}
 #| echo: true
-#| label: fig-kung-zentiert-regr-line
-#| fig-cap: "Die mittlere Regressionsgerade, unser 'Best-Guess' zum Zusammenhang von Gewicht und Größe"
-#| fig-alt: "Streudiagramm zentriertes Gewicht weight_c (x-Achse, etwa −14 bis 18 kg) gegen Körpergröße height (y-Achse) mit einer blauen Geraden mit Achsenabschnitt 154 und Steigung 0,9, die mitten durch die ansteigende Punktwolke läuft."
+#| label: fig-adelie-zentiert-regr-line
+#| fig-cap: "Die mittlere Regressionsgerade, unser 'Best-Guess' zum Zusammenhang von Körpermasse und Flossenlänge"
+#| fig-alt: "Streudiagramm zentrierte Körpermasse body_mass_kg_c (x-Achse, etwa −0,8 bis 1,1 kg) gegen Flossenlänge flipper_length_mm (y-Achse) mit einer blauen Geraden mit Achsenabschnitt 190 und Steigung 6,5, die mitten durch die ansteigende Punktwolke läuft."
 #| eval: true
-m_kung_starkes_beta1 |> 
+adelie_zentriert |>
   ggplot() +
-  aes(x = weight_c, y = height) +
+  aes(x = body_mass_kg_c, y = flipper_length_mm) +
   geom_point() +
   geom_abline(
-    slope = 0.9,  # Median beta 1
-    intercept = 154,  # Median beta 0
+    slope = 6.5,  # Median beta 1
+    intercept = 190,  # Median beta 0
     color = beta1col)
 ```
 
@@ -846,103 +836,103 @@ Hier folgen einige Beispiele an Fragen, die wir an unser Modell bzw. die Post-Ve
 
 #### Lagemaße zu den Parametern
 
-- Was ist die mittlere Größe der erwachsenen Kung? (Das war die Forschungsfrage des letzten Kapitels; $\beta_0$)
-- Was ist der Schätzwert für den Zusammenhang von Gewicht und Größe? ($\beta_1$)
-- Was ist der Schätzwert für Ungewissheit in der Schätzung der Größe? ($\sigma$)
+- Was ist die mittlere Flossenlänge der Adelie-Pinguine? (Das war die Forschungsfrage des letzten Kapitels; $\beta_0$)
+- Was ist der Schätzwert für den Zusammenhang von Körpermasse und Flossenlänge? ($\beta_1$)
+- Was ist der Schätzwert für Ungewissheit in der Schätzung der Flossenlänge? ($\sigma$)
 - Was ist der wahrscheinlichste und der mediane Wert für $\beta_1$?
 
 
-Eine nützliche Zusammenfassung der Post-Verteilung bekommt man mit `parameters(modell)`, s. @tbl-m_kung_starkes_beta1-params.
+Eine nützliche Zusammenfassung der Post-Verteilung bekommt man mit `parameters(modell)`, s. @tbl-m_adelie_starkes_beta1-params.
 Wandelt man das Ausgabe-Objekt der Bayes-Regression, 
-d. h. `m_kung_starkes_beta1`, mit `as_tibble()` in eine Tabelle um,
-so bekommt man eine Tabelle mit den Stichproben der Post-Verteilung, s. @tbl-m_kung_starkes_beta1_post.
+d. h. `m_adelie_starkes_beta1`, mit `as_tibble()` in eine Tabelle um,
+so bekommt man eine Tabelle mit den Stichproben der Post-Verteilung, s. @tbl-m_adelie_starkes_beta1_post.
 
 
 ```{r Post-Regression-befragen-7a}
 #| echo: false
 #| eval: false
-m_kung_starkes_beta1 |> 
+m_adelie_starkes_beta1 |> 
   parameters()
 ```
 
 
 
 Wie wir gesehen haben, nutzen wir diese Tabelle der Post-Verteilung immer wieder.
-Daher haben wir sie uns als ein Objekt abgespeichert, `m_kung_starkes_beta1_post`,
+Daher haben wir sie uns als ein Objekt abgespeichert, `m_adelie_starkes_beta1_post`,
 Jetzt haben wir wieder eine schöne Tabelle mit Stichproben aus der Post-Verteilung,
 die wir wie gewohnt befragen können.
 Oder man erstellt selber ein Diagramm mit `ggplot` oder `ggpubr`, 
-s. @fig-m_kung_starkes_beta1-post,
+s. @fig-m_adelie_starkes_beta1-post,
 um einen Überblick über Lage- und Streuungsmaße der Post-Verteilung zu bekommen.
 
 
 
 
 ```{r}
-#| label: fig-m_kung_starkes_beta1-post
+#| label: fig-m_adelie_starkes_beta1-post
 #| echo: false
-#| fig-cap: "Die Postverteilung für den Parameter Gewicht (zentriert); die plausiblen Werte liegen zwischen 0.8 und 1.0 cm pro Kilogramm Gewicht"
-#| fig-alt: "Grau gefüllte Dichtekurve der Post-Verteilung des Steigungskoeffizienten β_1 in cm/kg (x-Achse): eingipflig und annähernd symmetrisch mit Gipfel bei etwa 0,9; Mittelwert, Median und Modus liegen eng beieinander."
-m_kung_starkes_beta1_post |>
-  ggplot(aes(x = weight_c)) +
+#| fig-cap: "Die Postverteilung für den Parameter Körpermasse (zentriert); die plausiblen Werte liegen zwischen 4.5 und 8.5 mm pro Kilogramm Körpermasse"
+#| fig-alt: "Grau gefüllte Dichtekurve der Post-Verteilung des Steigungskoeffizienten β_1 in mm/kg (x-Achse): eingipflig und annähernd symmetrisch mit Gipfel bei etwa 6,5; Mittelwert, Median und Modus liegen eng beieinander."
+m_adelie_starkes_beta1_post |>
+  ggplot(aes(x = body_mass_kg_c)) +
   geom_density(fill = mittelgrau) +
-  labs(x = expression("Steigungskoeffizient für Gewicht [cm/kg] (" * beta[1] * ")"), y = "Wahrscheinlichkeitsdichte (d)")
+  labs(x = expression("Steigungskoeffizient für Körpermasse [mm/kg] (" * beta[1] * ")"), y = "Wahrscheinlichkeitsdichte (d)")
 ```
 
 
-@fig-m_kung_starkes_beta1-post zeigt, dass Mittelwert, Median und Modus eng zusammenliegen.
+@fig-m_adelie_starkes_beta1-post zeigt, dass Mittelwert, Median und Modus eng zusammenliegen.
 Zur Erinnerung: Der Modus gibt den häufigsten, d. h. hier also den wahrscheinlichsten, Wert an.
 Der Modus wird hier auch *Maximum a Posteriori* (MAP) genannt, daher:
 
 
-```{r map-estimate-m_kung_starkes_beta1}
+```{r map-estimate-m_adelie_starkes_beta1}
 #| eval: false
-m_kung_starkes_beta1_post |> 
-  summarise(map_b1 = map_estimate(weight_c))
+m_adelie_starkes_beta1_post |> 
+  summarise(map_b1 = map_estimate(body_mass_kg_c))
 ```
 
 
 
 
 
-Hier ist die Verteilung von $\sigma$ visualisiert, s. @fig-m_kung_starkes_beta1-post2.
+Hier ist die Verteilung von $\sigma$ visualisiert, s. @fig-m_adelie_starkes_beta1-post2.
 Interessanterweise ist die *Post-*Verteilung von $\sigma$ *normalverteilt* 
 und *nicht* mehr *exponentialverteilt*, wie in der *Priori*-Verteilung:
 Die Daten haben die Priori-Verteilung "überstimmt".
 
 ```{r}
-#| label: fig-m_kung_starkes_beta1-post2
+#| label: fig-m_adelie_starkes_beta1-post2
 #| echo: false
-#| fig-cap: "Die Post-Verteilung für den Parameter sigma, m_kung_starkes_beta1; die plausiblen Werte liegen zwischen 4.7 cm und 5.5 cm."
-#| fig-alt: "Grün gefüllte Dichtekurve der Post-Verteilung von σ, der Streuung der Körpergröße in cm (x-Achse): glockenförmig und annähernd symmetrisch mit Gipfel bei etwa 5,1 cm, also nicht mehr exponentialverteilt wie die Priori."
+#| fig-cap: "Die Post-Verteilung für den Parameter sigma, m_adelie_starkes_beta1; die plausiblen Werte liegen zwischen 5.2 mm und 6.5 mm."
+#| fig-alt: "Grau gefüllte Dichtekurve der Post-Verteilung von σ, der Streuung der Flossenlänge in mm (x-Achse): glockenförmig und annähernd symmetrisch mit Gipfel bei etwa 5,8 mm, also nicht mehr exponentialverteilt wie die Priori."
 
-m_kung_starkes_beta1_post |>
+m_adelie_starkes_beta1_post |>
   ggplot(aes(x = sigma)) +
   geom_density(fill = mittelgrau) +
-  labs(x = expression("Streuung der Körpergröße [cm] (" * sigma * ")"), y = "Wahrscheinlichkeitsdichte (d)")
+  labs(x = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"), y = "Wahrscheinlichkeitsdichte (d)")
 ```
 
 
 Alternativ kann man sich die Verteilung eines Parameters auch so ausgeben lassen,
-gleich mit Intervallgrenzen, z. B. 95 %, s. @fig-m_kung_starkes_beta1-plot.
+gleich mit Intervallgrenzen, z. B. 95 %, s. @fig-m_adelie_starkes_beta1-plot.
 
 ```{r}
-#| label: fig-m_kung_starkes_beta1-plot
-#| fig-cap: "Die Parameter Gewicht (zentriert) Modells m_kung_starkes_beta1"
-#| fig-alt: "Dichtekurve der Post-Verteilung von weight_c mit Gipfel um 0,9, weit rechts der gepunkteten Null-Linie. Der mittlere Bereich, das 95 %-HDI, ist rot gefüllt; die schmalen Ränder außerhalb sind blau."
-m_kung_starkes_beta1_hdi <- 
-  m_kung_starkes_beta1_post |> 
-  select(weight_c) |>  # analog für `select(sigma)`
+#| label: fig-m_adelie_starkes_beta1-plot
+#| fig-cap: "Die Parameter Körpermasse (zentriert) des Modells m_adelie_starkes_beta1"
+#| fig-alt: "Dichtekurve der Post-Verteilung von body_mass_kg_c mit Gipfel um 6,5, weit rechts der gepunkteten Null-Linie. Der mittlere Bereich, das 95 %-HDI, ist rot gefüllt; die schmalen Ränder außerhalb sind blau."
+m_adelie_starkes_beta1_hdi <- 
+  m_adelie_starkes_beta1_post |> 
+  select(body_mass_kg_c) |>  # analog für `select(sigma)`
   hdi()   # analog mit eti()
 
-plot(m_kung_starkes_beta1_hdi, data = m_kung_starkes_beta1_post)
+plot(m_adelie_starkes_beta1_hdi, data = m_adelie_starkes_beta1_post)
 ```
 
 Ergänzt man bei `plot()` noch `show_intercept = TRUE` wird auch der Achsenabschnitt angezeigt.
 Den Parameter der Vorhersage-Genauigkeit, $\sigma$ bekommt man mit `get_sigma`:
 
 ```{r}
-get_sigma(m_kung_starkes_beta1)
+get_sigma(m_adelie_starkes_beta1)
 ```
 
 
@@ -968,11 +958,11 @@ auf ein 90 %- oder 89 %-Intervall auszuweichen, aufgrund der besseren numeri
 
 ### Ungewissheit von $\beta_0$ und $\beta_1$ aus der Post-Verteilung visualisiert
 
-@fig-ungewissheit-kung stellt die Ungewissheit der Post-Verteilung dar, in dem einige Stichproben aus der Post-Verteilung visualisiert werden.
+@fig-ungewissheit-adelie stellt die Ungewissheit der Post-Verteilung dar, in dem einige Stichproben aus der Post-Verteilung visualisiert werden.
 
 ::: {.content-visible when-format="html"}
 
-:::::{#fig-ungewissheit-kung}
+:::::{#fig-ungewissheit-adelie}
 
 :::: {.figure-content}
 
@@ -983,18 +973,18 @@ auf ein 90 %- oder 89 %-Intervall auszuweichen, aufgrund der besseren numeri
 Die ersten 10 Stichproben:
 
 ```{r Post-Regression-befragen-10, echo = FALSE}
-#| fig-alt: "Streudiagramm zentriertes Gewicht (x-Achse) gegen Körpergröße (y-Achse) mit 10 halbtransparenten Regressionsgeraden aus der Post-Verteilung: Alle steigen an und liegen eng beieinander, an den Rändern fächern sie leicht auf."
-m_kung_starkes_beta1 |>
-  ggplot(aes(x = weight_c,
-             y = height)) +
+#| fig-alt: "Streudiagramm zentrierte Körpermasse (x-Achse) gegen Flossenlänge (y-Achse) mit 10 halbtransparenten Regressionsgeraden aus der Post-Verteilung: Alle steigen an und liegen eng beieinander, an den Rändern fächern sie leicht auf."
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c,
+             y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m_kung_starkes_beta1_post |>
+    data = m_adelie_starkes_beta1_post |>
       slice_head(n = 10),
-    aes(slope = weight_c,
+    aes(slope = body_mass_kg_c,
         intercept = `(Intercept)`),
     alpha = .3) +
-  labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 ```
 
 ### 100
@@ -1003,17 +993,17 @@ Die ersten 100 Stichproben:
 
 ```{r Post-Regression-befragen-11-ersten-1000, echo = FALSE}
 #| fig-alt: "Dasselbe Streudiagramm mit 100 sehr blassen Regressionsgeraden aus der Post-Verteilung: Sie bilden ein schmales, ansteigendes Bündel, das in der Mitte am engsten und an den Rändern etwas breiter ist."
-m_kung_starkes_beta1 |>
-  ggplot(aes(x = weight_c,
-             y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c,
+             y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m_kung_starkes_beta1_post |>
+    data = m_adelie_starkes_beta1_post |>
       slice_head(n = 100),
-     aes(slope = weight_c,
+     aes(slope = body_mass_kg_c,
         intercept = `(Intercept)`),
     alpha = .1) +
-  labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 ```
 
 
@@ -1023,17 +1013,17 @@ Die ersten `1e3` Stichproben:
 
 ```{r Post-Regression-befragen-11-die-ersten-1000, echo = FALSE}
 #| fig-alt: "Dasselbe Streudiagramm mit 1000 fast durchsichtigen Regressionsgeraden aus der Post-Verteilung: Sie verschmelzen zu einem dunklen, schmalen, ansteigenden Band, das zu den Rändern hin leicht breiter wird."
-m_kung_starkes_beta1 |>
-  ggplot(aes(x = weight_c,
-             y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c,
+             y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m_kung_starkes_beta1_post |>
+    data = m_adelie_starkes_beta1_post |>
       slice_head(n = 1e3),
-     aes(slope = weight_c,
+     aes(slope = body_mass_kg_c,
         intercept = `(Intercept)`),
     alpha = .01) +
-  labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 ```
 
 
@@ -1060,7 +1050,7 @@ hat ohnehin kein Bild. -->
 
 ```{r}
 #| echo: true
-#| label: fig-ungewissheit-kung
+#| label: fig-ungewissheit-adelie
 #| fig-cap: "Ungewissheit der Post-Verteilung, dargestellt anhand von Stichproben aus der Post-Verteilung"
 #| layout-ncol: 2
 #| fig-subcap:
@@ -1068,61 +1058,61 @@ hat ohnehin kein Bild. -->
 #|   - "100 Stichproben"
 #|   - "1000 Stichproben"
 #| fig-alt:
-#|   - "Streudiagramm zentriertes Gewicht (x-Achse) gegen Körpergröße (y-Achse) mit 10 halbtransparenten Regressionsgeraden aus der Post-Verteilung, die alle ansteigen und eng beieinander liegen."
+#|   - "Streudiagramm zentrierte Körpermasse (x-Achse) gegen Flossenlänge (y-Achse) mit 10 halbtransparenten Regressionsgeraden aus der Post-Verteilung, die alle ansteigen und eng beieinander liegen."
 #|   - "Dasselbe Streudiagramm mit 100 blassen Regressionsgeraden: ein schmales, ansteigendes Bündel, an den Rändern etwas breiter als in der Mitte."
 #|   - "Dasselbe Streudiagramm mit 1000 fast durchsichtigen Regressionsgeraden, die zu einem schmalen, ansteigenden Band verschmelzen."
-m_kung_starkes_beta1 |>
-  ggplot(aes(x = weight_c, y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m_kung_starkes_beta1_post |> slice_head(n = 10),
-    aes(slope = weight_c, intercept = `(Intercept)`),
+    data = m_adelie_starkes_beta1_post |> slice_head(n = 10),
+    aes(slope = body_mass_kg_c, intercept = `(Intercept)`),
     alpha = .3) +
-  labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 
-m_kung_starkes_beta1 |>
-  ggplot(aes(x = weight_c, y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m_kung_starkes_beta1_post |> slice_head(n = 100),
-    aes(slope = weight_c, intercept = `(Intercept)`),
+    data = m_adelie_starkes_beta1_post |> slice_head(n = 100),
+    aes(slope = body_mass_kg_c, intercept = `(Intercept)`),
     alpha = .1) +
-  labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 
-m_kung_starkes_beta1 |>
-  ggplot(aes(x = weight_c, y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m_kung_starkes_beta1_post |> slice_head(n = 1e3),
-    aes(slope = weight_c, intercept = `(Intercept)`),
+    data = m_adelie_starkes_beta1_post |> slice_head(n = 1e3),
+    aes(slope = body_mass_kg_c, intercept = `(Intercept)`),
     alpha = .01) +
-  labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 ```
 
 :::
 
 
-Einfacher ist die Visualisierung mit `estimate_expectation`, s. @fig-m_kung_starkes_beta1-estimate-expectation.
+Einfacher ist die Visualisierung mit `estimate_expectation`, s. @fig-m_adelie_starkes_beta1-estimate-expectation.
 
 ```{r}
-#| fig-cap: Schätzbereich für die bedingten mittleren Körpergröße, also die Regressionsgerade mit Unsicherheitsintervall
-#| label: fig-m_kung_starkes_beta1-estimate-expectation
-#| fig-alt: "Streudiagramm zentriertes Gewicht weight_c (x-Achse) gegen vorhergesagte Körpergröße (y-Achse) mit dunkelgrauer ansteigender Regressionsgerade und hellgrauem Unsicherheitsband, das in der Mitte am schmalsten ist und zu den Rändern hin breiter wird."
-estimate_expectation(m_kung_starkes_beta1, by = "weight_c") |>  # Regressionsgerade
+#| fig-cap: Schätzbereich für die bedingte mittlere Flossenlänge, also die Regressionsgerade mit Unsicherheitsintervall
+#| label: fig-m_adelie_starkes_beta1-estimate-expectation
+#| fig-alt: "Streudiagramm zentrierte Körpermasse body_mass_kg_c (x-Achse) gegen vorhergesagte Flossenlänge (y-Achse) mit dunkelgrauer ansteigender Regressionsgerade und hellgrauem Unsicherheitsband, das in der Mitte am schmalsten ist und zu den Rändern hin breiter wird."
+estimate_expectation(m_adelie_starkes_beta1, by = "body_mass_kg_c") |>  # Regressionsgerade
   plot() +
-  geom_point(data = m_kung_starkes_beta1, aes(x = weight_c, y = height)) # Punkte
+  geom_point(data = adelie_zentriert, aes(x = body_mass_kg_c, y = flipper_length_mm)) # Punkte
 ```
 
 
 ### Fragen zu Quantilen des Achsenabschnitts 
 
 ::: {.callout-note}
-Zur Erinnerung: Bei einem zentrierten Prädiktor misst der Achsenabschnitt die mittlere Größe^[$\mu$].
+Zur Erinnerung: Bei einem zentrierten Prädiktor misst der Achsenabschnitt die mittlere Flossenlänge^[$\mu$].
 :::
 
-- Welche mittlere Größe wird mit einer Wahrscheinlichkeit von 50 %, 90 % bzw. 95 % Wahrscheinlichkeit nicht überschritten?
-- Welche mittlere Größe wird mit einer Wahrscheinlichkeit von 95 % nicht unterschritten?
-- Von wo bis wo reicht der innere 50 %-Schätzbereich (ETI) der mittleren Körpergröße?
+- Welche mittlere Flossenlänge wird mit einer Wahrscheinlichkeit von 50 %, 90 % bzw. 95 % Wahrscheinlichkeit nicht überschritten?
+- Welche mittlere Flossenlänge wird mit einer Wahrscheinlichkeit von 95 % nicht unterschritten?
+- Von wo bis wo reicht der innere 50 %-Schätzbereich (ETI) der mittleren Flossenlänge?
 
 
 
@@ -1130,7 +1120,7 @@ Quantile:
 
 
 ```{r quantile-post}
-m_kung_starkes_beta1_post |> 
+m_adelie_starkes_beta1_post |> 
   summarise(
     q_50 = quantile(`(Intercept)`, prob = .5),
     q_90 = quantile(`(Intercept)`, prob = .9),
@@ -1140,7 +1130,7 @@ m_kung_starkes_beta1_post |>
 50 %-ETI:
 
 ```{r}
-m_kung_starkes_beta1 |> 
+m_adelie_starkes_beta1 |> 
   eti(ci = .5)
 ```
 
@@ -1150,20 +1140,20 @@ m_kung_starkes_beta1 |>
 
 
 
-Wie wahrscheinlich ist es, dass die mittlere Größe bei mind. 155 cm liegt?
+Wie wahrscheinlich ist es, dass die mittlere Flossenlänge bei mind. 190 mm liegt?
 
 
 ```{r echo = TRUE}
-m_kung_starkes_beta1_post |> 
-  count(gross = `(Intercept)` >= 155) |> 
+m_adelie_starkes_beta1_post |> 
+  count(gross = `(Intercept)` >= 190) |> 
   mutate(prop = n / sum(n))
 ```
 
 ```{r}
 #| echo: false
 wskt_gross <- 
-  m_kung_starkes_beta1_post |> 
-  count(gross = `(Intercept)` >= 155) |> 
+  m_adelie_starkes_beta1_post |> 
+  count(gross = `(Intercept)` >= 190) |> 
   mutate(prop = n / sum(n)) |> 
   pull(prop) |>
   nth(2) |>
@@ -1173,20 +1163,20 @@ wskt_gross <-
 Die Wahrscheinlichkeit beträgt `r wskt_gross`.
 
 
-Wie wahrscheinlich ist es, dass die mittlere Größe höchstens 154.5 cm beträgt?
+Wie wahrscheinlich ist es, dass die mittlere Flossenlänge höchstens 189.5 mm beträgt?
 
 
 ```{r echo = TRUE}
-m_kung_starkes_beta1_post |> 
-  count(klein = (`(Intercept)` <= 154.5)) |> 
+m_adelie_starkes_beta1_post |> 
+  count(klein = (`(Intercept)` <= 189.5)) |> 
   mutate(prop = n / sum(n))
 ```
 
 ```{r wsktklein}
 #| echo: false
 wskt_klein <- 
-  m_kung_starkes_beta1_post |> 
-  count(klein = `(Intercept)` <= 154.5) |> 
+  m_adelie_starkes_beta1_post |> 
+  count(klein = `(Intercept)` <= 189.5) |> 
   mutate(prop = n / sum(n)) |> 
   pull(prop) |>
   nth(2) |>
@@ -1223,39 +1213,19 @@ $\square$
 
 
 Komfort pur: Unser Modell erlaubt uns für jeden beliebigen Wert des Prädiktors eine Post-Verteilung (von $\mu$) zu berechnen.
-Hier am Beispiel von `m_kung_gewicht_c`, s. @fig-post42.
-
-```{r m42-read-from-disk}
-#| echo: false
-#| output: "hide"
-m_kung <- read_rds(paste0(here::here(),"/objects/m42.rds"))
-
-m_kung_post <- as_tibble(m_kung)
-names(m_kung_post) <- c("mu", "sigma")
-```
+Hier am Beispiel von `m_adelie_masse_c`, s. @fig-post42.
 
 
 
 
-```{r Post-Regression-10}
-#| echo: false
 
-plot_m_kung_starkes_beta1 <- 
-  m_kung_starkes_beta1 |> 
-  ggplot() +
-  aes(x = mu) +
-  geom_density(fill = mittelgrau) +
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"),
-       y = "Wahrscheinlichkeitsdichte (d)",
-       title = TeX("Posteriori-Verteilung für $\\mu$, m42")) +
-  scale_y_continuous(breaks = NULL)
-```
 
 
 ```{r Plot-condition}
 #| echo: false
-# Eine Farbe pro Gewichtswert, gemeinsam für Abb. A und B (Okabe-Ito, ohne Gelb)
-farben_gewicht <- setNames(okabe_linie[1:4], c("40", "45", "50", "55"))
+# Eine Farbe pro Wert der Körpermasse, gemeinsam für Abb. A und B (Okabe-Ito, ohne Gelb)
+masse_werte <- c(3.2, 3.7, 4.2, 4.7)  # kg; 3.7 kg ist (gerundet) die mittlere Körpermasse
+farben_masse <- setNames(okabe_linie[1:4], as.character(masse_werte))
 ```
 
 ```{r m3}
@@ -1263,40 +1233,40 @@ farben_gewicht <- setNames(okabe_linie[1:4], c("40", "45", "50", "55"))
 #| results: "hide"
 #| cache: true
 
-kung_erwachsen <-
-  kung_erwachsen |> 
-  mutate(weight_c = weight - mean(weight))
+adelie <-
+  adelie |> 
+  mutate(body_mass_kg_c = body_mass_kg - mean(body_mass_kg))
 
-m_kung_gewicht_c <- 
-  stan_glm(height ~ weight_c, 
+m_adelie_masse_c <- 
+  stan_glm(flipper_length_mm ~ body_mass_kg_c, 
            prior = normal(0, 10),
-           prior_intercept = normal(178, 20),  # mu
+           prior_intercept = normal(200, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE,  # bitte nicht so viel Ausgabe drucken
-           data = kung_erwachsen)
+           data = adelie)
 
-m_kung_gewicht_c_prior_pred <-
-    stan_glm(height ~ weight_c, 
-           prior_intercept = normal(178, 20),  # mu
+m_adelie_masse_c_prior_pred <-
+    stan_glm(flipper_length_mm ~ body_mass_kg_c, 
+           prior_intercept = normal(200, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE, 
            prior_PD = TRUE,   # THIS LINE MAKES A PRIOR PRED
-           data = kung_erwachsen)
+           data = adelie)
 
-stan_glm(height ~ weight_c, 
+stan_glm(flipper_length_mm ~ body_mass_kg_c, 
            prior = normal(0, 10),
            prior_intercept = normal(0, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE,  # bitte nicht so viel Ausgabe drucken
-           data = kung_erwachsen)
+           data = adelie)
 
-m_kung_gewicht_ca_prior_pred <-
-    stan_glm(height ~ weight_c, 
+m_adelie_masse_ca_prior_pred <-
+    stan_glm(flipper_length_mm ~ body_mass_kg_c, 
            prior_intercept = normal(0, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE, 
            prior_PD = TRUE,   # THIS LINE MAKES A PRIOR PRED
-           data = kung_erwachsen)
+           data = adelie)
 ```
 
 
@@ -1304,49 +1274,46 @@ m_kung_gewicht_ca_prior_pred <-
 
 
 
-```{r objects-m_kung_gewicht_c-to-disk}
+```{r objects-m_adelie_masse_c-to-disk}
 #| eval: false
 #| echo: false
-# print(m_kung_gewicht_c)
-# summary(m_kung_gewicht_c_prior_pred)
-# write_rds(m_kung_gewicht_c, "objects/m_kung_gewicht_c.rds")
-# write_rds(m_kung_gewicht_ca, "objects/m_kung_gewicht_ca.rds")
+# print(m_adelie_masse_c)
+# summary(m_adelie_masse_c_prior_pred)
+# write_rds(m_adelie_masse_c, "objects/m_adelie_masse_c.rds")
+# write_rds(m_adelie_masse_ca, "objects/m_adelie_masse_ca.rds")
 ```
 
 
 
 
-```{r m_kung_gewicht_c-plot}
+```{r m_adelie_masse_c-plot}
 #| echo: false
-nd <- tibble(
-  weight_c = c(-5, 0, +5, 10)
-)
-
-m_kung_gewicht_c_post <- 
-  m_kung_gewicht_c |> 
+m_adelie_masse_c_post <- 
+  m_adelie_masse_c |> 
   as_tibble()
 
-m_kung_gewicht_c_post <- 
-m_kung_gewicht_c_post |> 
-  mutate(mu45 = `(Intercept)`,
-         mu40 = mu45 - 5 * weight_c,
-         mu50 = mu45 + 5 * weight_c,
-         mu55 = mu45 + 10 * weight_c)
+m_adelie_masse_c_post <- 
+m_adelie_masse_c_post |> 
+  mutate(mu37 = `(Intercept)`,
+         mu32 = mu37 - 0.5 * body_mass_kg_c,
+         mu42 = mu37 + 0.5 * body_mass_kg_c,
+         mu47 = mu37 + 1.0 * body_mass_kg_c)
 
 
-m_kung_gewicht_c_post_long <-
-  m_kung_gewicht_c_post |>
-  select(mu40, mu45, mu50, mu55) |>
+m_adelie_masse_c_post_long <-
+  m_adelie_masse_c_post |>
+  select(mu32, mu37, mu42, mu47) |>
   pivot_longer(everything(),
-               names_to = "Gewicht",
-               values_to = "h")
+               names_to = "Masse",
+               values_to = "f") |> 
+  mutate(Masse = recode(Masse, mu32 = "3.2", mu37 = "3.7", mu42 = "4.2", mu47 = "4.7"))
 
-m_kung_gewicht_c_post_long_summary <-
-  m_kung_gewicht_c_post_long |> 
-  group_by(Gewicht) |> 
+m_adelie_masse_c_post_long_summary <-
+  m_adelie_masse_c_post_long |> 
+  group_by(Masse) |> 
   summarise(
-    m = mean(h),
-    s = sd(h)) |> 
+    m = mean(f),
+    s = sd(f)) |> 
   mutate(
     ci_low = m - 2*s,
     ci_high = m + 2*s)
@@ -1356,26 +1323,23 @@ m_kung_gewicht_c_post_long_summary <-
 ```{r}
 #| echo: false
 p_post_at <-
-  m_kung_gewicht_c_post_long |> 
-  mutate(Gewicht = sub("mu", "", Gewicht)) |> 
+  m_adelie_masse_c_post_long |> 
   ggplot() +
-  aes(x = h) +
-  geom_density(aes(fill = Gewicht), color = NA, alpha = .8) +
-  geom_segment(data = m_kung_gewicht_c_post_long_summary |> 
-                 mutate(Gewicht = sub("mu", "", Gewicht)),
+  aes(x = f) +
+  geom_density(aes(fill = Masse), color = NA, alpha = .8) +
+  geom_segment(data = m_adelie_masse_c_post_long_summary,
                aes(x = ci_low, xend = ci_high, y = 0, yend = 0),
                color = dunkelgrau, linewidth = 1.2) +
-  geom_text(data = m_kung_gewicht_c_post_long_summary |> 
-              mutate(Gewicht = sub("mu", "", Gewicht),
-                     farbe_text = okabe_text[1:4]),
-            aes(x = m, y = Inf, label = paste(Gewicht, "kg"), color = farbe_text),
+  geom_text(data = m_adelie_masse_c_post_long_summary |> 
+              mutate(farbe_text = okabe_text[1:4]),
+            aes(x = m, y = Inf, label = paste(sub(".", ",", Masse, fixed = TRUE), "kg"), color = farbe_text),
             vjust = 1.2, fontface = "bold") +
-  scale_fill_manual(values = farben_gewicht, guide = "none") +
+  scale_fill_manual(values = farben_masse, guide = "none") +
   scale_color_identity() +
   scale_y_continuous(breaks = NULL, expand = expansion(mult = c(0.02, 0.15))) +
   labs(
        caption = "Graue Balken: Mittelwert ± 2 SD der Post-Verteilung",
-       x = expression("Mittlere Körpergröße [cm] (" * mu * ")"),
+       x = expression("Mittlere Flossenlänge [mm] (" * mu * ")"),
        y = "Wahrscheinlichkeitsdichte (d)") +
   tufte_aus()
 ```
@@ -1384,56 +1348,54 @@ p_post_at <-
 
 ```{r plot-condition-post}
 #| echo: false
-# Panel A: Gerade und 95%-Band aus der Post-Verteilung von m_kung_gewicht_c,
-# dazu die Post-Verteilungen von mu bei 40, 45, 50, 55 kg -- dieselben wie in Panel B,
+# Panel A: Gerade und 95%-Band aus der Post-Verteilung von m_adelie_masse_c,
+# dazu die Post-Verteilungen von mu bei 3.2, 3.7, 4.2, 4.7 kg -- dieselben wie in Panel B,
 # nur horizontal überhöht (sonst wären sie unsichtbar schmal)
-ueberhoehung_kg <- 2.5
+ueberhoehung_kg <- 0.25
 
 mu_band <-
-  tibble(weight = seq(min(kung_erwachsen$weight), max(kung_erwachsen$weight),
+  tibble(body_mass_kg = seq(min(adelie$body_mass_kg), max(adelie$body_mass_kg),
                       length.out = 100)) |>
-  mutate(mu = map(weight, \(w) m_kung_gewicht_c_post$`(Intercept)` +
-                    m_kung_gewicht_c_post$weight_c * (w - 45)),
+  mutate(mu = map(body_mass_kg, \(w) m_adelie_masse_c_post$`(Intercept)` +
+                    m_adelie_masse_c_post$body_mass_kg_c * (w - mean(adelie$body_mass_kg))),
          m  = map_dbl(mu, mean),
          lo = map_dbl(mu, \(x) quantile(x, .025)),
          hi = map_dbl(mu, \(x) quantile(x, .975)))
 
 dichte_tab <- function(h) {
   d <- density(h, n = 128)
-  tibble(h = d$x, dichte = d$y)
+  tibble(f = d$x, dichte = d$y)
 }
 
 dichten_A <-
-  m_kung_gewicht_c_post_long |>
-  group_by(Gewicht) |>
-  reframe(dichte_tab(h)) |>
-  mutate(Gewicht = sub("mu", "", Gewicht),
-         w = as.numeric(Gewicht),
+  m_adelie_masse_c_post_long |>
+  group_by(Masse) |>
+  reframe(dichte_tab(f)) |>
+  mutate(w = as.numeric(Masse),
          x = w + dichte / max(dichte) * ueberhoehung_kg)
 
 mu_punkte <-
-  m_kung_gewicht_c_post_long_summary |>
-  mutate(Gewicht = sub("mu", "", Gewicht),
-         w = as.numeric(Gewicht))
+  m_adelie_masse_c_post_long_summary |>
+  mutate(w = as.numeric(Masse))
 
 plot_condition_with_cond_post <-
-  kung_erwachsen |>
-  ggplot(aes(x = weight, y = height)) +
+  adelie |>
+  ggplot(aes(x = body_mass_kg, y = flipper_length_mm)) +
   geom_point(alpha = .4) +
-  geom_ribbon(data = mu_band, aes(x = weight, ymin = lo, ymax = hi),
+  geom_ribbon(data = mu_band, aes(x = body_mass_kg, ymin = lo, ymax = hi),
               inherit.aes = FALSE, fill = trendfarbe, alpha = .2) +
-  geom_line(data = mu_band, aes(x = weight, y = m), inherit.aes = FALSE,
+  geom_line(data = mu_band, aes(x = body_mass_kg, y = m), inherit.aes = FALSE,
             color = trendfarbe, linewidth = trend_linienbreite) +
-  geom_polygon(data = dichten_A, aes(x = x, y = h, fill = Gewicht, group = Gewicht),
+  geom_polygon(data = dichten_A, aes(x = x, y = f, fill = Masse, group = Masse),
                inherit.aes = FALSE, alpha = .35) +
-  geom_path(data = dichten_A, aes(x = x, y = h, color = Gewicht, group = Gewicht),
+  geom_path(data = dichten_A, aes(x = x, y = f, color = Masse, group = Masse),
             inherit.aes = FALSE) +
-  geom_point(data = mu_punkte, aes(x = w, y = m, color = Gewicht),
+  geom_point(data = mu_punkte, aes(x = w, y = m, color = Masse),
              inherit.aes = FALSE, size = 3) +
-  scale_color_manual(values = farben_gewicht, guide = "none") +
-  scale_fill_manual(values = farben_gewicht, guide = "none") +
-  labs(x = "Körpergewicht [kg] (weight)",
-       y = "Körpergröße [cm] (height)",
+  scale_color_manual(values = farben_masse, guide = "none") +
+  scale_fill_manual(values = farben_masse, guide = "none") +
+  labs(x = "Körpermasse [kg] (body_mass_kg)",
+       y = "Flossenlänge [mm] (flipper_length_mm)",
        caption = "Blaues Band: 95 % der Post-Verteilung von μ; Breite der Verteilungen überhöht")
 ```
 
@@ -1442,19 +1404,10 @@ plot_condition_with_cond_post <-
 #| echo: false
 #| fig-asp: 1
 #| label: fig-post42
-#| fig-alt: "Zwei Panels. A: Streudiagramm Körpergewicht gegen Körpergröße mit blauer Regressionsgerade und schmalem hellblauem Band; bei 40, 45, 50 und 55 kg sitzt je ein farbiger Punkt auf der Geraden mit einer seitlich eingezeichneten Glockenkurve. B: Dieselben vier farbigen Dichtekurven der mittleren Körpergröße μ, von links nach rechts bei etwa 150, 155, 159 und 164 cm; die Kurve bei 45 kg ist am schmalsten, die bei 55 kg am breitesten."
-#| fig-cap: "Für jeden beliebigen Prädiktorwert kann man eine Post-Verteilung des Mittelwerts μ bekommen. A: Regressionsgerade mit 95 %-Band der Post-Verteilung von μ; bei 40, 45, 50 und 55 kg ist jeweils die Post-Verteilung von μ eingezeichnet (horizontal überhöht, sonst wäre sie kaum zu sehen). B: Dieselben vier Post-Verteilungen, vergrößert. Am Rand der Daten (55 kg) ist μ unsicherer als in der Mitte (45 kg)."
-if (knitr::is_html_output()) {
-  # Animation: wie sich die Post-Verteilungen von mu an der Geraden aufbauen
-  # (Quelle: videos/post-mu-regression/, Standbild = Abbildung unten im PDF)
-  knitr::asis_output(paste0(
-    '<video src="img/post-mu-regression.mp4" poster="img/post-mu-regression-poster.png" ',
-    'aria-label="Animation: Entlang der Regressionsgeraden von Körpergröße auf Körpergewicht bauen sich bei 40, 45, 50 und 55 kg nacheinander die Post-Verteilungen der mittleren Körpergröße μ auf." ',
-    'autoplay loop muted playsinline controls style="width:100%;height:auto;"></video>'))
-} else {
-  plots(plot_condition_with_cond_post, p_post_at,
-        n_rows = 2, tags = "A")
-}
+#| fig-alt: "Zwei Panels. A: Streudiagramm Körpermasse gegen Flossenlänge mit blauer Regressionsgerade und schmalem hellblauem Band; bei 3,2, 3,7, 4,2 und 4,7 kg sitzt je ein farbiger Punkt auf der Geraden mit einer seitlich eingezeichneten Glockenkurve. B: Dieselben vier farbigen Dichtekurven der mittleren Flossenlänge μ, von links nach rechts bei etwa 187, 190, 193 und 196 mm; die Kurve bei 3,7 kg ist am schmalsten, die bei 4,7 kg am breitesten."
+#| fig-cap: "Für jeden beliebigen Prädiktorwert kann man eine Post-Verteilung des Mittelwerts μ bekommen. A: Regressionsgerade mit 95 %-Band der Post-Verteilung von μ; bei 3,2, 3,7, 4,2 und 4,7 kg ist jeweils die Post-Verteilung von μ eingezeichnet (horizontal überhöht, sonst wäre sie kaum zu sehen). B: Dieselben vier Post-Verteilungen, vergrößert. Am Rand der Daten (4,7 kg) ist μ unsicherer als in der Mitte (3,7 kg)."
+plots(plot_condition_with_cond_post, p_post_at,
+      n_rows = 2, tags = "A")
 ```
 
 
@@ -1465,23 +1418,28 @@ if (knitr::is_html_output()) {
 ### Visualisierung
 
 
-Was ist wohl die Wahrscheinlichkeit der Körpergröße bei einem bestimmten Gewicht?
-Angenommen wir wissen, dass das Gewicht bei, sagen wir 45 kg liegt.
-Welche Körpergröße ist (im Schnitt) zu erwarten? Wie unsicher sind wir uns über diesen Mittelwert?
+Was ist wohl die Wahrscheinlichkeit der Flossenlänge bei einer bestimmten Körpermasse?
+Angenommen wir wissen, dass die Körpermasse bei, sagen wir 3,7 kg liegt.
+Welche Flossenlänge ist (im Schnitt) zu erwarten? Wie unsicher sind wir uns über diesen Mittelwert?
 Etwas formaler ausgedrückt: 
-$\mu|\text{weight}=45$
+$\mu|\text{mass}=3{,}7$
 
 
-45 kg entspricht genau dem Mittelwert von `weight`. Geht man von zentrierten Prädiktorwerten aus, gilt in dem Fall `weight_c = 0`.
-Erstellen wir uns dazu eine Tabelle und plotten diese, s. @fig-mu-at-45.
+3,7 kg entspricht (gerundet) dem Mittelwert von `body_mass_kg`. Geht man von zentrierten Prädiktorwerten aus, gilt in dem Fall `body_mass_kg_c = 0`.
+Erstellen wir uns dazu eine Tabelle und plotten diese, s. @fig-mu-at-37.
 
 
 
-```{r mu-at-45-def, echo = TRUE}
+```{r mu-at-37-def, echo = TRUE}
 #| results: hide
-#| fig-alt: "Dichtekurve der Post-Verteilung von mu45, der mittleren Körpergröße bei 45 kg Gewicht (x-Achse): eingipflig und schmal, um etwa 154,5 cm, mit Wahrscheinlichkeitsdichte auf der y-Achse."
-mu45 |>
-  ggplot(aes(x = mu45)) +
+#| fig-alt: "Dichtekurve der Post-Verteilung von mu37, der mittleren Flossenlänge bei 3,7 kg Körpermasse (x-Achse): eingipflig und schmal, um etwa 190 mm, mit Wahrscheinlichkeitsdichte auf der y-Achse."
+mu37 <- 
+  m_adelie_masse_c |> 
+  as_tibble() |> 
+  mutate(mu37 = `(Intercept)`)
+
+mu37 |>
+  ggplot(aes(x = mu37)) +
   geom_density() +
   labs(y = "Wahrscheinlichkeitsdichte")
 ```
@@ -1490,35 +1448,35 @@ mu45 |>
 
 ```{r}
 #| echo: false
-#| label: fig-mu-at-45
-#| fig-alt: "Dichtekurve der mittleren Körpergröße bei 45 kg Gewicht auf einer x-Achse von 150 bis 160 cm: ein schmaler, eingipfliger Berg um etwa 155 cm."
-#| fig-cap: "Post-Verteilung der Größe (laut unserem Modell) bei einem Gewicht von 45kg"
-mu45 |>
-  ggplot(aes(x = mu45)) +
+#| label: fig-mu-at-37
+#| fig-alt: "Dichtekurve der mittleren Flossenlänge bei 3,7 kg Körpermasse auf einer x-Achse von 186 bis 198 mm: ein schmaler, eingipfliger Berg um etwa 190 mm."
+#| fig-cap: "Post-Verteilung der Flossenlänge (laut unserem Modell) bei einer Körpermasse von 3,7 kg"
+mu37 |>
+  ggplot(aes(x = mu37)) +
   geom_density() +
   scale_y_continuous(NULL, breaks = NULL) +
-  xlab(expression(mu["height | weight = 45"])) +
-  scale_x_continuous(limits = c(150, 160))
+  xlab(expression(mu["flipper | mass = 3,7"])) +
+  scale_x_continuous(limits = c(186, 198))
 ```
 
 
 Analog können wir fragen,
-wie groß wohl eine Person mit 50 kg im Mittelwert sein wird und wie (un)gewiss wir uns über diesen Mittelwert sind.
-50 kg, das sind 5 über dem Mittelwert, in zentrierten Einheiten ausgedrückt also `weight_c = 5`. Auch dazu erstellen wir uns eine Tabelle, s. @tbl-mu-at-50.
-Die Verteilung der mittleren Größe bei einem Gewicht von 50 kg ist weiter "rechts" (Richtung höhere Größe) lokalisiert, s. @fig-mu-at-50.
-Dazu addieren wir zum Wert des Achsenabschnitts (`intercept`) das Fünffache des Regressionsgewichts, $\beta_1$ (`weight_c`): `mu50 = (Intercept) + 5 * weight_c`.
-Das Diagramm erhält man mit `ggplot(mu50, aes(x = mu50)) + geom_density()`.
+wie lang wohl die Flossen eines Pinguins mit 4,2 kg im Mittelwert sein werden und wie (un)gewiss wir uns über diesen Mittelwert sind.
+4,2 kg, das sind 0,5 über dem Mittelwert, in zentrierten Einheiten ausgedrückt also `body_mass_kg_c = 0.5`. Auch dazu erstellen wir uns eine Tabelle, s. @tbl-mu-at-42.
+Die Verteilung der mittleren Flossenlänge bei einer Körpermasse von 4,2 kg ist weiter "rechts" (Richtung größere Flossenlänge) lokalisiert, s. @fig-mu-at-42.
+Dazu addieren wir zum Wert des Achsenabschnitts (`intercept`) das 0,5-Fache des Regressionsgewichts, $\beta_1$ (`body_mass_kg_c`): `mu42 = (Intercept) + 0.5 * body_mass_kg_c`.
+Das Diagramm erhält man mit `ggplot(mu42, aes(x = mu42)) + geom_density()`.
 
 
 
 ```{r echo = TRUE}
-#| label: tbl-mu-at-50
-#| tbl-cap: Die Verteilung von mu bedingt auf ein Gewicht von 50kg.
-mu50 <-
-  mu45 |>
-  mutate(mu50 = `(Intercept)` + 5 * weight_c)
+#| label: tbl-mu-at-42
+#| tbl-cap: Die Verteilung von mu bedingt auf eine Körpermasse von 4,2 kg.
+mu42 <-
+  mu37 |>
+  mutate(mu42 = `(Intercept)` + 0.5 * body_mass_kg_c)
 
-head(mu50)
+head(mu42)
 ```
 
 
@@ -1529,15 +1487,15 @@ head(mu50)
 
 ```{r}
 #| echo: false
-#| label: fig-mu-at-50
-#| fig-alt: "Dichtekurve der mittleren Körpergröße bei 50 kg Gewicht auf einer x-Achse von 150 bis 160 cm: ein schmaler Gipfel weit rechts, knapp unter 160 cm, also höher als bei 45 kg."
-#| fig-cap: Post-Verteilung der mittleren Größe (laut unserem Modell) bedingt auf ein Gewicht von 50 kg
-mu50 |>
-  ggplot(aes(x = mu50)) +
+#| label: fig-mu-at-42
+#| fig-alt: "Dichtekurve der mittleren Flossenlänge bei 4,2 kg Körpermasse auf einer x-Achse von 186 bis 198 mm: ein schmaler Gipfel weiter rechts, bei etwa 193 mm, also höher als bei 3,7 kg."
+#| fig-cap: Post-Verteilung der mittleren Flossenlänge (laut unserem Modell) bedingt auf eine Körpermasse von 4,2 kg
+mu42 |>
+  ggplot(aes(x = mu42)) +
   geom_density() +
   scale_y_continuous(NULL, breaks = NULL) +
-  xlab(expression(mu["height | weight = 50"])) +
-  scale_x_continuous(limits = c(150, 160))
+  xlab(expression(mu["flipper | mass = 4,2"])) +
+  scale_x_continuous(limits = c(186, 198))
 ```
 
 
@@ -1547,31 +1505,36 @@ mu50 |>
 
 Befragen wir die *bedingte* Post-Verteilung. 
 Eine erste Frage zielt nach den typischen deskriptiven Statistiken, 
-also nach Lage und Streuung der Verteilung der Körpergröße.
+also nach Lage und Streuung der Verteilung der Flossenlänge.
 
 
 
 
-Was ist das 90 % ETI für $\mu|w=50$?
-Man erhält es mit dem Befehl `mu50 |> eti(ci = 0.9)`
+Was ist das 90 % ETI für $\mu|m=4{,}2$?
+Man erhält es mit dem Befehl `mu42 |> eti(ci = 0.9)`
 
 ```{r Post-Regression-befragen-19}
 #|echo: false
-mu50 |>
+mu42 |>
   eti(ci = .9)
 ```
 
-Die mittlere Größe -- gegeben $w=50$ -- liegt mit 90 % Wahrscheinlichkeit zwischen den beiden Werten (ca.) 159 cm und 160 cm.
+```{r}
+#| echo: false
+mu42_eti <- quantile(mu42$mu42, probs = c(.05, .95))
+```
+
+Die mittlere Flossenlänge -- gegeben $m=4{,}2$ -- liegt mit 90 % Wahrscheinlichkeit zwischen den beiden Werten (ca.) `r round(mu42_eti[1])` mm und `r round(mu42_eti[2])` mm.
 
 
 
-Welche mittlere Größe wird mit 95 % Wahrscheinlichkeit nicht überschritten, 
-wenn die Person 45 kg wiegt?
+Welche mittlere Flossenlänge wird mit 95 % Wahrscheinlichkeit nicht überschritten, 
+wenn der Pinguin 3,7 kg wiegt?
 Dazu berechnen wir das gefragte Quantil (also bei 95 %).
 
 ```{r Post-Regression-befragen-20, echo = TRUE}
-mu45 |>
-  summarise(q_95 = quantile(mu45, prob = .95))
+mu37 |>
+  summarise(q_95 = quantile(mu37, prob = .95))
 ```
 
 

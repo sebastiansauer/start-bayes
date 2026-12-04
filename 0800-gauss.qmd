@@ -56,6 +56,7 @@ library(rstanarm)  # Bayes-Modelle berechnen
 library(easystats)  # Statistik-Komfort
 library(ggpubr)  # Daten verbildlichen
 library(hexbin)  # stat_bin_hex ggplot2
+library(palmerpenguins)  # Pinguin-Daten
 ```
 
 ::: callout-important
@@ -67,22 +68,15 @@ Ab diesem Kapitel benötigen Sie *Stan*, eine Software zur Berechnung von Bayes-
 
 
 
-Wir benötigen den Datensatz *!Kung* aus der Datei `Howell1a.csv`. Quelle der Daten ist @mcelreath2020 mit Bezug auf Howell.
+Wir benötigen den Datensatz `penguins` aus dem R-Paket `{palmerpenguins}`. Die Daten stammen von @gorman2014 und wurden als R-Paket von @horst2020 aufbereitet.
 
 ```{r Post-Regression-3}
-Kung_path <- paste0(
-  "https://raw.githubusercontent.com/sebastiansauer/Lehre/",
-  "main/data/Howell1a.csv")
+library(palmerpenguins)  # Datensatz `penguins`
 
-kung <- read.csv(Kung_path) 
-
-head(kung, n = 5)
+head(penguins, n = 5)
 ```
 
-Die Daten sind erhältlich [@howell1a].
-
-{{< downloadthis data/Howell1a.csv dname="Howell1a" label = "Download CSV">}}
-{{< downloadthis data/Howell1a.xlsx dname="Howell1a" label = "Download XLSX">}}
+Der Datensatz enthält Messungen an Pinguinen dreier Arten, die auf Inseln des Palmer-Archipels (Antarktis) erhoben wurden.
 
 ::: {.content-visible when-format="html"}
 ::: {.callout-note}
@@ -103,7 +97,7 @@ Fassen Sie daher die wesentlichen Aspekte der Normalverteilung (soweit im Unterr
 ::: {#exm-post-gauss}
 ### Was war noch mal eine Posteriori-Verteilung?
 
-In diesem Kapitel befragen wir die Post-Verteilung für eine normalverteilte Zufallsvariable, nämlich die Körpergröße der !Kung San.
+In diesem Kapitel befragen wir die Post-Verteilung für eine normalverteilte Zufallsvariable, nämlich die Flossenlänge der Adelie-Pinguine.
 Was war noch mal eine Post-Verteilung und wozu ist sie gut? $\square$
 :::
 
@@ -114,39 +108,44 @@ Was war noch mal eine Post-Verteilung und wozu ist sie gut? $\square$
 
 
 
-## Wie groß sind die !Kung San?
+## Wie lang sind die Flossen der Adelie-Pinguine?
 
-Dieser Abschnitt basiert auf @mcelreath2020, Kap. 4.3.
+Dieser Abschnitt folgt in der Struktur @mcelreath2020, Kap. 4.3; als Datenbeispiel dienen aber Pinguine.
 
-### !Kung San
+### Adelie-Pinguine
 
-In diesem Abschnitt untersuchen wir eine Forschungsfrage in Zusammenhang mit dem Volk der !Kung.
+In diesem Abschnitt untersuchen wir eine Forschungsfrage zu Pinguinen der Art *Adelie* (*Pygoscelis adeliae*).
+Die Daten wurden an der Palmer-Station in der Antarktis erhoben, auf den Inseln Biscoe, Dream und Torgersen [@gorman2014].
+Der Datensatz enthält neben den Adelie-Pinguinen auch Zügel- und Eselspinguine.
 
-> The ǃKung are one of the San peoples who live mostly on the western edge of the Kalahari desert, Ovamboland (northern Namibia and southern Angola), and Botswana.The names ǃKung (ǃXun) and Ju are variant words for 'people', preferred by different ǃKung groups. This band level society used traditional methods of hunting and gathering for subsistence up until the 1970s. Today, the great majority of ǃKung people live in the villages of Bantu pastoralists and European ranchers.
+Wir interessieren uns für die Adelie-Pinguine,
+also filtern wir die Daten entsprechend.
+Außerdem lassen wir Pinguine ohne Angabe zu Flossenlänge oder Körpermasse weg,
+und rechnen die Körpermasse von Gramm in Kilogramm um (das ist später praktischer).
+Die neue Tabelle speichern wir als `adelie`.
 
-[@wikipedia2024kung]
+```{r Adelie-5}
+adelie <- penguins |> 
+  filter(species == "Adelie") |> 
+  drop_na(flipper_length_mm, body_mass_g) |> 
+  mutate(body_mass_kg = body_mass_g / 1000)
 
-Wir interessieren uns für die Größe der erwachsenen !Kung, 
-also filtern wir die Daten entsprechend und speichern die neue Tabelle als `kung_erwachsen`.
-
-```{r Kung-5}
-kung_erwachsen <- kung |> 
-  filter(age >= 18)
-
-nrow(kung_erwachsen)
+nrow(adelie)
 ```
 
-$N=`r nrow(kung_erwachsen)`$.
+$N=`r nrow(adelie)`$.
 
-Lassen wir uns einige typische deskriptive Statistiken zum Datensatz ausgeben. Das R-Paket `{easystats}` macht das tatsächlich recht easy, s. @tbl-kung,
-mit der Funktion `describe_distribution(kung_erwachsen)`.
+Lassen wir uns einige typische deskriptive Statistiken zum Datensatz ausgeben. Das R-Paket `{easystats}` macht das tatsächlich recht easy, s. @tbl-adelie,
+mit der Funktion `describe_distribution(adelie)`.
 
 ```{r eval = TRUE}
 #| echo: false
-#| label: tbl-kung
-#| tbl-cap: Statistiken der metrischen Variablen im Kung-Datensatz
+#| label: tbl-adelie
+#| tbl-cap: Statistiken der metrischen Variablen im Adelie-Datensatz
 
-describe_distribution(kung_erwachsen,
+adelie |> 
+  select(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_kg) |> 
+  describe_distribution(
   centrality = "mean",   # "mean", "median", "MAP", "all"
   dispersion = TRUE,     # SD / MAD
   iqr = FALSE,            # Interquartilsabstand
@@ -155,20 +154,20 @@ describe_distribution(kung_erwachsen,
   ci = NULL              # z.B. 0.95 für Konfidenzintervall
 ) |> 
   gt() |> 
-  fmt_number(columns = c(3:last_col()-1)) |> 
-  fmt_integer(columns = last_col())
+  fmt_number(columns = c(Mean, SD, Skewness, Kurtosis)) |> 
+  fmt_integer(columns = c(n, n_Missing))
 ```
 
 Die Verteilungen lassen sich mit `ggdensity` (aus dem R-Paket `{ggpubr}`) erstellen, 
-s. @fig-kung-dens.
+s. @fig-adelie-dens.
 
 ```{r}
-#| label: fig-kung-dens
-#| fig-cap: Verteilungen der Variablen im Kung-Datensatz. Größe und Gewicht sind recht symmetrisch bzw. normalverteilt; Alter ist rechtsschief.
-#| fig-alt: "Drei Dichtediagramme nebeneinander mit Rug-Strichen für die Rohwerte der erwachsenen !Kung: Alter (age) mit Gipfel um 30 bis 40 Jahre und langem rechten Ausläufer bis 90; Größe (height) mit Gipfel um 150 bis 160 cm; Gewicht (weight) mit Gipfel um 45 kg."
+#| label: fig-adelie-dens
+#| fig-cap: Verteilungen der Variablen im Adelie-Datensatz. Alle drei Variablen sind recht symmetrisch bzw. annähernd normalverteilt.
+#| fig-alt: "Drei Dichtediagramme nebeneinander mit Rug-Strichen für die Rohwerte der Adelie-Pinguine: Schnabellänge (bill_length_mm) mit Gipfel um 39 mm; Flossenlänge (flipper_length_mm) mit Gipfel um 190 mm; Körpermasse (body_mass_kg) mit Gipfel um 3,7 kg. Alle drei Kurven sind eingipflig und recht symmetrisch."
 
-kung_erwachsen |> 
-  select(age, height, weight) |> 
+adelie |> 
+  select(bill_length_mm, flipper_length_mm, body_mass_kg) |> 
   pivot_longer(everything(), names_to = "Variable", values_to = "Wert") |> 
   ggplot(aes(x = Wert)) +
   # Dichtekurve + Rohdaten als Rug
@@ -178,14 +177,12 @@ kung_erwachsen |>
   labs(x = NULL, y = "Wahrscheinlichkeitsdichte")
 ```
 
-### Wir gehen a priori von normalverteilter Größe der !Kung aus
+### Wir gehen a priori von normalverteilter Flossenlänge der Adelie-Pinguine aus
 
-*Forschungsfrage:* Wie groß sind die erwachsenen !Kung im *Durchschnitt*?
+*Forschungsfrage:* Wie lang sind die Flossen der Adelie-Pinguine im *Durchschnitt*?
 
-Wir interessieren uns also für den Mittelwert der Körpergröße einer erwachsenen !Kung-Person, $\mu$.
-Der Einfachheit halber gehen wir davon aus, dass Frauen und Männer im Schnitt gleich groß sind.
-
-![Mensch; Bildquelle: @madhero88human](img/human.png){width="5%" fig-alt="Schwarze Silhouette eines stehenden Menschen von vorn."}
+Wir interessieren uns also für den Mittelwert der Flossenlänge eines Adelie-Pinguins, $\mu$.
+Der Einfachheit halber gehen wir davon aus, dass Weibchen und Männchen im Schnitt gleich lange Flossen haben.
 
 
 
@@ -193,18 +190,18 @@ Der Einfachheit halber gehen wir davon aus, dass Frauen und Männer im Schnitt g
 
 ```{r p1-p2}
 #| echo: false
-p_nv_kung_prior <-
-  tibble(x = seq(from = 100, to = 250, by = .1)) |> 
-  ggplot(aes(x = x, y = dnorm(x, mean = 178, sd = 20))) +
+p_nv_adelie_prior <-
+  tibble(x = seq(from = 140, to = 260, by = .1)) |> 
+  ggplot(aes(x = x, y = dnorm(x, mean = 200, sd = 20))) +
   geom_line() +
   tufte_aus() +
-  scale_x_continuous(breaks = seq(from = 100, to = 250, by = 75)) +
-  labs(title = expression(mu ~ "~ dnorm(178, 20)"),
+  scale_x_continuous(breaks = seq(from = 140, to = 260, by = 60)) +
+  labs(title = expression(mu ~ "~ dnorm(200, 20)"),
        y = "",
-       x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")")) +
+       x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")")) +
   scale_y_continuous(breaks = NULL)
 
-p_exp_kung_prior <-
+p_exp_adelie_prior <-
   tibble(x = seq(0, 50, by = .01)) |>
   ggplot(aes(x = x, y = dexp(x, rate = 1/8))) +
   geom_line() +
@@ -212,15 +209,15 @@ p_exp_kung_prior <-
   scale_x_continuous() +
   scale_y_continuous(NULL, breaks = NULL) +
   labs(title = expression(sigma ~ "~ dexp(1/8)"),
-       x = expression("Streuung der Körpergröße [cm] (" * sigma * ")"))
+       x = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"))
 ```
 
-## Unser Gauss-Modell der !Kung
+## Unser Gauss-Modell der Adelie-Pinguine
 
 ### Normalverteilung als Grundlage des Modells
 
 Hier gehen wir von einer Normalverteilung (synonym: "Gauss-Verteilung") des Populationsmittelwert, $\mu$,
-sowie der tatsächlichen Körpergrößen der einzelnen Personen, $h_i$ (*h* wie *height*) aus.
+sowie der tatsächlichen Flossenlängen der einzelnen Pinguine, $f_i$ (*f* wie *flipper*) aus.
 Zur Erinnerung: Die (unstandardisierte) Post-Verteilung ist das Produkt von Priori und Likelihood, 
 s. @fig-priori-x-lik-is-post.
 Im Folgenden gehen wir diese Bestimmungsstücke der Reihe nach durch, in gewohnter Manier.
@@ -239,48 +236,48 @@ Stan liefert uns brav eine Stichproben-Post-Verteilung zurück.
 
 ### Priori-Verteilungen
 
-Wir haben zwei Priori-Größen (Parameter), s. @fig-kung-model und @fig-mod-kung1:
+Wir haben zwei Priori-Größen (Parameter), s. @fig-adelie-model und @fig-mod-adelie1:
 
-1. Den *Mittelwert* der Körpergrößen in der Population, $\mu$. Dieser Parameter beantwortet die Frage: "Wie groß sind die erwachsenen !Kung im Durchschnitt?"
-2. Die *Streuung* der tatsächlichen Körpergrößen um den Mittelwert der Population herum, $\sigma$. Dieser Parameter beantwortet die Frage: "Wie unterschiedlich groß sind die erwachsenen !Kung?"
-
-
+1. Den *Mittelwert* der Flossenlängen in der Population, $\mu$. Dieser Parameter beantwortet die Frage: "Wie lang sind die Flossen der Adelie-Pinguine im Durchschnitt?"
+2. Die *Streuung* der tatsächlichen Flossenlängen um den Mittelwert der Population herum, $\sigma$. Dieser Parameter beantwortet die Frage: "Wie unterschiedlich lang sind die Flossen der Adelie-Pinguine?"
 
 
-Priori-Verteilung für $\mu$: Der Mittelwert der Körpergröße, $\mu$, sei *normalverteilt* mit $\mu=178$ und $\sigma=20$:
-
-$$\color{blue}{\mu \sim \mathcal{N}(178, 20)} \qquad{\text{Priori}}$$
 
 
-Priori-Verteilung für $\sigma$: Die Streuung der Größen, $\sigma$, sei *exponentialverteilt* (da notwendig positiv) mit $\lambda = 1/8$.
+Priori-Verteilung für $\mu$: Der Mittelwert der Flossenlänge, $\mu$, sei *normalverteilt* mit $\mu=200$ und $\sigma=20$:
+
+$$\color{blue}{\mu \sim \mathcal{N}(200, 20)} \qquad{\text{Priori}}$$
+
+
+Priori-Verteilung für $\sigma$: Die Streuung der Flossenlängen, $\sigma$, sei *exponentialverteilt* (da notwendig positiv) mit $\lambda = 1/8$.
 
 $$\color[RGB]{0,158,115}{\sigma \sim \mathcal{E}(1/8)} \qquad{\text{Priori}}$$
 Warum gerade $\lambda=1/8$?
 Das ist einfach ein grobes Abschätzen mit Blick auf @fig-exps:
-Bei $\lambda=1/8$ liegt der Median bei ca. 5 cm.
-Eine Streuung von ca. 5 cm um den Mittelwert herum erscheint nicht ganz falsch.
+Bei $\lambda=1/8$ liegt der Median bei ca. 5,5 mm.
+Eine Streuung von einigen Millimetern um den Mittelwert herum erscheint nicht ganz falsch.
 
-Aus der Priori für $\mu$ folgt: $95\%KI(\mu): 178 \pm 1{,}96 \cdot 20 \approx 178 \pm 40$.
-In Worten: Wir halten es a priori zu 95 % für plausibel, dass die *durchschnittliche* Körpergröße der erwachsenen !Kung zwischen 138 cm und 218 cm liegt -- laut unserem Modell (unserer Priori-Verteilung). Das ist eine Aussage über den unbekannten Mittelwert $\mu$, nicht über die Körpergröße einzelner Personen (dafür ist $\sigma$ zuständig).
+Aus der Priori für $\mu$ folgt: $95\%KI(\mu): 200 \pm 1{,}96 \cdot 20 \approx 200 \pm 40$.
+In Worten: Wir halten es a priori zu 95 % für plausibel, dass die *durchschnittliche* Flossenlänge der Adelie-Pinguine zwischen 160 mm und 240 mm liegt -- laut unserem Modell (unserer Priori-Verteilung). Das ist eine Aussage über den unbekannten Mittelwert $\mu$, nicht über die Flossenlänge einzelner Pinguine (dafür ist $\sigma$ zuständig).
 Das ist ein ausreichend großer Bereich,
 um Überraschungen zuzulassen, aber eng genug, um biologisch unmögliche Werte auszuschließen.
 
-In @fig-kung-model sind unsere Priori-Verteilungen visualisiert.
+In @fig-adelie-model sind unsere Priori-Verteilungen visualisiert.
 
 ```{r}
 #| echo: false
-#| label: fig-kung-model
-#| fig-cap: Prioris unseres (ersten) Kung-Modells (`m_kung`)
+#| label: fig-adelie-model
+#| fig-cap: Prioris unseres (ersten) Adelie-Modells (`m_adelie`)
 #| fig-asp: 0.4
 #| fig-subcap: 
-#|   - Priori der mittleren Körpergröße
+#|   - Priori der mittleren Flossenlänge
 #|   - Priori der Schätzungenauigkeit
 #| fig-alt:
-#|   - "Glockenförmige Dichtekurve der Priori-Verteilung μ ~ dnorm(178, 20) über dem Mittelwert der Körpergröße in cm von 100 bis 250, mit Gipfel bei 178."
-#|   - "Dichtekurve der Priori-Verteilung σ ~ dexp(1/8) über der Streuung der Körpergröße in cm von 0 bis 50: am höchsten bei 0 und dann stetig abfallend, ab etwa 30 cm fast null."
+#|   - "Glockenförmige Dichtekurve der Priori-Verteilung μ ~ dnorm(200, 20) über dem Mittelwert der Flossenlänge in mm von 140 bis 260, mit Gipfel bei 200."
+#|   - "Dichtekurve der Priori-Verteilung σ ~ dexp(1/8) über der Streuung der Flossenlänge in mm von 0 bis 50: am höchsten bei 0 und dann stetig abfallend, ab etwa 30 mm fast null."
 
-p_nv_kung_prior
-p_exp_kung_prior
+p_nv_adelie_prior
+p_exp_adelie_prior
 ```
 
 ::: callout-note
@@ -290,18 +287,18 @@ Dieses Modell hat zwei Parameter, $\mu$ und $\sigma$. $\square$
 
 
 
-Warum 178 cm? Kein besonderer Grund. Hier wollen wir den Effekt verschiedener Priori-Werte untersuchen.[^0800-gauss-5] 
+Warum 200 mm? Kein besonderer Grund. Hier wollen wir den Effekt verschiedener Priori-Werte untersuchen.[^0800-gauss-5] 
 In einer echten Untersuchung sollte man einen inhaltlichen Grund für einen Priori-Wert haben. 
 *Oder* man wählt "schwach informative" Prioris, wie das `{rstanarm}` im Standard tut: 
 Damit lässt man kaum Vorab-Information in das Modell einfließen, 
-aber man verhindert extreme Prioris, die meistens unsinnig sind (so wie eine SD von 100 Metern bei der Körpergröße).
+aber man verhindert extreme Prioris, die meistens unsinnig sind (so wie eine SD von 100 Metern bei der Flossenlänge).
 
-[^0800-gauss-5]: Der Autor des zugrundeliegenden Lehrbuchs, Richard McElreath, gibt 178 cm als seine Körpergröße an.
+[^0800-gauss-5]: Es ist eine glatte Zahl in der plausiblen Größenordnung, die absichtlich nicht genau auf den Daten liegt.
 
 ::: callout-note
 Wir haben zwar vorab nicht viel Wissen, aber auch nicht gar keines: 
-Eine Gleichverteilung der Körpergrößen kommt nicht in Frage und ein vages Wissen zum Mittelwert haben wir auch. 
-Darüber hinaus ist eine Normalverteilung für Körpergröße biologisch nicht unplausibel und spiegelt sich in den Daten wider, s. @fig-kung-dens.
+Eine Gleichverteilung der Flossenlängen kommt nicht in Frage und ein vages Wissen zum Mittelwert haben wir auch. 
+Darüber hinaus ist eine Normalverteilung für die Flossenlänge biologisch nicht unplausibel und spiegelt sich in den Daten wider, s. @fig-adelie-dens.
 :::
 
 
@@ -311,29 +308,29 @@ Darüber hinaus ist eine Normalverteilung für Körpergröße biologisch nicht u
 
 Für viele Ausprägungen von $\mu$ und $\sigma$ müssen wir (bzw. Stan) die jeweilige Likelihood berechnen.
 Z. B. ist zu fragen, wie groß die Wahrscheinlichkeit ist, 
-dass wir einen !Kung finden mit Körpergröße 190 bis 191 cm ($h_i = [190,191]$),
+dass wir einen Adelie-Pinguin finden mit Flossenlänge 190 bis 191 mm ($f_i = [190,191]$),
 gegeben die Hypothesen (Parameterwerte), 
-dass der Populationsmittelwert $\mu=170$ cm und der Streuung der Körpergrößen $\sigma = 10$ cm beträgt.
-Nehmen wir an, dass die Körpergrößen, $h_i$ normalverteilt sind,
+dass der Populationsmittelwert $\mu=185$ mm und die Streuung der Flossenlängen $\sigma = 8$ mm beträgt.
+Nehmen wir an, dass die Flossenlängen, $f_i$ normalverteilt sind,
 dann können wir die Likelihood anhand der Quantile der Normalverteilung berechnen.
 Etwa so:
 
-$$L = Pr(h_i = [190;191]\quad | \; \mu=180, \sigma=10)$$
+$$L = Pr(f_i = [190;191]\quad | \; \mu=185, \sigma=8)$$
 
 Aber da wir das Rechnen an Stan geben,
 begnügen wir uns mit einer Kurz-Schreibweise für die Likelihood: 
 
 $$
-\textcolor{orange}{h_i} \sim \mathcal{\textcolor{orange}{N}}(\textcolor{blue}{\mu}, \textcolor{green}{\sigma})
+\textcolor{orange}{f_i} \sim \mathcal{\textcolor{orange}{N}}(\textcolor{blue}{\mu}, \textcolor{green}{\sigma})
 \qquad
 \textcolor{black}{\textcolor{orange}{Likelihood}} 
 $$ 
 
 
-Lies: "Die Körpergröße $h$ ist normalverteilt mit Mittelwert $\mu$ und Streuung $\sigma$."
-($h$ wie engl. "height", Größe).
+Lies: "Die Flossenlänge $f$ ist normalverteilt mit Mittelwert $\mu$ und Streuung $\sigma$."
+($f$ wie engl. "flipper", Flosse).
 Stan weiß dann, was er zu tun hat.
-Für die Post-Verteilung muss Stan für alle plausiblen Kombinationen von $\mu$ und $\sigma$ die Likelihoods berechnen, s. @fig-mod-kung1.
+Für die Post-Verteilung muss Stan für alle plausiblen Kombinationen von $\mu$ und $\sigma$ die Likelihoods berechnen, s. @fig-mod-adelie1.
 
 
 
@@ -349,65 +346,56 @@ source("R-Code/Kruschke-plot3.R")
 
 ```{r}
 #| echo: false
-#| label: fig-mod-kung1
+#| label: fig-mod-adelie1
 #| out-width: 75%
-#| fig-alt: "Modelldiagramm: Oben links eine Normalverteilung mit den Parametern M und S_μ, oben rechts eine Exponentialverteilung mit λ. Pfeile mit Tilde führen von beiden zu einer Normalverteilung mit μ und σ darunter, von der wiederum ein Pfeil zu den Körpergrößen h_i führt."
-#| fig-cap: !expr 'paste0("Das Modell der Körpergröße: Die Priori-Verteilungen von $\\mu$ (Normalverteilung) und $\\sigma$ (Exponentialverteilung) legen die Normalverteilung der Körpergrößen $h_i$ fest.", if (knitr::is_html_output()) " Die Animation zieht beispielhaft Werte für $\\mu$ und $\\sigma$ und zeigt, welche Verteilung der Körpergrößen daraus folgt." else "")'
-if (knitr::is_html_output()) {
-  # Erklärvideo ohne Ton, mit Untertiteln
-  # (Quelle: videos/kung-modell-priori/, Standbild = Abbildung unten im PDF)
-  knitr::asis_output(paste0(
-    '<video src="img/kung-modell-priori.mp4" poster="img/kung-modell-priori-poster.png" ',
-    'aria-label="Animation ohne Ton zum Modelldiagramm: Aus den Priori-Verteilungen von μ und σ werden nacheinander Beispielwerte gezogen; darunter erscheint jeweils die daraus folgende Normalverteilung der Körpergrößen." ',
-    'autoplay loop muted playsinline controls style="width:100%;height:auto;"></video>'))
-} else {
-  knitr::include_graphics("img/kruschke_plot3.png")
-}
+#| fig-alt: "Modelldiagramm: Oben links eine Normalverteilung mit den Parametern M und S_μ, oben rechts eine Exponentialverteilung mit λ. Pfeile mit Tilde führen von beiden zu einer Normalverteilung mit μ und σ darunter, von der wiederum ein Pfeil zu den Flossenlängen f_i führt."
+#| fig-cap: "Das Modell der Flossenlänge: Die Priori-Verteilungen von $\\mu$ (Normalverteilung) und $\\sigma$ (Exponentialverteilung) legen die Normalverteilung der Flossenlängen $f_i$ fest."
+knitr::include_graphics("img/kruschke_plot3.png")
 ```
 
 
 
 
-Jetzt haben wir unser Modell (`m_kung`) definiert!
+Jetzt haben wir unser Modell (`m_adelie`) definiert!
 
-Weil es so schön ist, schreiben/zeichnen wir es hier noch einmal auf, @eq-mod-kung1.
-$\mu$ und $\sigma$, sind Parameter, $h_i$ bezeichnet die Likelihood.
+Weil es so schön ist, schreiben/zeichnen wir es hier noch einmal auf, @eq-mod-adelie1.
+$\mu$ und $\sigma$, sind Parameter, $f_i$ bezeichnet die Likelihood.
 
 $$
 \begin{aligned}
-\mu &\sim \mathcal{N}(M=178, S=20) & \text{Priori} \\
+\mu &\sim \mathcal{N}(M=200, S=20) & \text{Priori} \\
 \sigma &\sim \mathcal{E}(1/8) & \text{Priori} \\
-h_i &\sim \mathcal{N}(\mu, \sigma) & \text{Likelihood}  \\
+f_i &\sim \mathcal{N}(\mu, \sigma) & \text{Likelihood}  \\
 \end{aligned}
-$$ {#eq-mod-kung1}
+$$ {#eq-mod-adelie1}
 
 
 ### Post-Verteilung berechnen mit Stan
 
-Zur Berechnung von `m_kung` nutzen wir jetzt dieses Mal aber *nicht* die Bayesbox, 
+Zur Berechnung von `m_adelie` nutzen wir jetzt dieses Mal aber *nicht* die Bayesbox, 
 sondern lassen Stan (in R) die Arbeit verrichten.
 
 
 
 
 
-Okay, Stan, du Golem unseres Vertrauens! An die Arbeit! Berechne uns das Kung-Modell! 
+Okay, Stan, du Golem unseres Vertrauens! An die Arbeit! Berechne uns das Adelie-Modell! 
 
 
 ```{r}
 #| results: hide
 # library(rstanarm)  # nicht vergessen, das Paket zu starten
-m_kung <- 
-  stan_glm(height ~ 1, # <1>
-  prior_intercept = normal(178, 20), # <2>
+m_adelie <- 
+  stan_glm(flipper_length_mm ~ 1, # <1>
+  prior_intercept = normal(200, 20), # <2>
   prior_aux = exponential(1/8),  # <3>
   refresh = 0,  # <4>
-  data = kung_erwachsen)  
+  data = adelie)  
 
-m_kung_post <- as_tibble(m_kung)    # <5>
-names(m_kung_post) <- c("mu", "sigma")  # <6>  
+m_adelie_post <- as_tibble(m_adelie)    # <5>
+names(m_adelie_post) <- c("mu", "sigma")  # <6>  
 ```
-1.  Stan berechnet die Post-Verteilung für die Körpergrößen, $h_i$, hier `height` genannt
+1.  Stan berechnet die Post-Verteilung für die Flossenlängen, $f_i$, hier `flipper_length_mm` genannt
 2.  Priori für $\mu$
 3.  Priori für $\sigma$
 4.  Stan soll nicht so geschwätzig sein und alle seine Stichproben am Bildschirm zeigen, sondern nur das Wichtigste zurückmelden.
@@ -417,25 +405,25 @@ names(m_kung_post) <- c("mu", "sigma")  # <6>
 Mit `stan_glm` rufen wir Stan zur Arbeit.
 `stan_glm`[^0800-gauss-8] ist eine Funktion,
 mit der man Regressionsmodelle berechnen kann. 
-Nun haben wir in diesem Fall kein "richtiges" Regressionsmodell. Man könnte sagen, wir haben eine AV (Körpergröße), aber keine UV (keine Prädiktoren). 
+Nun haben wir in diesem Fall kein "richtiges" Regressionsmodell. Man könnte sagen, wir haben eine AV (Flossenlänge), aber keine UV (keine Prädiktoren). 
 Glücklicherweise können wir auch solche "armen" Regressionsmodelle formulieren: 
-`av ~ 1` bzw. in unserem Beispiel `height ~ 1` bedeutet, 
+`av ~ 1` bzw. in unserem Beispiel `flipper_length_mm ~ 1` bedeutet, 
 dass man nur die Verteilung der AV berechnen möchte, 
 aber keine Prädiktoren hat (das soll die `1` symbolisieren). 
 
 [^0800-gauss-8]: aus dem R-Paket `rstanarm`, das zuvor installiert und gestartet sein muss, bevor Sie den Befehl nutzen können.
 
 
-Betrachten wir die Post-Verteilungen von $\mu$ und von $\sigma$, s. @fig-kung3.
+Betrachten wir die Post-Verteilungen von $\mu$ und von $\sigma$, s. @fig-adelie3.
 
 ```{r}
 #| echo: false
-#| label: fig-kung3
+#| label: fig-adelie3
 #| fig-cap: Die beiden Randverteilungen der Post-Verteilungen, d.h. die Verteilungen für $\mu$ und für $\sigma$
-#| fig-alt: "Zwei grau gefüllte Dichtekurven nebeneinander: links die Post-Verteilung von μ, eingipflig und schmal um etwa 155 cm; rechts die von σ, ebenfalls eingipflig und schmal, um knapp 8 cm."
+#| fig-alt: "Zwei grau gefüllte Dichtekurven nebeneinander: links die Post-Verteilung von μ, eingipflig und schmal um etwa 190 mm; rechts die von σ, ebenfalls eingipflig und schmal, um etwa 6,6 mm."
 #| fig-asp: 0.5
 
-m_kung_post |> 
+m_adelie_post |> 
   pivot_longer(mu:sigma) |> 
   ggplot(aes(x = value)) + 
   geom_density(fill = mittelgrau) +
@@ -450,57 +438,57 @@ m_kung_post |>
 
 
 
-Plotten wir mal die *gemeinsame* Post-Verteilung von `m_kung`, s. @fig-m_kung_neue_prioris-post-joint,
+Plotten wir mal die *gemeinsame* Post-Verteilung von `m_adelie`, s. @fig-m_adelie_neue_prioris-post-joint,
 also die Kombinationen, die "Pärchen" der Werte von Mittelwert und Streuung.
 
 ::: panel-tabset
 
 ### Fliesendiagramm
 
-Die gemeinsame Post-Verteilung von Mittelwert, $\mu$ und Streuung, $\sigma$ als Fliesendiagramm, s. @fig-m_kung_neue_prioris-post-joint.
+Die gemeinsame Post-Verteilung von Mittelwert, $\mu$ und Streuung, $\sigma$ als Fliesendiagramm, s. @fig-m_adelie_neue_prioris-post-joint.
 
 ```{r}
 #| echo: false
-#| label: fig-m_kung_neue_prioris-post-joint
-#| fig-cap: "Die gemeinsame Post-Verteilung von Mittelwert und Streuung von m_kung_neue_prioris als Fliesendiagramm"
-#| fig-alt: "Hexagon-Diagramm mit μ (Mittelwert der Körpergröße, etwa 154 bis 156 cm) auf der x-Achse und σ (Streuung, etwa 7 bis 8,5 cm) auf der y-Achse; die Grauintensität zeigt die Anzahl der Stichproben. Eine rundliche, nicht schräg liegende Wolke mit dunklem Zentrum: μ und σ sind unkorreliert."
+#| label: fig-m_adelie_neue_prioris-post-joint
+#| fig-cap: "Die gemeinsame Post-Verteilung von Mittelwert und Streuung von m_adelie_neue_prioris als Fliesendiagramm"
+#| fig-alt: "Hexagon-Diagramm mit μ (Mittelwert der Flossenlänge, etwa 188 bis 192 mm) auf der x-Achse und σ (Streuung, etwa 5,5 bis 8 mm) auf der y-Achse; die Grauintensität zeigt die Anzahl der Stichproben. Eine rundliche, nicht schräg liegende Wolke mit dunklem Zentrum: μ und σ sind unkorreliert."
 
-m_kung_post |> 
+m_adelie_post |> 
   ggplot() +
   aes(x = mu, y = sigma) |> 
   geom_hex() +
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"),
-       y = expression("Streuung der Körpergröße [cm] (" * sigma * ")"))
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"),
+       y = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"))
 ```
 
 ### Streudiagramm
 
-@fig-m_kung_neue_prioris-post-anders1 zeigt ein Streudiagramm zur gemeinsamen Post-Verteilung von Mittelwert, $\mu$ und Streuung, $\sigma$ 
+@fig-m_adelie_neue_prioris-post-anders1 zeigt ein Streudiagramm zur gemeinsamen Post-Verteilung von Mittelwert, $\mu$ und Streuung, $\sigma$ 
 sowie die Verteilung von jewils $\mu$ und $\sigma$ als Dichtediagramme am oberen bzw. rechten Rand des Diagramms.
 
 
 ```{r}
 #| echo: false
 #| fig-cap: "Streudiagramm zur gemeinsamen Verteilung von $\\mu$ und $\\sigma$"
-#| label: fig-m_kung_neue_prioris-post-anders1
+#| label: fig-m_adelie_neue_prioris-post-anders1
 #| fig-alt: "Streudiagramm der Post-Stichproben mit μ auf der x-Achse und σ auf der y-Achse, halbtransparente Punkte bilden eine runde, nicht geneigte Wolke. Am oberen und rechten Rand zeigen Dichtekurven die eingipfligen Randverteilungen von μ und σ."
 
 
-p_m_kung_post <- 
-  m_kung_post |> 
+p_m_adelie_post <- 
+  m_adelie_post |> 
   ggplot() +
   aes(x = mu, y = sigma) +
   geom_point(alpha = .1) +
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"),
-       y = expression("Streuung der Körpergröße [cm] (" * sigma * ")"))
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"),
+       y = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"))
 
-p10 <- ggExtra::ggMarginal(p_m_kung_post, type = "density")
+p10 <- ggExtra::ggMarginal(p_m_adelie_post, type = "density")
 
 p20 <- 
-  m_kung_post |> 
+  m_adelie_post |> 
   ggplot(aes(x = mu)) + 
   geom_histogram() +
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"), y = "Häufigkeit")
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), y = "Häufigkeit")
 
 p10
 ```
@@ -513,13 +501,13 @@ p10
 ### Histogramm
 
 Und hier kommt die Post-Verteilung nur des Mittelwerts.
-Natürlich können wir auch nur von einem einzelnen Parameter (z. B. Mittelwert) die Verteilung untersuchen, s. @fig-m_kung_neue_prioris-post-anders2.
+Natürlich können wir auch nur von einem einzelnen Parameter (z. B. Mittelwert) die Verteilung untersuchen, s. @fig-m_adelie_neue_prioris-post-anders2.
 
 ```{r}
 #| echo: false
-#| fig-cap: Die Post-Verteilung von $\mu$ in m_kung_neue_prioris; ein Balkendiagramm bietet sich an.
-#| label: fig-m_kung_neue_prioris-post-anders2
-#| fig-alt: "Histogramm der Post-Stichproben des Mittelwerts der Körpergröße μ (x-Achse, etwa 153 bis 156 cm) mit der Häufigkeit auf der y-Achse: symmetrisch und glockenförmig mit Gipfel knapp unter 155 cm."
+#| fig-cap: Die Post-Verteilung von $\mu$ in m_adelie_neue_prioris; ein Balkendiagramm bietet sich an.
+#| label: fig-m_adelie_neue_prioris-post-anders2
+#| fig-alt: "Histogramm der Post-Stichproben des Mittelwerts der Flossenlänge μ (x-Achse, etwa 188 bis 192 mm) mit der Häufigkeit auf der y-Achse: symmetrisch und glockenförmig mit Gipfel bei etwa 190 mm."
 p20
 ```
 
@@ -527,14 +515,14 @@ p20
 
 
 Da das Modell *zwei* Parameter hat, können wir auch beide gleichzeitig plotten. Wie man sieht, sind die beiden Parameter unkorreliert. In anderen Modellen können die Parameter korreliert sein.
-@fig-m_kung_neue_prioris-post-joint erlaubt uns, für *jede Kombination von Mittelwert und Streuung* zu fragen, wie wahrscheinlich diese bestimmte Kombination ist.
+@fig-m_adelie_neue_prioris-post-joint erlaubt uns, für *jede Kombination von Mittelwert und Streuung* zu fragen, wie wahrscheinlich diese bestimmte Kombination ist.
 
 
 ### 3D-Animation
 
 :::: {.content-visible when-format="html"}
 
-Dieselbe gemeinsame Verteilung von $\mu$ und $\sigma$ (vgl. @fig-m_kung_neue_prioris-post-joint) als Dichtegebirge, das sich um die eigene Achse dreht:
+Dieselbe gemeinsame Verteilung von $\mu$ und $\sigma$ (vgl. @fig-m_adelie_neue_prioris-post-joint) als Dichtegebirge, das sich um die eigene Achse dreht:
 Je höher und dunkler die Fläche, desto wahrscheinlicher ist die Kombination aus $\mu$ und $\sigma$.
 Die Ringe am Boden sind die Höhenlinien derselben Dichte.
 
@@ -570,11 +558,11 @@ Fassen wir die Ergebnisse dieses Modells zusammen:
 
 Hallo, Posteriori-Verteilung. Wir hätten da mal ein paar Fragen an Sie. 🕵
 
-1.  Mit welcher Wahrscheinlichkeit ist die *mittlere* !Kung-Person größer als 1.55 m?
-2.  Welche mittlere Körpergröße wird mit 95 % Wahrscheinlichkeit nicht überschritten, laut dem Modell?
+1.  Mit welcher Wahrscheinlichkeit ist die *mittlere* Flossenlänge der Adelie-Pinguine größer als 190 mm?
+2.  Welche mittlere Flossenlänge wird mit 95 % Wahrscheinlichkeit nicht überschritten, laut dem Modell?
 3.  In welchem 90 %-PI liegt $\mu$ vermutlich?
-4.  Mit welcher Unsicherheit ist die Schätzung der mittleren Körpergröße behaftet?
-5.  Was ist der mediane Schätzwert der mittleren Körpergröße, sozusagen der "Best Guess"?
+4.  Mit welcher Unsicherheit ist die Schätzung der mittleren Flossenlänge behaftet?
+5.  Was ist der mediane Schätzwert der mittleren Flossenlänge, sozusagen der "Best Guess"?
 
 Antworten folgen etwas weiter unten.
 
@@ -588,23 +576,23 @@ Grob gesagt berechnen wir die Post-Verteilung mit `stan_glm` so: `stan_glm(AV ~ 
 Wir können, wie wir es oben getan haben, uns die Stichproben der Post-Verteilung ausgeben lassen, 
 und diese z. B. plotten.
 Wir können es aber auch komfortabler haben ... 
-Mit dem Befehl `parameters` kann man sich die geschätzten Parameterwerte einfach ausgeben lassen (s. @fig-m_kung_neue_prioris-post-joint).
+Mit dem Befehl `parameters` kann man sich die geschätzten Parameterwerte einfach ausgeben lassen (s. @fig-m_adelie_neue_prioris-post-joint).
 
-```{r Kung-24, echo = TRUE, results="hide"}
-parameters(m_kung)  # aus Paket `easystats`
+```{r Adelie-24, echo = TRUE, results="hide"}
+parameters(m_adelie)  # aus Paket `easystats`
 ```
 
-```{r Kung-6}
+```{r Adelie-6}
 #| echo: false
-parameters(m_kung) |> 
+parameters(m_adelie) |> 
   display()
 
-ci_low <- parameters(m_kung)$CI_low |> round(2)
-ci_high <- parameters(m_kung)$CI_high |> round(2)
-y_pointestimate <- round(as.numeric(parameters(m_kung)$Median), 0)
+ci_low <- parameters(m_adelie)$CI_low |> round(2)
+ci_high <- parameters(m_adelie)$CI_high |> round(2)
+y_pointestimate <- round(as.numeric(parameters(m_adelie)$Median), 0)
 ```
 
-Das Wesentliche: Unser Golem schätzt den Größenmittelwert der Kung auf ca. `r y_pointestimate`cm bzw.
+Das Wesentliche: Unser Golem schätzt die mittlere Flossenlänge der Adelie-Pinguine auf ca. `r y_pointestimate` mm bzw.
 auf einen Bereich von etwa `r ci_low` bis `r ci_high` (95 %-ETI in der Voreinstellung^[https://easystats.github.io/parameters/reference/model_parameters.brmsfit.html]).
 Informativ ist vielleicht noch, dass wir den `Priori` erfahren, der im Modell verwendet wurde. Dazu später mehr.
 
@@ -629,8 +617,8 @@ Hier ein paar Kerninfos zu `stan_glm`:
 -   *Stan*^[<https://mc-stan.org/>] ist eine Software (genauer: eine Programmiersprache für statistische Modelle) zur Berechnung von Bayes-Modellen. Stan zieht dazu Stichproben aus der Post-Verteilung (MCMC-Verfahren, genauer: Hamiltonian Monte Carlo).
 -   Das R-Paket `rstanarm` stellt Stan für uns bereit: Es bringt vorbereitete Stan-Modelle für gängige Regressionsmodelle mit, sodass wir sie mit der gewohnten R-Formelsyntax aufrufen können, ohne selber Stan-Code zu schreiben.
 -   `stan_glm()` ist für die Berechnung von Regressionsmodellen ausgelegt.
--   Will man nur die Verteilung einer einzelnen Variablen (wie `heights`) schätzen, so hat man ... eine Regression ohne UV.
--   Eine Regression ohne Prädiktor schreibt man auf Errisch so: `y ~ 1`. Die `1` steht also für die nicht vorhandene UV; `y` meint die AV (`height`).
+-   Will man nur die Verteilung einer einzelnen Variablen (wie `flipper_length_mm`) schätzen, so hat man ... eine Regression ohne UV.
+-   Eine Regression ohne Prädiktor schreibt man auf Errisch so: `y ~ 1`. Die `1` steht also für die nicht vorhandene UV; `y` meint die AV (`flipper_length_mm`).
 -   `(Intercept)` (Achsenabschnitt) gibt den Mittelwert der AV an.
 :::
 ::::
@@ -654,50 +642,51 @@ einfach mit `parameters(modellname)` auslesen.
 
 Wie wir es vom Globusversuch gewohnt sind, können wir aber auch Stichproben aus der Post-Verteilung ziehen.
 
-Hier die ersten paar Zeilen von `m_kung_post`, s. @tbl-kung-post-head.
+Hier die ersten paar Zeilen von `m_adelie_post`, s. @tbl-adelie-post-head.
 
-```{r Kung-26}
+```{r Adelie-26}
 #| echo: false
-#| label: tbl-kung-post-head
-#| tbl-cap: Die ersten paar Zeilen der Post-Verteilung von m_kung_post
-head(m_kung_post)
+#| label: tbl-adelie-post-head
+#| tbl-cap: Die ersten paar Zeilen der Post-Verteilung von m_adelie_post
+head(m_adelie_post)
 ```
 
-In einer Regression ohne UV entspricht der Achsenabschnitt dem Mittelwert der AV, daher gibt uns die Spalte `(Intercept)` Aufschluss über unsere Schätzwerte zu $\mu$ (der Körpergröße).
+In einer Regression ohne UV entspricht der Achsenabschnitt dem Mittelwert der AV, daher gibt uns die Spalte `(Intercept)` Aufschluss über unsere Schätzwerte zu $\mu$ (der mittleren Flossenlänge).
 
-:::: {#exr-kung1}
-## Mit welcher Wahrscheinlichkeit ist $\mu>155$?
+:::: {#exr-adelie1}
+## Mit welcher Wahrscheinlichkeit ist $\mu>190$?
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-```{r Kung-28a, echo = TRUE}
+```{r Adelie-28a, echo = TRUE}
 
-names(m_kung_post) <- 
+names(m_adelie_post) <- 
   c("mu", "sigma")  # den Namen "(Intercept)" durch "mu" ersetzen, ist prägnanter
 
-m_kung_post |> 
-  count(mu_ueber_155 = mu > 155) |> 
+m_adelie_post |> 
+  count(mu_ueber_190 = mu > 190) |> 
   mutate(prop = n/sum(n))
 ```
 
-Die Wahrscheinlichkeit ist nicht hoch, aber nicht auszuschließen, 
-dass die Kung im Schnitt größer als 155 cm sind. Wahrscheinlicher ist jedoch, dass sie kleiner als 155 cm sind.
+Die Wahrscheinlichkeit liegt in der Nähe von 50 %:
+Das Modell kann nicht sagen, ob die mittlere Flossenlänge eher über oder eher unter 190 mm liegt.
+Sie liegt jedenfalls sehr nah bei 190 mm.
 :::
 ::::
 
-:::: {#exr-kung2}
-## Mit welcher Wahrscheinlichkeit ist $\mu>165$?
+:::: {#exr-adelie2}
+## Mit welcher Wahrscheinlichkeit ist $\mu>195$?
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-```{r Kung-28, echo = TRUE}
-names(m_kung_post) <- 
+```{r Adelie-28, echo = TRUE}
+names(m_adelie_post) <- 
   c("mu", "sigma")  # den Namen "(Intercept)" durch "mu" ersetzen, ist prägnanter
 
-m_kung_post |> 
-  count(mu_ueber_165 = mu > 165) |> 
+m_adelie_post |> 
+  count(mu_ueber_195 = mu > 195) |> 
   mutate(prop = n/sum(n))
 ```
 
@@ -709,27 +698,27 @@ Letztlich liegt es an uns, den Golem auf Spur zu kriegen.
 :::
 ::::
 
-:::: {#exm-kung3}
-## Welche mittlere Körpergröße wird mit 95 % Wahrscheinlichkeit nicht überschritten, laut dem Modell `m_kung`?
+:::: {#exm-adelie3}
+## Welche mittlere Flossenlänge wird mit 95 % Wahrscheinlichkeit nicht überschritten, laut dem Modell `m_adelie`?
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-```{r Kung-29, echo = TRUE}
-m_kung_post |> 
+```{r Adelie-29, echo = TRUE}
+m_adelie_post |> 
   summarise(q95 = quantile(mu, .95))
 ```
 :::
 ::::
 
-:::: {#exr-kung4}
+:::: {#exr-adelie4}
 ## In welchem 90 %-PI liegt $\mu$ vermutlich?
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-```{r Kung-30, echo = TRUE}
-m_kung_post |> 
+```{r Adelie-30, echo = TRUE}
+m_adelie_post |> 
   eti()
 ```
 
@@ -737,47 +726,47 @@ Ein ETI ist synonym zu PI.
 :::
 ::::
 
-:::: {#exr-kung5}
-## Mit welcher Unsicherheit ist die Schätzung der mittleren Körpergröße behaftet?
+:::: {#exr-adelie5}
+## Mit welcher Unsicherheit ist die Schätzung der mittleren Flossenlänge behaftet?
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
 ```{r eval = FALSE}
-m_kung |> 
+m_adelie |> 
   parameters()
 ```
 
 ```{r}
 #| echo: false
-m_kung |>
+m_adelie |>
   parameters() |>
   select(1,2,4,5) |>
   print_md()
 ```
 
-Nicht glauben, selber sehen, s. @fig-m_kung-params-intercept.
+Nicht glauben, selber sehen, s. @fig-m_adelie-params-intercept.
 
 ```{r}
-#| fig-cap: "Parameter von m_kung, nur einer: der Intercept"
-#| label: fig-m_kung-params-intercept
-#| fig-alt: "Punktdiagramm mit dem Koeffizienten auf der x-Achse von 0 bis gut 150 und einer einzigen Zeile (Intercept): Der blaue Punkt liegt bei etwa 155; ein Fehlerbalken ist bei dieser Achsenskala nicht erkennbar, so klein ist die Ungewissheit. Eine gepunktete Linie markiert die Null."
-m_kung |> 
+#| fig-cap: "Parameter von m_adelie, nur einer: der Intercept"
+#| label: fig-m_adelie-params-intercept
+#| fig-alt: "Punktdiagramm mit dem Koeffizienten auf der x-Achse von 0 bis gut 190 und einer einzigen Zeile (Intercept): Der blaue Punkt liegt bei etwa 190; ein Fehlerbalken ist bei dieser Achsenskala kaum erkennbar, so klein ist die Ungewissheit. Eine gepunktete Linie markiert die Null."
+m_adelie |> 
   parameters() |> 
   plot(show_intercept = TRUE)
 ```
 
-Das Modell ist sich recht sicher: die Ungewissheit der mittleren Körpergröße liegt bei nicht viel mehr als einem Zentimeter (95 %-CI).
+Das Modell ist sich recht sicher: Die Ungewissheit der mittleren Flossenlänge liegt bei nur etwa ±1 mm (95 %-CI).
 :::
 ::::
 
-:::: {#exr-kung6}
-## Was ist der mediane Schätzwert der mittleren Körpergröße, sozusagen der "Best Guess"?
+:::: {#exr-adelie6}
+## Was ist der mediane Schätzwert der mittleren Flossenlänge, sozusagen der "Best Guess"?
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-`parameters(m_kung)` hat uns die Antwort schon gegeben: Ca. 155 cm.
+`parameters(m_adelie)` hat uns die Antwort schon gegeben: Ca. 190 mm.
 :::
 ::::
 
@@ -788,8 +777,8 @@ Man kann `stan_glm()` auch ohne Priori-Werte aufrufen.
 In dem Fall bestimmt Stan die Priori-Werte selber.
 Welche das sind, kann man sich so anzeigen lassen:
 
-```{r Kung-8-bis, echo = TRUE}
-prior_summary(m_kung)
+```{r Adelie-8-bis, echo = TRUE}
+prior_summary(m_adelie)
 ```
 Aber welche Priori-Werte verwendet Stan?
 Ganz einfach: Stan zieht die Stichproben-Daten als Prioris heran.
@@ -809,7 +798,7 @@ Die Voreinstellung ist nicht zwingend; andere Werte wären auch denkbar.
     -   als Streuung von $\mu$ wird die 2.5-fache Streuung der Stichprobe (für $Y$) angenommen.
 -   `Auxiliary (sigma)`: $\sigma$, die Streuung der Verteilung $Y$
     -   $\sigma \sim \mathcal{E}(\lambda=1/sd(Y))$
-    -   als "Streuung", d. h. $\lambda$ von $h_i$ wird $\frac{1}{sd(Y)}$ angenommen. $\square$
+    -   als "Streuung", d. h. $\lambda$ von $f_i$ wird $\frac{1}{sd(Y)}$ angenommen. $\square$
 :::
 
 Eine sinnvolle Strategie ist, einen Priori so zu wählen, dass man nicht übergewiss ist, 
@@ -834,62 +823,62 @@ Die Idee dabei ist: Wenn alle vier Durchführungen (auch "Ketten", engl. "chains
 zum etwa gleichen Ergebnis kommen, dann wird schon alles mit rechten Dingen zugegangen sein.
 Weichen die Ergebnisse der 4 Ketten voneinander ab, so ist Stan ein Fehler unterlaufen, oder irgendetwas ist "dumm gelaufen".
 An dieser Stelle schauen wir uns die Ketten nicht näher an, aber es sei notiert, dass man die Anzahl der Ketten mit dem Argument `chains` steuern kann.
-Möchte man, dass Stan sich beeilt, so kann man `chains = 1` setzen, das spart Zeit, s. `m_kung_1kette`. 
+Möchte man, dass Stan sich beeilt, so kann man `chains = 1` setzen, das spart Zeit, s. `m_adelie_1kette`. 
 
 ```{r m41a, echo = TRUE, results="hide"}
-m_kung_1kette <- stan_glm(height ~ 1, 
-                 data = kung_erwachsen, 
+m_adelie_1kette <- stan_glm(flipper_length_mm ~ 1, 
+                 data = adelie, 
                  chains = 1,  # nur 1 Kette, anstelle von 4, spart Zeit
                  refresh = 0) 
 
-parameters(m_kung_1kette)  
+parameters(m_adelie_1kette)  
 ```
 
-## Modell `m_kung_neue_prioris`: Standard-Priori-Werte
+## Modell `m_adelie_neue_prioris`: Standard-Priori-Werte
 
 
 
-Im Modell `m_kung` haben wir unsere eigenen Priori-Werte einfließen lassen.
+Im Modell `m_adelie` haben wir unsere eigenen Priori-Werte einfließen lassen.
 Jetzt vertrauen wir die Wahl der Prioris Stan an.
-Betrachten Sie dazu unser zweites Kung-Modell, `m_kung_neue_prioris`.
+Betrachten Sie dazu unser zweites Adelie-Modell, `m_adelie_neue_prioris`.
 
 
 ```{r}
 #| eval: false
-m_kung_neue_prioris <- 
-  stan_glm(height ~ 1,
+m_adelie_neue_prioris <- 
+  stan_glm(flipper_length_mm ~ 1,
            refresh = FALSE,  # bitte nicht so viel Ausgabe drucken
-           data = kung_erwachsen)
-parameters(m_kung_neue_prioris)
+           data = adelie)
+parameters(m_adelie_neue_prioris)
 ```
 
 ```{r}
 #| echo: false
 #| eval: true
-#| label: tbl-m_kung_neue_prioris-params
-#| tbl-cap: "Parameter von m_kung_neue_prioris mit Standard-Prioriwerten"
-m_kung_neue_prioris <- 
-  stan_glm(height ~ 1, 
+#| label: tbl-m_adelie_neue_prioris-params
+#| tbl-cap: "Parameter von m_adelie_neue_prioris mit Standard-Prioriwerten"
+m_adelie_neue_prioris <- 
+  stan_glm(flipper_length_mm ~ 1, 
            refresh = FALSE,  # bitte nicht so viel Ausgabe drucken
            seed = 42,  # Zufallszahlen fixieren
-           data = kung_erwachsen)
-parameters(m_kung_neue_prioris) |> display()
+           data = adelie)
+parameters(m_adelie_neue_prioris) |> display()
 ```
 
-Wir haben noch nicht alle Informationen kennengelernt, die in @tbl-m_kung_neue_prioris-params ausgegeben werden. 
+Wir haben noch nicht alle Informationen kennengelernt, die in @tbl-m_adelie_neue_prioris-params ausgegeben werden. 
 Im Zweifel: Einfach ignorieren. Wichtige Fähigkeit im Studium. 🤓
 
 ::: callout-important
-Vergleichen Sie die Parameterwerte von `m_kung` und `m_kung_neue_prioris`! 
+Vergleichen Sie die Parameterwerte von `m_adelie` und `m_adelie_neue_prioris`! 
 Was fällt Ihnen auf? Nichts? Gut! 
 Tatsächlich liefern beide Modelle sehr ähnliche Parameterwerte. Die Prioriwerte waren nicht so wichtig, 
 weil wir genug Daten haben. Hat man einigermaßen viele Daten, 
 so fallen Prioriwerte nicht mehr ins Gewicht, zumindest wenn sie moderat gewählt waren.
 :::
 
-```{r Kung-16-bis, eval = FALSE}
+```{r Adelie-16-bis, eval = FALSE}
 #| echo: false
-#write_rds(m_kung_neue_prioris, "objects/m_kung_neue_prioris.rds")
+#write_rds(m_adelie_neue_prioris, "objects/m_adelie_neue_prioris.rds")
 ```
 
 ### Posteriori-Verteilung und Parameter plotten
@@ -903,92 +892,92 @@ Leider liefert der Stan-Golem keinen braven Tibble (Tabelle) zurück.
 Daher müssen wir die Ausgabe des Stan-Golems erst in eine schöne Tabelle umwandeln:
 
 ```{r}
-m_kung_neue_prioris_tibble <-
-  as_tibble(m_kung_neue_prioris)
+m_adelie_neue_prioris_tibble <-
+  as_tibble(m_adelie_neue_prioris)
 
-head(m_kung_neue_prioris_tibble)
+head(m_adelie_neue_prioris_tibble)
 ```
 
 Außerdem ist der Name der ersten Spalte eigentlich unzulässig, 
 da Spaltennamen in R nicht mit Sonderzeichen anfangen dürfen (sondern mit Buchstaben). 
 Daher müssen wir den Namen mit "Samthandschuhen" anpacken. 
-Auf Errisch sind das die Backticks, die wir um den Namen rumwickeln müssen, s. die folgende Syntax und @fig-kung-mu-hist.
+Auf Errisch sind das die Backticks, die wir um den Namen rumwickeln müssen, s. die folgende Syntax und @fig-adelie-mu-hist.
 
-::::{#fig-kung-mu-hist}
+::::{#fig-adelie-mu-hist}
 
 ::: panel-tabset
 ### Mit `{ggpubr}`
 
 ```{r}
-#| fig-alt: "Mit ggpubr erstelltes Histogramm der Post-Stichproben des Intercepts, also der mittleren Körpergröße μ (x-Achse, etwa 153 bis 156 cm), Häufigkeit auf der y-Achse: symmetrisch und glockenförmig mit Gipfel knapp unter 155 cm."
-m_kung_neue_prioris_tibble |> 
+#| fig-alt: "Mit ggpubr erstelltes Histogramm der Post-Stichproben des Intercepts, also der mittleren Flossenlänge μ (x-Achse, etwa 188 bis 192 mm), Häufigkeit auf der y-Achse: symmetrisch und glockenförmig mit Gipfel bei etwa 190 mm."
+m_adelie_neue_prioris_tibble |> 
   gghistogram(x = "`(Intercept)`", fill = mittelgrau, color = "white") +  # Aus dem Paket "ggpubr"
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"), y = "Häufigkeit")
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), y = "Häufigkeit")
 ```
 
 ### Mit `{ggplot}`
 
 ```{r}
 #| label: intercept-hist-ggplot
-#| fig-alt: "Mit ggplot2 erstelltes Histogramm derselben Post-Stichproben der mittleren Körpergröße μ (x-Achse) mit Häufigkeit (y-Achse): symmetrisch und glockenförmig mit Gipfel knapp unter 155 cm."
-m_kung_neue_prioris_tibble |>
+#| fig-alt: "Mit ggplot2 erstelltes Histogramm derselben Post-Stichproben der mittleren Flossenlänge μ (x-Achse) mit Häufigkeit (y-Achse): symmetrisch und glockenförmig mit Gipfel bei etwa 190 mm."
+m_adelie_neue_prioris_tibble |>
   ggplot(aes(x = `(Intercept)`)) +  # Aus dem Paket `ggplot2`
   geom_histogram() +
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"), y = "Häufigkeit")
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), y = "Häufigkeit")
 ```
 :::
 
-Posteriori-Verteilung der mittleren Körpergröße $\mu$ der !Kung (Modell `m_kung_neue_prioris`), einmal mit `{ggpubr}` und einmal mit `{ggplot2}` erstellt
+Posteriori-Verteilung der mittleren Flossenlänge $\mu$ der Adelie-Pinguine (Modell `m_adelie_neue_prioris`), einmal mit `{ggpubr}` und einmal mit `{ggplot2}` erstellt
 
 ::::
 
 Als Ausblick: Ein Vergleich mehrerer Priori-Werte wäre auch nützlich, 
 um ein skeptisches Publikum von der Wahl (bzw. der Indifferenz) der gewählten Priori-Werte zu überzeugen.
 
-### Welche Körpergrößen erwartet unser Modell
+### Welche Flossenlängen erwartet unser Modell
 
-Bisher haben wir untersucht, wie die Verteilung der *mittleren* Körpergrößen, $\mu$, 
+Bisher haben wir untersucht, wie die Verteilung der *mittleren* Flossenlänge, $\mu$, 
 laut unserem Modell aussehen könnte; wir haben uns also mit der Post-Verteilung von $\mu$ beschäftigt. 
-Wir könnten aber auch an der Frage der Verteilung der *tatsächlichen* Körpergrößen, $h_i$, laut Modell, interessiert sein: 
-Wie groß sind sie denn, die !Kung, laut unserem Modell?
+Wir könnten aber auch an der Frage der Verteilung der *tatsächlichen* Flossenlängen, $f_i$, laut Modell, interessiert sein: 
+Wie lang sind sie denn, die Flossen der Adelie-Pinguine, laut unserem Modell?
 
 
 Wie wir wissen, liefert unser Stan-Golem eine *Stichproben-Postverteilung*.
-Wenn wir das Ergebnisobjekt unserer Analyse, `m_kung`, in eine Tabelle (Tibble) umwandeln und (die ersten paar Zeilen) betrachten,
+Wenn wir das Ergebnisobjekt unserer Analyse, `m_adelie`, in eine Tabelle (Tibble) umwandeln und (die ersten paar Zeilen) betrachten,
 sehen wir diese Stichproben:
 
 ```{r}
-m_kung |> as_tibble() |> head()
+m_adelie |> as_tibble() |> head()
 ```
 
-Laut unserem Modell sind die Körpergrößen, $h_i$, normalverteilt mit $\mu$ und $\sigma$.
+Laut unserem Modell sind die Flossenlängen, $f_i$, normalverteilt mit $\mu$ und $\sigma$.
 $\mu$ wird von Stan, der in Begriffen der Regressionsanalyse denkt, schnöde als `(Intercept)` bezeichnet.
 Wir könnten jetzt also für jede Zeile eine Normalverteilung berechnen.
-Und daraus zufällig eine Zahl ziehen. Damit hätten wir dann unsere Verteilung von Körpergrößen laut Modell.
+Und daraus zufällig eine Zahl ziehen. Damit hätten wir dann unsere Verteilung von Flossenlängen laut Modell.
 Diese Verteilung nennt man auch *Posterior-Prädiktiv-Verteilung*.
-Prädiktiv daher, weil sie die Werte der Körpergrößen "vorhersagt".
+Prädiktiv daher, weil sie die Werte der Flossenlängen "vorhersagt".
 
 Wir können uns diese Verteilung auch komfortabel von R ausgeben lassen, s. @fig-ppcheck.
 
 ```{r}
 #| eval: false
-pp_check(m_kung)
-pp_check(m_kung, "stat")
+pp_check(m_adelie)
+pp_check(m_adelie, "stat")
 ```
 
 ```{r}
 #| echo: false
 #| layout-ncol: 2
 #| label: fig-ppcheck
-#| fig-cap: "Die Posterior-Prädiktiv-Verteilung: Die Verteilung der tatsächlichen Körpergrößen auf Basis der Post-Verteilung. Unser Modell stellt die tatsächliche Verteilung ganz gut nach."
+#| fig-cap: "Die Posterior-Prädiktiv-Verteilung: Die Verteilung der tatsächlichen Flossenlängen auf Basis der Post-Verteilung. Unser Modell stellt die tatsächliche Verteilung ganz gut nach."
 #| fig-subcap:
-#|   - "Die dunkle, dicke Dichtekurve zeigt die tatsächliche Verteilung der Körpergrößen im Datensatz. Die hellen, leichten Dichtekurven zeigen die Verteilungen laut der Post-Verteilung unseres Modells."
-#|   - "Der wahre Wert einer Test-Statistik (T), hier der Mittelwert der Körpergrößen, wird mit der Verteilung der Körpergrößen in Bezug gesetzt."
+#|   - "Die dunkle, dicke Dichtekurve zeigt die tatsächliche Verteilung der Flossenlängen im Datensatz. Die hellen, leichten Dichtekurven zeigen die Verteilungen laut der Post-Verteilung unseres Modells."
+#|   - "Der wahre Wert einer Test-Statistik (T), hier der Mittelwert der Flossenlängen, wird mit der Verteilung der Flossenlängen in Bezug gesetzt."
 #| fig-alt:
-#|   - "Dichtekurven der Körpergröße (x-Achse, etwa 130 bis 185 cm): eine dicke dunkelblaue Kurve y für die beobachteten Daten und viele dünne hellblaue Kurven y_rep für vom Modell simulierte Datensätze. Die simulierten Kurven decken sich weitgehend mit der beobachteten."
-#|   - "Hellblaues Histogramm der Mittelwerte der simulierten Datensätze, T(y_rep), über der Körpergröße von etwa 153 bis 157 cm; eine dicke dunkelblaue senkrechte Linie für den beobachteten Mittelwert T(y) liegt mitten im Gipfel des Histogramms."
-pp_check(m_kung)
-pp_check(m_kung, "stat")
+#|   - "Dichtekurven der Flossenlänge (x-Achse, etwa 165 bis 215 mm): eine dicke dunkelblaue Kurve y für die beobachteten Daten und viele dünne hellblaue Kurven y_rep für vom Modell simulierte Datensätze. Die simulierten Kurven decken sich weitgehend mit der beobachteten."
+#|   - "Hellblaues Histogramm der Mittelwerte der simulierten Datensätze, T(y_rep), über der Flossenlänge von etwa 188 bis 192 mm; eine dicke dunkelblaue senkrechte Linie für den beobachteten Mittelwert T(y) liegt mitten im Gipfel des Histogramms."
+pp_check(m_adelie)
+pp_check(m_adelie, "stat")
 ```
 
 ## Fazit
@@ -997,7 +986,7 @@ pp_check(m_kung, "stat")
 
 
 
-Wir haben die Posteriori-Verteilung für ein Gauss-Modell berechnet. Dabei hatten wir ein einfaches Modell mit metrischer Zielvariablen, ohne Prädiktoren, betrachtet. Die Zielvariable, Körpergröße (`height`), haben wir als normalverteilt mit den Parametern $\mu$ und $\sigma$ angenommen. Für $\mu$ und $\sigma$ haben wir jeweils keinen einzelnen (fixen) Wert angenommen, sondern eine Wahrscheinlichkeitsverteilung, der mit der Priori-Verteilung für $\mu$ bzw. $\sigma$ festgelegt ist.
+Wir haben die Posteriori-Verteilung für ein Gauss-Modell berechnet. Dabei hatten wir ein einfaches Modell mit metrischer Zielvariablen, ohne Prädiktoren, betrachtet. Die Zielvariable, Flossenlänge (`flipper_length_mm`), haben wir als normalverteilt mit den Parametern $\mu$ und $\sigma$ angenommen. Für $\mu$ und $\sigma$ haben wir jeweils keinen einzelnen (fixen) Wert angenommen, sondern eine Wahrscheinlichkeitsverteilung, der mit der Priori-Verteilung für $\mu$ bzw. $\sigma$ festgelegt ist.
 
 <!-- ### Botschaft von einem Statistiker
 
@@ -1019,37 +1008,37 @@ n <- 1e4
 
 sim <- tibble(sample_mu  = 
       rnorm(n, 
-            mean = 178, 
+            mean = 200, 
             sd   = 20),
     sample_sigma = 
       rexp(n, 
             rate = 1/8)) |> 
-  mutate(height  = 
+  mutate(flipper  = 
       rnorm(n, 
             mean = sample_mu, 
             sd   = sample_sigma))
 
-height_sim_sd <- 
-  sd(sim$height) |> round()
-height_sim_mean <- 
-  mean(sim$height) |> round()
+flipper_sim_sd <- 
+  sd(sim$flipper) |> round()
+flipper_sim_mean <- 
+  mean(sim$flipper) |> round()
 
 ```
 
-Was denkt der Golem (`m_kung`) *a priori* von der Größe der !Kung?
+Was denkt der Golem (`m_adelie`) *a priori* von der Flossenlänge der Adelie-Pinguine?
 Ziehen wir mal ein paar Stichproben auf Basis des Modells. Voilà:
 
-```{r Kung-12}
+```{r Adelie-12}
 p3 <- 
   sim |> 
-  ggplot(aes(x = height)) +
+  ggplot(aes(x = flipper)) +
   geom_density(fill = mittelgrau) +
   scale_x_continuous(
-    breaks = c(0, 178-3*height_sim_sd, 178, 178+3*height_sim_sd)) +
+    breaks = c(0, 200-3*flipper_sim_sd, 200, 200+3*flipper_sim_sd)) +
   scale_y_continuous(NULL, breaks = NULL) +
-  labs(title = expression("height ~ dnorm(" * mu * ", " * sigma * ")"),
+  labs(title = expression("flipper ~ dnorm(" * mu * ", " * sigma * ")"),
        caption = "X-Achse zeigt MW±3SD",
-       x = "Körpergröße [cm] (height)")
+       x = "Flossenlänge [mm] (flipper)")
 
 p3
 ```
@@ -1058,27 +1047,27 @@ p3
 
 ### Priori-Werte prüfen
 
--   Die simulierten Beobachtungen (`sim`) beruhen (nur) auf den Priori-Annahmen: $h_i \sim \mathcal{N}(\mu, \sigma),$ $\mu \sim \mathcal{N}(178, 20),$ $\sigma \sim \mathcal{E}(1/8)$
+-   Die simulierten Beobachtungen (`sim`) beruhen (nur) auf den Priori-Annahmen: $f_i \sim \mathcal{N}(\mu, \sigma),$ $\mu \sim \mathcal{N}(200, 20),$ $\sigma \sim \mathcal{E}(1/8)$
 -   So können wir prüfen, ob die Priori-Werte vernünftig sind.
 
-Die Abbildung oben zeigt, dass unsere Priori-Werte ziemlich vage sind, also einen zu breiten Bereich an Größenwerten zulassen.
+Die Abbildung oben zeigt, dass unsere Priori-Werte ziemlich vage sind, also einen zu breiten Bereich an Flossenlängenn zulassen.
 
-Anteil $h_i > 200$:
+Anteil $f_i > 230$:
 
-```{r Kung-14, echo = TRUE}
-anteil_großer_kung <- 
+```{r Adelie-14, echo = TRUE}
+anteil_langer_flossen <- 
 sim |> 
-  count(ueber_200 = height > 200) |> 
+  count(ueber_230 = flipper > 230) |> 
   mutate(prop = n/sum(n))
-anteil_großer_kung
+anteil_langer_flossen
 ```
 
-Sehr große Buschleute? `r sprintf("%.0f", anteil_großer_kung$prop[2] * 100)` Prozent sind größer als 2 Meter. 
+Sehr lange Flossen? `r sprintf("%.0f", anteil_langer_flossen$prop[2] * 100)` Prozent sind länger als 230 mm. 
 Das ist diskutabel, muss aber nicht zwangsläufig ein schlechter Priori sein.
 
 ### Vorhersagen der Priori-Werte
 
-```{r Kung-15}
+```{r Adelie-15}
 #| echo: false
 sw_path <- paste0(here::here(),"/img/south_west_black_24dp2.png")
 se_path <- paste0(here::here(),"/img/south_east_black_24dp2.png")
@@ -1089,7 +1078,7 @@ se <- fig(se_path)
 
 
 
-(p_nv_kung_prior + p_exp_kung_prior) / (se + sw) / (plot_spacer() + p3 + plot_spacer()) 
+(p_nv_adelie_prior + p_exp_adelie_prior) / (se + sw) / (plot_spacer() + p3 + plot_spacer()) 
 
 ```
 
@@ -1097,25 +1086,25 @@ se <- fig(se_path)
 
 $$\sigma \sim \mathcal{E}(\lambda=0.01)$$
 
-```{r Kung-16}
+```{r Adelie-16}
 #| echo: false
 set.seed(4)
 
 
 # simulate
 sim2 <-
-  tibble(sample_mu    = rnorm(n, mean = 178, sd = 100),
+  tibble(sample_mu    = rnorm(n, mean = 200, sd = 100),
          sample_sigma = rexp(n, rate = .01)) |> 
-  mutate(height = rnorm(n, mean = sample_mu, sd = sample_sigma))
+  mutate(flipper = rnorm(n, mean = sample_mu, sd = sample_sigma))
 
 # compute the values we'll use to break on our x axis
 breaks <-
-  c(mean(sim2$height) - 3 * sd(sim2$height), 0, mean(sim2$height), mean(sim2$height) + 3 * sd(sim2$height)) |> 
+  c(mean(sim2$flipper) - 3 * sd(sim2$flipper), 0, mean(sim2$flipper), mean(sim2$flipper) + 3 * sd(sim2$flipper)) |> 
     round(digits = 0)
 
 # this is just for aesthetics
 text <-
-  tibble(height = 272 - 25,
+  tibble(flipper = 330 - 25,
          y      = .0013,
          label  = "größter Mann",
          angle  = 90)
@@ -1123,28 +1112,28 @@ text <-
 # plot
 p4 <-
   sim2 |> 
-  ggplot(aes(x = height)) +
+  ggplot(aes(x = flipper)) +
   geom_density(fill = mittelgrau) +
   geom_vline(xintercept = 0, color = "white") +
-  geom_vline(xintercept = 272, color = "white", linetype = 3) +
+  geom_vline(xintercept = 330, color = "white", linetype = 3) +
   geom_text(data = text,
             aes(y = y, label = label, angle = angle),
             color = hellgrau) +
   scale_x_continuous(breaks = breaks, 
                      limits = c(-400, 700)) +
   scale_y_continuous(NULL, breaks = NULL) +
-  labs(title = expression(atop(atop("height ~ dnorm(" * mu * ", " * sigma * ")",
-                                  mu ~ "~ dnorm(178, 100)"),
+  labs(title = expression(atop(atop("flipper ~ dnorm(" * mu * ", " * sigma * ")",
+                                  mu ~ "~ dnorm(200, 100)"),
                              sigma ~ "~ E(0.01)")),
-       x = "Körpergröße [cm] (height)",
+       x = "Flossenlänge [mm] (flipper)",
        caption = "X-Achse zeigt MW±3SD")
 
 p4
 ```
 
-Die Streuung der Größen ist weit:
+Die Streuung der Flossenlängen ist weit:
 
-```{r Kung-3}
+```{r Adelie-3}
 d <- 
   tibble(x = seq(0,75, by =.01),
          y = dexp(x, rate = .01))
@@ -1155,14 +1144,14 @@ d |>
   tufte_aus()
 ```
 
-```{r Kung-17, echo = FALSE, eval = FALSE}
+```{r Adelie-17, echo = FALSE, eval = FALSE}
 sim2 |> 
-  count(negativ = height < 0) |> 
+  count(negativ = flipper < 0) |> 
   mutate(prop = n/sum(n))
 ```
 
-🤔 Das Modell geht a priori von ein paar Prozent Menschen mit *negativer* Größe aus. 
-Ein Haufen Riesen 👹 werden bei den !Kung auch erwartet.
+🤔 Das Modell geht a priori von ein paar Prozent Pinguine mit *negativer* Flossenlänge aus. 
+Ein Haufen Riesenflossen 👹 werden auch erwartet.
 
 🤯 Vage (flache, informationslose, "neutrale", "objektive") Priori-Werte machen oft keinen Sinn, 
 weil sie extreme, unplausible Werte zulassen. -->
@@ -1191,43 +1180,43 @@ Unser Modell lautet dann:
 
 $$
 \begin{aligned}
-\mu &\sim \mathcal{N}(M=178, S=20) & \text{Priori} \\
+\mu &\sim \mathcal{N}(M=200, S=20) & \text{Priori} \\
 \sigma &\sim \mathcal{N}^{+}(0, 8) & \text{Priori (halbe Normalverteilung)} \\
-h_i &\sim \mathcal{N}(\mu, \sigma) & \text{Likelihood}  \\
+f_i &\sim \mathcal{N}(\mu, \sigma) & \text{Likelihood}  \\
 \end{aligned}
 $$ {#eq-mod-kung-hnv}
 
 Warum gerade $S=8$?
 Der Median einer halben Normalverteilung liegt bei etwa $0{,}67 \cdot S$,
-hier also bei ca. 5 cm.
+hier also bei ca. 5 mm.
 Damit ist diese Priori im "Zentrum" vergleichbar mit unserer Exponentialverteilung $\mathcal{E}(1/8)$,
-deren Median ebenfalls bei ca. 5 cm liegt.
+deren Median ebenfalls bei ca. 5 mm liegt.
 Der Unterschied liegt in den Rändern.
 
 ```{r}
 #| results: hide
-m_kung_hnv <-
-  stan_glm(height ~ 1,
-           prior_intercept = normal(178, 20),
+m_adelie_hnv <-
+  stan_glm(flipper_length_mm ~ 1,
+           prior_intercept = normal(200, 20),
            prior_aux = normal(0, 8),  # wird zur halben Normalverteilung
            refresh = 0,
-           data = kung_erwachsen)
+           data = adelie)
 ```
 
 Mit `prior_summary()` sehen wir, dass Stan die Priori für $\sigma$ wie gewünscht als halbe Normalverteilung (`half-normal`) verwendet hat:
 
 ```{r}
-prior_summary(m_kung_hnv)
+prior_summary(m_adelie_hnv)
 ```
 
-Vergleichen wir die Post-Verteilung von $\sigma$ in beiden Modellen, s. @tbl-kung-sigma-vergleich.
+Vergleichen wir die Post-Verteilung von $\sigma$ in beiden Modellen, s. @tbl-adelie-sigma-vergleich.
 
 ```{r}
-#| label: tbl-kung-sigma-vergleich
+#| label: tbl-adelie-sigma-vergleich
 #| tbl-cap: "Post-Verteilung von sigma: Exponential- vs. halbe Normalverteilung als Priori (Median und 95 %-PI)"
 bind_rows(
-  Exponential = as_tibble(m_kung),
-  `Halbe Normal` = as_tibble(m_kung_hnv),
+  Exponential = as_tibble(m_adelie),
+  `Halbe Normal` = as_tibble(m_adelie_hnv),
   .id = "Priori_sigma") |>
   group_by(Priori_sigma) |>
   summarise(Median = median(sigma),
@@ -1237,7 +1226,7 @@ bind_rows(
 ```
 
 Die Ergebnisse sind praktisch identisch.
-Das liegt daran, dass wir viele Daten haben (`r nrow(kung_erwachsen)` Personen):
+Das liegt daran, dass wir viele Daten haben (`r nrow(adelie)` Pinguine):
 Die Likelihood überstimmt die (ohnehin recht ähnlichen) Prioris.
 Bei kleinen Stichproben kann die Wahl der Priori für $\sigma$ dagegen einen spürbaren Unterschied machen. $\square$
 
@@ -1245,7 +1234,7 @@ Bei kleinen Stichproben kann die Wahl der Priori für $\sigma$ dagegen einen sp�
 
 Beim Globusversuch konnte der Parameter nur endlich viele Werte annehmen,
 oder wir haben ihn auf ein paar Werte beschränkt.
-Die Parameter $\mu$ und $\sigma$ des Kung-Modells sind dagegen *stetig*:
+Die Parameter $\mu$ und $\sigma$ des Adelie-Modells sind dagegen *stetig*:
 Dazwischen liegen unendlich viele Werte.
 Eine Bayesbox kann man trotzdem rechnen.
 Der Trick: Wir ersetzen das Kontinuum durch ein *Gitter* von Parameterwerten
@@ -1253,10 +1242,10 @@ und tun so, als gäbe es nur diese.
 Mit zwei Parametern ist das Gitter zweidimensional:
 Jede Zeile der Bayesbox ist eine Kombination aus einem $\mu$- und einem $\sigma$-Wert.
 
-Damit die Tabelle kurz bleibt, rechnen wir mit einer kleinen Stichprobe von zehn zufällig gezogenen Erwachsenen.
-(Bei den 352 Personen wäre die Post-Verteilung so schmal,
+Damit die Tabelle kurz bleibt, rechnen wir mit einer kleinen Stichprobe von zehn zufällig gezogenen Adelie-Pinguinen.
+(Bei den 151 Pinguinen wäre die Post-Verteilung so schmal,
 dass ein grobes Gitter sie verfehlen würde.)
-Als Prioris verwenden wir wieder $\mu \sim \mathcal{N}(178, 20)$ und $\sigma \sim \mathcal{E}(1/8)$.
+Als Prioris verwenden wir wieder $\mu \sim \mathcal{N}(200, 20)$ und $\sigma \sim \mathcal{E}(1/8)$.
 
 Jede Zeile der Bayesbox steht für ein *Paar* $(\mu, \sigma)$;
 die Priori-Wahrscheinlichkeit des Paares ist das Produkt der beiden Einzel-Prioris:
@@ -1266,37 +1255,37 @@ Was wir vorab über die Höhe von $\mu$ wissen, sagt nichts darüber, welches $\
 (Dieselbe Multiplikationsregel wie bei unabhängigen Münzwürfen:
 $P(\text{Kopf und Kopf}) = P(\text{Kopf}) \cdot P(\text{Kopf})$.)
 Aus demselben Grund ist auch die Likelihood ein Produkt:
-Bei gegebenen Parametern gelten die zehn Körpergrößen als unabhängig,
+Bei gegebenen Parametern gelten die zehn Flossenlängen als unabhängig,
 also multiplizieren wir ihre Dichten.
 
 ```{r}
 #| lst-cap: "Eine Bayesbox für zwei stetige Parameter: ein Gitter aus 10 x 10 Kombinationen"
 set.seed(42)
-kung_10 <- kung_erwachsen |> slice_sample(n = 10)
+adelie_10 <- adelie |> slice_sample(n = 10)
 
-bayesbox_kung <-
+bayesbox_adelie <-
   expand_grid(
     # Gitter: 10 Werte für mu, 10 Werte für sigma, alle Kombinationen
-    mu    = seq(145, 175, length.out = 10),
+    mu    = seq(175, 205, length.out = 10),
     sigma = seq(3, 16, length.out = 10)) |>
   rowwise() |>
   mutate(
-    Priori = dnorm(mu, mean = 178, sd = 20) * dexp(sigma, rate = 1/8),
-    # Likelihood: Produkt der Dichten aller 10 Körpergrößen
-    Likelihood = prod(dnorm(kung_10$height, mean = mu, sd = sigma))) |>
+    Priori = dnorm(mu, mean = 200, sd = 20) * dexp(sigma, rate = 1/8),
+    # Likelihood: Produkt der Dichten aller 10 Flossenlängen
+    Likelihood = prod(dnorm(adelie_10$flipper_length_mm, mean = mu, sd = sigma))) |>
   ungroup() |>
   mutate(
     unstd_Post = Likelihood * Priori,
     Post = unstd_Post / sum(unstd_Post))
 ```
 
-Das Gitter hat `r nrow(bayesbox_kung)` Zeilen.
+Das Gitter hat `r nrow(bayesbox_adelie)` Zeilen.
 @tbl-bayesbox-kung zeigt die sechs Zeilen (Hypothesen) mit der höchsten Post-Wahrscheinlichkeit.
 
 ```{r}
 #| label: tbl-bayesbox-kung
-#| tbl-cap: "Bayesbox für das Kung-Modell (Ausschnitt): die 6 Gitterpunkte mit der höchsten Post-Wahrscheinlichkeit"
-bayesbox_kung |>
+#| tbl-cap: "Bayesbox für das Adelie-Modell (Ausschnitt): die 6 Gitterpunkte mit der höchsten Post-Wahrscheinlichkeit"
+bayesbox_adelie |>
   slice_max(Post, n = 6) |>
   mutate(
     mu = round(mu, 1),
@@ -1308,19 +1297,19 @@ bayesbox_kung |>
 ```
 
 Die Gitterpunkte (Parameterkombinationen) mit viel Post-Wahrscheinlichkeit liegen beieinander.
-@fig-bayesbox-kung-fliesen zeigt alle Zellen der Bayesbox als Fliesendiagramm:
+@fig-bayesbox-adelie-fliesen zeigt alle Zellen der Bayesbox als Fliesendiagramm:
 Je dunkler eine Fliese, desto mehr Post-Wahrscheinlichkeit hat die zugehörige Kombination aus $\mu$ und $\sigma$.
 
 ```{r}
-#| label: fig-bayesbox-kung-fliesen
+#| label: fig-bayesbox-adelie-fliesen
 #| fig-cap: "Die Bayesbox als Fliesendiagramm: Jede Fliese ist ein Gitterpunkt (Kombination aus mu und sigma), die Grauintensität zeigt die Post-Wahrscheinlichkeit."
-#| fig-alt: "Fliesendiagramm mit μ (Mittelwert der Körpergröße, 145 bis 175 cm) auf der x-Achse und σ (Streuung, 3 bis 16 cm) auf der y-Achse. Die 100 Fliesen sind grau gefüllt; dunkle Fliesen liegen um μ von etwa 155 bis 160 cm und σ von etwa 7 bis 10 cm, die übrigen sind fast weiß."
-bayesbox_kung |>
+#| fig-alt: "Fliesendiagramm mit μ (Mittelwert der Flossenlänge, 175 bis 205 mm) auf der x-Achse und σ (Streuung, 3 bis 16 mm) auf der y-Achse. Die 100 Fliesen sind grau gefüllt; dunkle Fliesen liegen um μ von etwa 185 bis 192 mm und σ von etwa 6 bis 9 mm, die übrigen sind fast weiß."
+bayesbox_adelie |>
   ggplot() +
   aes(x = mu, y = sigma, fill = Post) +
   geom_tile() +
-  labs(x = expression("Mittelwert der Körpergröße [cm] (" * mu * ")"),
-       y = expression("Streuung der Körpergröße [cm] (" * sigma * ")"),
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"),
+       y = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"),
        fill = "Post") +
   guides(fill = "none")
 ```
@@ -1331,24 +1320,24 @@ mit seiner Post-Wahrscheinlichkeit gewichten.
 
 ```{r}
 #| results: hide
-m_kung_10 <-
-  stan_glm(height ~ 1,
-           prior_intercept = normal(178, 20),
+m_adelie_10 <-
+  stan_glm(flipper_length_mm ~ 1,
+           prior_intercept = normal(200, 20),
            prior_aux = exponential(1/8),
            refresh = 0,
-           data = kung_10)
+           data = adelie_10)
 ```
 
 ```{r}
 #| label: tbl-bayesbox-vs-stan
 #| tbl-cap: "Post-Mittelwerte von mu und sigma: Bayesbox (Gitter) vs. Stan"
-post_stan <- as_tibble(m_kung_10)
+post_stan <- as_tibble(m_adelie_10)
 
 tibble(
   Methode = c("Bayesbox (Gitter)", "Stan"),
-  mu = c(sum(bayesbox_kung$mu * bayesbox_kung$Post),
+  mu = c(sum(bayesbox_adelie$mu * bayesbox_adelie$Post),
          mean(post_stan$`(Intercept)`)),
-  sigma = c(sum(bayesbox_kung$sigma * bayesbox_kung$Post),
+  sigma = c(sum(bayesbox_adelie$sigma * bayesbox_adelie$Post),
             mean(post_stan$sigma))) |>
   knitr::kable(digits = 2)
 ```
