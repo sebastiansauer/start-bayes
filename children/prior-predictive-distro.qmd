@@ -1,359 +1,104 @@
+## Vertiefung: Priori-Prädiktiv-Verteilung {#sec-priori-praediktiv}
 
+🏎🏎️ VERTIEFUNG (nicht prüfungsrelevant) 🏎🏎
 
+### Was denkt das Modell, bevor es die Daten kennt?
 
+Bisher haben wir die Priori-Werte einfach gesetzt.
+Ob sie vernünftig sind, lässt sich prüfen, indem wir *vor* dem Blick in die Daten simulieren, welche Zusammenhänge das Modell allein auf Basis seiner Prioris für plausibel hält.
+Das Ergebnis heißt *Priori-Prädiktiv-Verteilung*
+(analog zur Posteriori-Prädiktiv-Verteilung, die auf der Post-Verteilung beruht).
 
-
-
-
-
-## Priori-Prädiktiv-Verteilung
-
-🏎🏎️ VERTIEFUNG (nicht prüfungsrelevant ) 🏎🏎
-
-
-
-
-### Moment
-
- 🤔 Moment. Dieser Priori, $\beta_1$ in `m43` erachtet positive und negative Zusammenhang als gleich wahrscheinlich?!
-
-Sind wir wirklich indifferent, ob der Zusammenhang von Gewicht und Größe positiv oder negativ ist? [Nein, sind wir nicht.](https://media.giphy.com/media/daPCSjwus6UR2JxRX1/giphy.gif) 
-    
-
-
-### Priori-Prädiktiv-Verteilung für `m43`
-
-
-
-Was denkt [wir](https://media.giphy.com/media/Aausss8uUBIe3bZ3d2/giphy.gif) bzw. unser Golem *a priori* über den Zusammenhang von Größe und Gewicht?
-Um diese Frage zu beantworten ziehen wir Stichproben aus den Priori-Verteilungen des Modells, also für $\beta_0$, $\beta_1$ und $\sigma$.
-
-
-
-```{r m43-prior-pred}
-m43_prior_pred <-
-    stan_glm(height ~ weight_c, 
-             prior = normal(0, 10),
-             prior_intercept = normal(178, 20),  # mu
-             prior_aux = exponential(0.1),  # sigma
-             refresh = FALSE, 
-             prior_PD = TRUE,  # Schalter für Priori-Pred-Verteilung
-             data = d3)
-
-
-m43_prior_pred_draws <- 
-  m43_prior_pred %>% 
-  as_tibble() %>% 
-  rename(a = `(Intercept)`,
-         b = weight_c) %>% 
-  slice_sample(n = 50)
-```
-
-
+Bei `stan_glm()` genügt dafür der Schalter `prior_PD = TRUE`:
+Dann zieht Stan Stichproben aus den Prioris statt aus der Post-Verteilung.
 
 ```{r}
-#| echo: false
-m43_prior_pred_draws %>% 
-  slice_head(n=5) %>% 
-  gt() %>% 
-  fmt_number(everything(), decimals = 1)
-```
-
-
-
-Jede Zeile definiert eine Regressionsgerade.
-
-
-
-### Priori-Prädiktiv-Simulation für `m43` mit `stan_glm()` 
-
-
-
-
-```{r echo = TRUE, eval = FALSE}
-m43_prior_pred <-
-    stan_glm(height ~ weight_c, 
-             prior = normal(0, 10),  # beta
-             prior_intercept = normal(178, 20),  # alpha
-             prior_aux = exponential(0.1),  # sigma
-             refresh = FALSE, 
-             prior_PD = TRUE,  # DIESER Schalter macht's
-             data = d3)
-
-m43_prior_pred_draws <- 
-  m43_prior_pred %>% 
-  as_tibble() %>% 
-  rename(a = `(Intercept)`,
-         b = weight_c) %>% 
-  slice_sample(n = 50)
-```
-
-
-
-```{r echo = FALSE, eval = FALSE}
-m43a_prior_pred <-
-    stan_glm(height ~ weight_c, 
-             prior = normal(0, 10),  # beta
-             prior_intercept = normal(0, 20),  # alpha
-             prior_aux = exponential(0.1),  # sigma
-             refresh = FALSE, 
-             prior_PD = TRUE,  # DIESER Schalter machts
-             data = d3)
-
-m43a_prior_pred_draws <- 
-  m43a_prior_pred %>% 
-  as_tibble() %>% 
-  rename(a = `(Intercept)`,
-         b = weight_c) %>% 
-  slice_sample(n = 50)
-```
-
-
-
-
-
-
-
-
-
-### Visualisieren der Priori-Prädiktiv-Verteilung
-
-
-
-```{r prior-pv1, echo = TRUE, eval = FALSE, fig.asp = .5}
-d3 %>% ggplot() +
-  geom_point(aes(x = weight_c, y = height)) + 
-  geom_abline(data = m43_prior_pred_draws,
-aes(intercept = a, slope = b), color = "skyblue", size = 0.2) +
-  scale_y_continuous(limits = c(0, 500)) +
-  geom_hline(yintercept = 272, size = .5) +
-  geom_hline(yintercept = 0, linetype = "dashed")
-```
-
-
-
-🤯 Einige dieser Regressionsgeraden sind unsinnig!
-
-
-```{r ref.label = "prior-pv1", eval = TRUE, fig.asp = .3}
-
-```
-
-
-Die durchgezogene horizontale Linie gibt die Größe des [größten Menschens, Robert Pershing Wadlow](https://en.wikipedia.org/wiki/Robert_Wadlow), an.
-
-
-
-
-
-### Ein positiver Wert für $\beta_1$ ist plausibler
-
-
-#### Oh no
-
-Eine Normalverteilung mit viel Streuung:
-
-```{r Post-Regression-16, fig.asp = .5}
-#| echo: false
-d <-
-  tibble(
-    x = seq(-30,30,.1),
-    y = dnorm(x, mean = 0, sd = 10)
-  )
-
-d %>% 
-  ggplot(aes(x,y)) +
-  geom_line() +
-  tufte_aus() +
-  scale_y_continuous(breaks = NULL) +
-  labs(title = "mu=0, s=10")
-```
-
-👎 $\beta=-20$ wäre mit diesem Priori gut möglich: Pro kg Gewicht sind Menschen im Schnitt 20 cm kleiner, laut dem Modell. Quatsch.
-
-
-
-
-#### Oh yes
-
-Wir bräuchten eher so eine Verteilung, mit mehr Masse auf der positiven Seite (x>0):
-
-```{r Post-Regression-17, fig.asp=.5}
-#| echo: false
-d <-
-  tibble(
-    x = seq(-30,30,.1),
-    y = dnorm(x, mean = 3, sd = 2)
-  )
-
-d %>% 
-  ggplot(aes(x,y)) +
-  geom_line() +
-  tufte_aus() +
-  scale_y_continuous(breaks = NULL) +
-  labs(title = "mu=5, sd = 3")
-```
-
-👍 Vermutlich besser: Ein Großteil der Wahrscheinlichkeitsmasse ist $X>0$. Allerdings gibt's keine Gewähr, dass unser Priori "richtig" ist.
-
-
-
-
-### Priori-Prädiktiv-Simulation, 2. Versuch
-
-
-
-
-
-```{r echo = TRUE}
-m43a_prior_pred <-
-    stan_glm(
-      height ~ weight_c, 
-      prior = normal(2, 2),  # Regressionsgewicht
-      prior_intercept = normal(178, 20),  # mu
-      prior_aux = exponential(0.1),  # sigma
-      refresh = FALSE, 
-      # Schalter für Priori-Pred-Verteilung:
-      prior_PD = TRUE, 
-      data = d3)
-
-
-m43a_prior_pred_draws <- 
-  m43a_prior_pred %>% 
-  as_tibble() %>% 
-  # Spaltennamen kürzen: 
-  rename(a = `(Intercept)`) %>%  
-  rename(b = weight_c,
-         s = sigma)
-```
-
-
-
-
-
-```{r}
-#| echo: false
-m43a_prior_pred_draws %>% 
-  slice_head(n=5) %>% 
-  gt() %>% 
-  fmt_number(everything(), decimals = 1)
-```
-
-
-
-Das Argument `prior_PD = TRUE` sorgt dafür, dass keine Posteriori-Verteilung, sondern eine Priori-Prädiktiv-Verteilung berechnet wird.
-
-
-
-
-### Visualisieren der Priori-Prädiktiv-Verteilung, `m43a`
-
-
-Unsere Priori-Werte scheinen einigermaßen vernünftige Vorhersagen zu tätigen. Allerdings erwartet unser Golem einige Riesen.
-
-
-```{r, eval = TRUE, fig.asp=.5}
-d3 %>% 
-  ggplot(aes(x = weight_c, y = height)) +
-  geom_point() +
-  geom_abline(data = {m43a_prior_pred_draws %>% slice_head(n=50)},
-              aes(slope = b,
-                  intercept = a),
-              color = "skyblue",
-              size = .2,
-              alpha = .7) +
-  geom_hline(yintercept = 272, size = .5) +
-  geom_hline(yintercept = 0, linetype = "dashed")+
-  scale_y_continuous(limits = c(0, 500)) 
-```
-
-
-Die durchgezogene horizontale Linie gibt die Größe des [größten Menschens, Robert Pershing Wadlow](https://en.wikipedia.org/wiki/Robert_Wadlow), an.
-
-
-
-
-
-
-
-
-### Moment, kann hier jeder machen, was er will?
-
-
-
-Es doch den einen, richtigen, objektiven Priori-Wert geben?!
-
-Kann denn jeder hier machen, was er will?! Wo kommen wir da hin?!
-
-
->    This is a mistake. There is no more a uniquely correct prior than there is a uniquely correct likelihood. Statistical models are machines for inference. Many machines will work, but some work better than others. Prioris can be wrong, but only in the same sense that a kind of hammer can be wrong for building a table.  
-
-@mcelreath2020, p. 96.
-
-
-
-
-
-### Hier ist unser Modell, `m43a`
-
-
-
-
-\begin{align}
-\text{height}_i &\sim \operatorname{Normal}(\mu_i, \sigma) \\
-\mu_i &= \alpha + \beta \cdot  \text{weight}_i\\
-\alpha &\sim \operatorname{Normal}(178, 20)\\
-\beta &\sim \operatorname{Normal}(5,3)\\
-\sigma &\sim \operatorname{Exp}(0.1)
-\end{align}
-
-
-
-```{r Post-Regression-25, echo = TRUE}
-# Posteriori-Vert. berechnen:
-m43a <-
+#| label: m-adelie-prior-pred
+#| results: hide
+m_adelie_prior_pred <-
   stan_glm(
-    height ~ weight_c,  # Regressionsformel
-    prior = normal(5, 3),  # Regressionsgewicht (beta 1)
-    prior_intercept = normal(178, 20),  # mu
+    flipper_length_mm ~ body_mass_kg_c,
+    prior = normal(0, 10),  # beta 1
+    prior_intercept = normal(200, 20),  # beta 0
     prior_aux = exponential(0.1),  # sigma
-    refresh = 0,  # zeig mir keine Details
-    seed = 42,  # Zufallszahlen festlegen
-    data = d3)
+    prior_PD = TRUE,  # Schalter für die Priori-Prädiktiv-Verteilung
+    refresh = 0,
+    seed = 42,
+    data = adelie_zentriert)
+
+m_adelie_prior_pred_draws <- 
+  m_adelie_prior_pred |> 
+  as_tibble() |> 
+  rename(b0 = `(Intercept)`,
+         b1 = body_mass_kg_c)
 ```
 
-
-
-
-
-### Eine Zusammenfassung der Posteriori-Verteilung für `m43a`
-
+Jede Zeile von `m_adelie_prior_pred_draws` definiert eine Regressionsgerade, die das Modell a priori für möglich hält.
+Zeichnen wir 50 davon in das Streudiagramm der Daten (@fig-adelie-prior-pred-geraden).
 
 ```{r}
-#| eval: false
-m43a %>% 
-  parameters()
+#| label: fig-adelie-prior-pred-geraden
+#| fig-cap: "Die Priori-Prädiktiv-Verteilung: 50 Regressionsgeraden, die das Modell a priori für plausibel hält (Priori für $\\beta_1$: Normal(0, 10))"
+#| fig-alt: "Streudiagramm der zentrierten Körpermasse (x-Achse) gegen die Flossenlänge in mm (y-Achse) mit 50 halbtransparenten Geraden, die teils ansteigen, teils abfallen; viele liegen weit über oder unter den Datenpunkten."
+adelie_zentriert |> 
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = slice_sample(m_adelie_prior_pred_draws, n = 50),
+    aes(intercept = b0, slope = b1),
+    alpha = .3) +
+  coord_cartesian(ylim = c(100, 300))
 ```
 
+Die Geraden streuen stark; manche sind biologisch unsinnig:
+Ein Pinguin, der mit jedem zusätzlichen Kilogramm 20 mm *kürzere* Flossen hat, ist nicht plausibel.
+Unser Priori für $\beta_1$ ist symmetrisch um 0, hält also positive und negative Zusammenhänge für gleich plausibel.
 
+### Zweiter Versuch: ein informativeres Priori
+
+Wir wissen aber, dass schwerere Tiere eher längere Flossen haben.
+Ein Priori mit mehr Masse im positiven Bereich, $\beta_1 \sim \mathcal{N}(5, 3)$, ist daher sinnvoller.
+(Das ist das Priori von `m_adelie_starkes_beta1`.)
 
 ```{r}
-#| echo: false
-m43a %>%
-  parameters() %>%
-  select(1,2,4,5) %>%
-  print_md()
+#| label: m-adelie-prior-pred2
+#| results: hide
+m_adelie_prior_pred2 <-
+  stan_glm(
+    flipper_length_mm ~ body_mass_kg_c,
+    prior = normal(5, 3),  # beta 1
+    prior_intercept = normal(200, 20),  # beta 0
+    prior_aux = exponential(0.1),  # sigma
+    prior_PD = TRUE,
+    refresh = 0,
+    seed = 42,
+    data = adelie_zentriert)
+
+m_adelie_prior_pred2_draws <- 
+  m_adelie_prior_pred2 |> 
+  as_tibble() |> 
+  rename(b0 = `(Intercept)`,
+         b1 = body_mass_kg_c)
 ```
 
+```{r}
+#| label: fig-adelie-prior-pred-geraden2
+#| fig-cap: "Priori-Prädiktiv-Verteilung mit informativerem Priori für $\\beta_1$: Normal(5, 3)"
+#| fig-alt: "Streudiagramm wie zuvor, aber die 50 halbtransparenten Geraden steigen alle leicht an; ihre Höhe streut weiterhin, aber es gibt keine fallenden Geraden mehr."
+adelie_zentriert |> 
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = slice_sample(m_adelie_prior_pred2_draws, n = 50),
+    aes(intercept = b0, slope = b1),
+    alpha = .3) +
+  coord_cartesian(ylim = c(100, 300))
+```
 
+Die Geraden steigen jetzt (fast) alle an, obwohl die Daten noch gar nicht in die Berechnung eingeflossen sind. Die Höhe der Geraden streut weiterhin recht weit, denn das Priori für $\beta_0$ ist unverändert.
+Allerdings gibt es keine Gewähr, dass ein Priori "richtig" ist.
 
-Unser Modell `m43a` schätzt die typische Körpergröße einer !Kung-Person *mittleren Gewichts* (`weight_c = 0`) auf knapp 155 cm, und ist sich dieses Werts ziemlich sicher.
-Pro Kilogramm kommt (laut unserem Modell) ein knapper Zentimeter hinzu, typischerweise;
-auch hier ist sich das Modell ziemlich sicher, da dass zugehörige 95 %-CI keine 20 Zentimenter umfasst.
-
-
-
-
-
-
-
+::: callout-note
+Es gibt nicht den einen, objektiv richtigen Priori-Wert -- ebenso wenig wie es *die* richtige Likelihood gibt.
+Modelle sind Maschinen zum Schlussfolgern: Viele funktionieren, manche besser als andere [@mcelreath2020, S. 96]. $\square$
+:::
