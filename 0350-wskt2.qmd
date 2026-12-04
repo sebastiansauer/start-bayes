@@ -1467,12 +1467,101 @@ $`r Pr_nicht_keine_Bohne`$.] $\square$
 :::
 
 
+::: {#exm-test-positiv}
+### Test positiv, und jetzt?
 
+Eine Krankheit betrifft 1 % der Bevölkerung (*Prävalenz*).
+Ein Test erkennt Kranke mit 90 % Wahrscheinlichkeit (*Sensitivität*, $Pr(\text{positiv} | \text{krank}) = 0{,}9$)
+und erkennt Gesunde mit 91 % Wahrscheinlichkeit als gesund (*Spezifität*, $Pr(\text{negativ} | \text{gesund}) = 0{,}91$).
+Jemand testet positiv. Wie groß ist die Wahrscheinlichkeit, dass die Person tatsächlich krank ist, also $Pr(\text{krank} | \text{positiv})$?
 
+Das Raster zeigt 1000 Personen. Zählen Sie die positiv Getesteten (farbig): Wie viele davon sind wirklich krank (ausgefüllt)?
 
+```{r}
+#| label: ppv-raster-daten
+#| cache: false
+#| echo: false
+ojs_define(farbe_positiv = trendfarbe, farbe_negativ = mittelgrau)
+```
 
+::: {.content-visible when-format="html"}
+Interaktiv (HTML): Verändern Sie Prävalenz, Sensitivität und Spezifität.
 
+```{ojs}
+//| echo: false
+viewof ppv_prev = Inputs.range([0.5, 30], {label: "Prävalenz [%]", step: 0.5, value: 1})
+viewof ppv_sens = Inputs.range([50, 100], {label: "Sensitivität [%]", step: 1, value: 90})
+viewof ppv_spez = Inputs.range([50, 100], {label: "Spezifität [%]", step: 1, value: 91})
+```
 
+```{ojs}
+//| echo: false
+//| label: fig-ppv-raster
+//| fig-cap: "1000 Personen: Wer testet positiv, und wer davon ist wirklich krank? Farbig sind die positiv Getesteten; ausgefüllt sind die Kranken."
+//| fig-alt: "Raster aus 1000 Punkten in 25 Zeilen und 40 Spalten. Kranke Personen sind ausgefüllte, Gesunde offene Punkte; positiv Getestete sind farbig, negativ Getestete grau. Bei kleiner Prävalenz sind unter den farbigen Punkten die meisten offen, also gesund."
+{
+  const n = 1000;
+  const krank = Math.round(n * ppv_prev / 100);
+  const tp = Math.round(krank * ppv_sens / 100), fn = krank - tp;
+  const tn = Math.round((n - krank) * ppv_spez / 100), fp = (n - krank) - tn;
+  const kat = [].concat(Array(tp).fill([true, true]), Array(fn).fill([true, false]),
+                        Array(fp).fill([false, true]), Array(tn).fill([false, false]));
+  const dat = kat.map(([k, pos], i) => ({k, pos, x: i % 40, y: 24 - Math.floor(i / 40)}));
+  const plot = Plot.plot({
+    width: Math.min(width, 720), aspectRatio: 1.6, margin: 4,
+    x: {axis: null, padding: 0}, y: {axis: null, padding: 0},
+    marks: [
+      Plot.dot(dat.filter(d => d.k), {x: "x", y: "y", r: 4, fill: d => d.pos ? farbe_positiv : farbe_negativ}),
+      Plot.dot(dat.filter(d => !d.k), {x: "x", y: "y", r: 3.5, fill: "none", strokeWidth: 1.5,
+                                       stroke: d => d.pos ? farbe_positiv : farbe_negativ})
+    ]
+  });
+  const pos = tp + fp;
+  const ppv = pos ? (100 * tp / pos).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " %" : "–";
+  return html`<div>${plot}<p style="text-align:center; margin-top:0.5rem"><em>${pos} Personen testen positiv, davon sind ${tp} krank: <b>Pr(krank | positiv) = ${ppv}</b></em></p></div>`;
+}
+```
+:::
+
+::: {.content-visible unless-format="html"}
+
+```{r}
+#| label: fig-ppv-raster-pdf
+#| echo: false
+#| fig-cap: "1000 Personen: Wer testet positiv, und wer davon ist wirklich krank? Farbig sind die positiv Getesteten; ausgefüllt sind die Kranken."
+#| fig-alt: "Raster aus 1000 Punkten in 25 Zeilen und 40 Spalten. Kranke Personen sind ausgefüllte, Gesunde offene Punkte; positiv Getestete sind farbig, negativ Getestete grau. Unter den farbigen Punkten sind die meisten offen, also gesund."
+#| fig-asp: 0.6
+n <- 1000; prev <- 0.01; sens <- 0.90; spez <- 0.91
+n_krank <- round(n * prev)
+tp <- round(n_krank * sens); fn <- n_krank - tp
+tn <- round((n - n_krank) * spez); fp <- (n - n_krank) - tn
+d_ppv <- data.frame(
+  krank   = rep(c(TRUE, TRUE, FALSE, FALSE), c(tp, fn, fp, tn)),
+  positiv = rep(c(TRUE, FALSE, TRUE, FALSE), c(tp, fn, fp, tn))
+)
+d_ppv$x <- (seq_len(n) - 1) %% 40 + 1
+d_ppv$y <- 25 - (seq_len(n) - 1) %/% 40
+
+# Raster ist kein Streudiagramm: Rug/Messbereich und Overplotting-Transparenz aus
+op <- options(tufte_streu = FALSE, tufte_linie = FALSE, tufte_alpha = FALSE)
+p_ppv_raster <- ggplot(d_ppv, aes(x = x, y = y, color = positiv, shape = krank)) +
+  geom_point(size = 2) +
+  scale_color_manual(values = c(`TRUE` = trendfarbe, `FALSE` = mittelgrau)) +
+  scale_shape_manual(values = c(`TRUE` = 19, `FALSE` = 1)) +
+  theme_leer() +
+  theme(legend.position = "none") +
+  tufte_aus()
+print(p_ppv_raster)
+options(op)
+```
+:::
+
+Unter den `r tp + fp` positiv Getesteten sind nur `r tp` wirklich krank.
+Also gilt $Pr(\text{krank} | \text{positiv}) = \frac{`r tp`}{`r tp + fp`} \approx `r round(100 * tp / (tp + fp), 1)`\,\%$.
+Obwohl der Test recht genau ist, ist ein positives Ergebnis bei einer seltenen Krankheit meist ein *falscher Alarm*:
+$Pr(\text{positiv} | \text{krank}) = 0{,}9$ ist etwas ganz anderes als $Pr(\text{krank} | \text{positiv})$.
+Der Nenner `r tp + fp` entspricht der totalen Wahrscheinlichkeit, positiv zu testen: über Kranke und Gesunde summiert. $\square$
+:::
 
 
 ## Fazit
