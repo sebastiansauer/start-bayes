@@ -789,7 +789,7 @@ Wir werden uns aber mit diesen beiden Kennwerten nicht weiter beschäftigen in d
 ```{r}
 #| fig-cap: Diagramm zur Probability of Direction, Modell m_adelie_starkes_beta1
 #| label: fig-pd1
-#| fig-alt: "Rot gefüllte Dichtekurve der Post-Verteilung des Koeffizienten body_mass_kg_c über möglichen Parameterwerten von 0 bis gut 8: Die gesamte Verteilung liegt um 6,5 und damit weit rechts der gepunkteten Null-Linie; der Effekt ist eindeutig positiv."
+#| fig-alt: "Rot gefüllte Dichtekurve der Post-Verteilung des Koeffizienten body_mass_kg_c über möglichen Parameterwerten von 0 bis 10: Die gesamte Verteilung liegt um 6,5 und damit weit rechts der gepunkteten Null-Linie; der Effekt ist eindeutig positiv."
 plot(p_direction(m_adelie_starkes_beta1))
 ```
 
@@ -812,14 +812,14 @@ Wir können z. B. ein Lagemaß wie den Median hernehmen, um die "mittlere" Reg
 #| echo: true
 #| label: fig-adelie-zentiert-regr-line
 #| fig-cap: "Die mittlere Regressionsgerade, unser 'Best-Guess' zum Zusammenhang von Körpermasse und Flossenlänge"
-#| fig-alt: "Streudiagramm zentrierte Körpermasse body_mass_kg_c (x-Achse, etwa −0,8 bis 1,1 kg) gegen Flossenlänge flipper_length_mm (y-Achse) mit einer blauen Geraden mit Achsenabschnitt 190 und Steigung 6,5, die mitten durch die ansteigende Punktwolke läuft."
+#| fig-alt: "Streudiagramm zentrierte Körpermasse body_mass_kg_c (x-Achse, etwa −0,8 bis 1,1 kg) gegen Flossenlänge flipper_length_mm (y-Achse) mit einer blauen Geraden mit Achsenabschnitt 190 und Steigung 6,6, die mitten durch die ansteigende Punktwolke läuft."
 #| eval: true
 adelie_zentriert |>
   ggplot() +
   aes(x = body_mass_kg_c, y = flipper_length_mm) +
   geom_point() +
   geom_abline(
-    slope = 6.5,  # Median beta 1
+    slope = 6.6,  # Median beta 1
     intercept = 190,  # Median beta 0
     color = beta1col)
 ```
@@ -1097,7 +1097,7 @@ Einfacher ist die Visualisierung mit `estimate_expectation`, s. @fig-m_adelie_st
 ```{r}
 #| fig-cap: Schätzbereich für die bedingte mittlere Flossenlänge, also die Regressionsgerade mit Unsicherheitsintervall
 #| label: fig-m_adelie_starkes_beta1-estimate-expectation
-#| fig-alt: "Streudiagramm zentrierte Körpermasse body_mass_kg_c (x-Achse) gegen vorhergesagte Flossenlänge (y-Achse) mit dunkelgrauer ansteigender Regressionsgerade und hellgrauem Unsicherheitsband, das in der Mitte am schmalsten ist und zu den Rändern hin breiter wird."
+#| fig-alt: "Streudiagramm zentrierte Körpermasse body_mass_kg_c (x-Achse) gegen vorhergesagte Flossenlänge (y-Achse) mit grauen Datenpunkten, einer dunkelgrauen ansteigender Regressionsgerade und hellgrauem Unsicherheitsband, das in der Mitte am schmalsten ist und zu den Rändern hin breiter wird."
 estimate_expectation(m_adelie_starkes_beta1, by = "body_mass_kg_c") |>  # Regressionsgerade
   plot() +
   geom_point(data = adelie_zentriert, aes(x = body_mass_kg_c, y = flipper_length_mm)) # Punkte
