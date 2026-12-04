@@ -818,7 +818,7 @@ Don 🧑: "Verringert!? Weniger Geld?! Oh nein!"
 
 ### Die Zimmerzahl ist negativ mit dem Preis korreliert 
 
-... wenn man die Wohnfläche (Quadratmeter) kontrolliert, s. @fig-m2-negativ.[Die Abbildung basiert auf <https://github.com/sebastiansauer/QM2-Folien/blob/main/Themen/children/Hauspreis-stratifizieren.Rmd>.]
+... wenn man die Wohnfläche (Quadratmeter) kontrolliert, s. [@fig-m2-negativ]{.content-visible when-format="html"}[@fig-m2-negativ-pdf]{.content-visible unless-format="html"}.[Die Abbildung basiert auf <https://github.com/sebastiansauer/QM2-Folien/blob/main/Themen/children/Hauspreis-stratifizieren.Rmd>.]
 
 
 
@@ -828,7 +828,74 @@ Angie 👩:   **"Ne-Ga-Tiv!"**
 
 
 ```{r}
-#| label: fig-m2-negativ
+#| label: m2-negativ-daten
+#| cache: false
+#| echo: false
+# Daten für die interaktive Abbildung; Jitter deterministisch, damit sich nichts zufällig ändert
+ojs_define(
+  saratoga_df = d |>
+    dplyr::transmute(bedrooms, price, wohnflaeche = livingArea,
+              jx = ((dplyr::row_number() * 0.618034) %% 1 - 0.5) * 0.5),
+  farbe_punkt = dunkelgrau,
+  farbe_trend = trendfarbe
+)
+```
+
+::: {.content-visible when-format="html"}
+Interaktiv (HTML): Stellen Sie ein, in wie viele Gruppen (Quantile der Wohnfläche) die Häuser aufgeteilt werden.
+Bei einer Gruppe sehen Sie alle Häuser zusammen: Die Gerade steigt.
+Teilen Sie nach Wohnfläche auf, dreht sich das Vorzeichen der Steigung.
+
+```{ojs}
+//| echo: false
+sar = transpose(saratoga_df)
+viewof sar_k = Inputs.range([1, 6], {label: "Anzahl Gruppen (Wohnfläche)", step: 1, value: 1})
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-m2-negativ
+//| fig-cap: "Hauspreis stratifizieren (interaktiv). Die Gruppen sind Quantile der Wohnfläche (Gruppe 1 = kleinste Häuser); je mehr Gruppen, desto stärker ist die Wohnfläche kontrolliert."
+//| fig-alt: "Streudiagramme mit Schlafzimmerzahl auf der x-Achse und Hauspreis auf der y-Achse, je ein Panel pro Gruppe der Wohnfläche. Bei einer Gruppe steigt die Regressionsgerade; mit mehreren Gruppen verläuft sie in jedem Panel fallend, bei größeren Häusern höher."
+{
+  const k = sar_k;
+  const sortiert = sar.map(d => d.wohnflaeche).sort(d3.ascending);
+  const grenzen = d3.range(1, k).map(i => d3.quantileSorted(sortiert, i / k));
+  const dat = sar.map(d => ({...d, g: grenzen.filter(c => d.wohnflaeche >= c).length + 1}));
+  const nach_g = d3.group(dat, d => d.g);
+  // gemeinsame Steigung, je Gruppe eigener Achsenabschnitt (wie multiple Regression mit Gruppe)
+  let sxy = 0, sxx = 0;
+  const mw = new Map();
+  for (const [g, z] of nach_g) {
+    const mx = d3.mean(z, d => d.bedrooms), my = d3.mean(z, d => d.price);
+    mw.set(g, {mx, my});
+    for (const d of z) { sxy += (d.bedrooms - mx) * (d.price - my); sxx += (d.bedrooms - mx) ** 2; }
+  }
+  const b = sxy / sxx;
+  const x0 = d3.min(dat, d => d.bedrooms), x1 = d3.max(dat, d => d.bedrooms);
+  const linien = [...mw].flatMap(([g, m]) =>
+    [x0, x1].map(x => ({g, x, y: m.my + b * (x - m.mx)})));
+  const titel = g => k === 1 ? "alle Häuser" : `Gruppe ${g}`;
+  const plot = Plot.plot({
+    width: Math.min(width, 900), height: 340, marginLeft: 64,
+    x: {label: "Schlafzimmer (bedrooms)", ticks: k > 3 ? [2, 4, 6] : d3.range(1, 8), tickFormat: d => d},
+    y: {label: "Hauspreis [USD] (price)", tickFormat: d => (d / 1000) + "k", grid: false},
+    fx: {label: null, tickFormat: titel},
+    marks: [
+      Plot.dot(dat, {x: d => d.bedrooms + d.jx, y: "price", fx: "g", fill: farbe_punkt, fillOpacity: 0.3, r: 2.5}),
+      Plot.line(linien, {x: "x", y: "y", fx: "g", stroke: farbe_trend, strokeWidth: 2.5})
+    ]
+  });
+  const fmt = z => z.toLocaleString("de-DE", {maximumFractionDigits: 0, signDisplay: "always"});
+  return html`<div>${plot}<p style="text-align:center; margin-top:0.5rem"><em>Steigung der Geraden: ${fmt(b)} USD je Schlafzimmer ${k === 1 ? "(Wohnfläche nicht kontrolliert)" : "(Wohnfläche kontrolliert)"}</em></p></div>`;
+}
+```
+:::
+
+::: {.content-visible unless-format="html"}
+
+```{r}
+#| label: fig-m2-negativ-pdf
 #| fig-cap: "Hauspreis stratifizieren"
 #| fig-alt: "Vier nebeneinanderliegende Streudiagramme, je eins pro Quartil der Wohnfläche (sehr kleine bis sehr große Häuser), mit Schlafzimmerzahl auf der x-Achse und Hauspreis auf der y-Achse. Die Regressionsgeraden liegen bei größeren Häusern höher, verlaufen aber in jedem Panel flach bis leicht fallend."
 #| fig-asp: 0.5
@@ -875,6 +942,8 @@ d_size_group |>
   labs(x = "Schlafzimmer (bedrooms)", y = "Hauspreis [USD] (price)",
        caption = "Facetten zeigen Quartile der Variable 'Wohnfläche'")
 ```
+
+:::
 
 
 
@@ -959,7 +1028,7 @@ A true hypothesis will pass and fail many statistical "tests" on its way to acce
 
 ### Kausalmodell für Konfundierung, `km1`
 
-Das Kausalmodell `km1` ist in @fig-km1 dargestellt; vgl. @fig-m2-negativ.
+Das Kausalmodell `km1` ist in @fig-km1 dargestellt; vgl. [@fig-m2-negativ]{.content-visible when-format="html"}[@fig-m2-negativ-pdf]{.content-visible unless-format="html"}.
 
 
 ```{r fig.asp = .33, fig.width=9}
