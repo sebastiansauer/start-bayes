@@ -43,7 +43,7 @@ Einstieg
 
 ## Überblick
 
-- Modell: Körpergröße vorhergesagt durch Gewicht (!Kung-Datensatz)
+- Modell: Flossenlänge vorhergesagt durch Körpermasse (Adelie-Pinguine)
 - Neu ggü. Frequentistischer Regression (`lm`): Die drei Parameter $\beta_0$, $\beta_1$, $\sigma$ haben jetzt eine **Post-Verteilung**
 - Frequentistisch: nur Punktschätzer pro Parameter
 - Bayes: eine ganze Verteilung pro Parameter — informationsreicher
@@ -54,13 +54,13 @@ Einstieg
 
 # Den Datensatz verstehen {.center footer=false}
 
-## Der Datensatz: !Kung-Leute {.smaller}
+## Der Datensatz: Adelie-Pinguine {.smaller}
 
-- Datei `Howell1a.csv` [@mcelreath2020]
-- Nur Erwachsene (Alter > 18)
-- Variablen u. a.: `height` (Größe), `weight` (Gewicht), `age`, `male`
+- Datensatz `penguins` aus `palmerpenguins` [@gorman2014; @horst2020]
+- Nur Adelie-Pinguine ($N = 151$ mit vollständigen Angaben)
+- Variablen u. a.: `flipper_length_mm` (Flossenlänge), `body_mass_kg` (Körpermasse), `bill_length_mm`, `sex`
 
-![Verteilung der numerischen Variablen im !Kung-Datensatz](../0900-lineare-modelle_files/figure-html/fig-kung_erwachsen-hists-1.png){width="50%"}
+![Verteilung der numerischen Variablen im Adelie-Datensatz](../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png){width="50%" fig-alt="Drei Histogramme mit Dichtekurve: Schnabellänge (Gipfel um 39 mm), Flossenlänge (um 190 mm), Körpermasse (um 3,6 kg, leicht rechtsschief)."}
 
 ::: footer
 Den Datensatz verstehen
@@ -69,10 +69,9 @@ Den Datensatz verstehen
 ## Explorative Datenanalyse (EDA)
 
 - Nicht zwingend nötig für die Bayes-Regression, aber hilfreich zum Datenverständnis
-- Keine fehlenden Werte im Datensatz
-- `age` rechtsschief; `height` und `weight` eher symmetrisch/normalverteilt
-- `height` bimodal — vermutlich Mischung der Geschlechter
-- Etwas mehr Männer als Frauen im Datensatz
+- Keine fehlenden Werte bei Flossenlänge und Körpermasse; nur beim Geschlecht fehlen 5 Angaben
+- `body_mass_kg` leicht rechtsschief; `flipper_length_mm` und `bill_length_mm` annähernd normalverteilt
+- Gleich viele Weibchen wie Männchen im Datensatz
 
 ::: footer
 Den Datensatz verstehen
@@ -80,15 +79,15 @@ Den Datensatz verstehen
 
 ## Zusammenhänge in den Daten {.smaller}
 
-![Korrelationsmatrix der numerischen Variablen](../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png){width="55%"}
+![Korrelationsmatrix der numerischen Variablen](../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png){width="55%" fig-alt="Korrelationsmatrix (Heatmap) von Flossenlänge, Körpermasse, Schnabellänge und Schnabeltiefe; alle Korrelationen positiv und mittelstark."}
 
-Starke Zusammenhänge zwischen Größe und Gewicht sowie zwischen Geschlecht und Größe/Gewicht.
+Mittelstarke Zusammenhänge, u. a. zwischen Flossenlänge und Körpermasse ($r = 0{,}47$).
 
 ::: footer
 Den Datensatz verstehen
 :::
 
-## Gewicht und Größe: linearer Zusammenhang
+## Körpermasse und Flossenlänge: linearer Zusammenhang
 
 - Regression prüft, inwieweit zwei Variablen $Y$ und $X$ **linear** zusammenhängen
 - Je stärker der Zusammenhang, desto besser lässt sich $X$ zur Vorhersage von $Y$ nutzen
@@ -99,11 +98,11 @@ Den Datensatz verstehen
 Den Datensatz verstehen
 :::
 
-## Gewicht (X) und Größe (Y)
+## Körpermasse (X) und Flossenlänge (Y)
 
-![Zusammenhang zwischen Gewicht und Größe](../0900-lineare-modelle_files/figure-html/kung-zshg-ggplot-1.png){width="65%"}
+![Zusammenhang zwischen Körpermasse und Flossenlänge](../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png){width="65%" fig-alt="Streudiagramm: Körpermasse (x) gegen Flossenlänge (y) der Adelie-Pinguine mit ansteigender Punktwolke und Trendlinie."}
 
-Deutlicher linearer Zusammenhang: je schwerer, desto größer.
+Mittelstarker linearer Zusammenhang: je schwerer, desto längere Flossen.
 
 ::: footer
 Den Datensatz verstehen
@@ -112,10 +111,10 @@ Den Datensatz verstehen
 ## Prädiktor zentrieren
 
 - Zentrieren: von jedem Wert den Mittelwert abziehen — $x_i - \bar{x}$
-- Ergebnis: `weight_c` (*c* wie *centered*)
+- Ergebnis: `body_mass_kg_c` (*c* wie *centered*)
 
 ::: {.callout-note title="Warum zentrieren?"}
-Mit zentriertem Prädiktor gibt der Achsenabschnitt $\beta_0$ die Größe einer Person mit **durchschnittlichem** Gewicht an — sonst wäre es die (unsinnige) Größe bei Gewicht = 0. Vgl. @gelman2021, Kap. 10.4, 12.2.
+Mit zentriertem Prädiktor gibt der Achsenabschnitt $\beta_0$ die Flossenlänge eines Pinguins mit **durchschnittlicher** Körpermasse an — sonst wäre es die (unsinnige) Flossenlänge bei Körpermasse = 0. Vgl. @gelman2021, Kap. 10.4, 12.2.
 :::
 
 ::: footer
@@ -124,83 +123,83 @@ Den Datensatz verstehen
 
 ## Zentrieren — visualisiert
 
-![Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form](../0900-lineare-modelle_files/figure-html/fig-kung_zentriert-center-1.png){width="70%"}
+![Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form](../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png){width="70%" fig-alt="Verteilung der Körpermasse vor und nach dem Zentrieren: gleiche Form, nur auf der x-Achse verschoben."}
 
-Der Mittelwert von `weight_c` liegt danach bei 0.
+Der Mittelwert von `body_mass_kg_c` liegt danach bei 0.
 
 ::: footer
 Den Datensatz verstehen
 :::
 
-# Modell m_kung_gewicht_c: zentrierter Prädiktor {.center footer=false}
+# Modell m_adelie_masse_c: zentrierter Prädiktor {.center footer=false}
 
 ## Modellidee: drei Parameter zusammen {.smaller}
 
 ![Wie Achsenabschnitt, Steigung und Streuung die Likelihood definieren](../img/kruschke_regr_1UV.png){width="45%"}
 
 ::: footer
-Modell m_kung_gewicht_c: zentrierter Prädiktor
+Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
-## Vorhergesagte Größen als Normalverteilungen {.smaller}
+## Vorhergesagte Flossenlängen als Normalverteilungen {.smaller}
 
-![Körpergrößen (AV) hängen vom Gewicht (UV) ab; um $\mu$ herum liegt eine Normalverteilung mit Streuung $\sigma$](../img/regression-normal-dist-gray.png){width="48%"}
+![Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um $\mu$ herum liegt eine Normalverteilung mit Streuung $\sigma$](../img/regression-normal-dist-gray.png){width="48%"}
 
 ::: footer
-Modell m_kung_gewicht_c: zentrierter Prädiktor
+Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
-## Modelldefinition `m_kung_gewicht_c`
+## Modelldefinition `m_adelie_masse_c`
 
-::: {.callout-note title="Definition: Modelldefinition m_kung_gewicht_c"}
+::: {.callout-note title="Definition: Modelldefinition m_adelie_masse_c"}
 $$\begin{align*}
-\color{red}{\text{height}_i} & \color{red}\sim \color{red}{\operatorname{Normal}(\mu_i, \sigma)} && \color{red}{\text{Likelihood}} \\
-\color[RGB]{0,158,115}{\mu_i} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{weightcentered}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell}} \\
-\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(178, 20)} && \color{blue}{\text{Priori}} \\
+\color{red}{\text{flipper}_i} & \color{red}\sim \color{red}{\operatorname{Normal}(\mu_i, \sigma)} && \color{red}{\text{Likelihood}} \\
+\color[RGB]{0,158,115}{\mu_i} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell}} \\
+\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(200, 20)} && \color{blue}{\text{Priori}} \\
 \color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 10)}  && \color{blue}{\text{Priori}}\\
 \color{blue}\sigma & \color{blue}\sim \color{blue}{\operatorname{Exp}(0.1)}  && \color{blue}{\text{Priori}}
 \end{align*}\quad \square$$
 :::
 
 ::: footer
-Modell m_kung_gewicht_c: zentrierter Prädiktor
+Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
 ## Likelihood lesen
 
 $$
-\color{red}{\text{height}_i} \sim \operatorname{Normal}(\mu_i, \sigma)
+\color{red}{\text{flipper}_i} \sim \operatorname{Normal}(\mu_i, \sigma)
 $$
 
 - Jetzt ein Index $i$ an $\mu$ und $h$: nicht mehr **ein** Mittelwert, sondern **pro Beobachtung** ein $\mu_i$
 
-> "Die Wahrscheinlichkeit, eine bestimmte Größe $h$ bei Person $i$ zu beobachten, gegeben $\mu$ und $\sigma$, ist normalverteilt."
+> "Die Wahrscheinlichkeit, eine bestimmte Flossenlänge $f$ bei Pinguin $i$ zu beobachten, gegeben $\mu$ und $\sigma$, ist normalverteilt."
 
 ::: footer
-Modell m_kung_gewicht_c: zentrierter Prädiktor
+Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
 ## Das lineare Modell lesen
 
 $$
-\color[RGB]{0,158,115}{\mu_i} = \beta_0 + \beta_1\cdot \text{weightcentered}_i
+\color[RGB]{0,158,115}{\mu_i} = \beta_0 + \beta_1\cdot \text{mass-c}_i
 $$
 
 - $\mu$ wird jetzt **deterministisch berechnet**, nicht geschätzt
-- $\beta_1$: Unterschied in `height` bei einer Einheit Unterschied in `weight` (Steigung)
-- $\beta_0$: Wert von $\mu$, wenn `weight_c` = 0 (Achsenabschnitt)
+- $\beta_1$: Unterschied in `flipper_length_mm` bei einer Einheit (1 kg) Unterschied in `body_mass_kg` (Steigung)
+- $\beta_0$: Wert von $\mu$, wenn `body_mass_kg_c` = 0 (Achsenabschnitt)
 
-> "Der vorhergesagte mittlere Wert der Körpergröße, $\mu_i$, berechnet sich als Summe von $\beta_0$ und $\beta_1 \cdot \text{weight}_i$."
+> "Der vorhergesagte mittlere Wert der Flossenlänge, $\mu_i$, berechnet sich als Summe von $\beta_0$ und $\beta_1 \cdot \text{mass-c}_i$."
 
 ::: footer
-Modell m_kung_gewicht_c: zentrierter Prädiktor
+Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
 ## Priori-Verteilungen des Modells
 
 $$
 \begin{aligned}
-\beta_0 &\sim \operatorname{Normal}(178, 20) && \text{Priori Achsenabschnitt} \\
+\beta_0 &\sim \operatorname{Normal}(200, 20) && \text{Priori Achsenabschnitt} \\
 \beta_1 &\sim \operatorname{Normal}(0, 10) && \text{Priori Regressionsgewicht}\\
 \sigma &\sim \operatorname{Exp}(0.1) && \text{Priori Sigma}
 \end{aligned}
@@ -210,18 +209,18 @@ $$
 - Zahl der Prioris = Zahl der Modellparameter
 
 ::: footer
-Modell m_kung_gewicht_c: zentrierter Prädiktor
+Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
 # Die Post-Verteilung befragen {.center footer=false}
 
 ## Ein "meinungsstärkeres" Modell
 
-- Modell `m_kung_starkes_beta1`: andere Priori für $\beta_1$
+- Modell `m_adelie_starkes_beta1`: andere Priori für $\beta_1$
 
-$$\beta_1 \sim N(5,3); \quad \beta_0 \sim N(178, 20); \quad \sigma \sim E(0.1)$$
+$$\beta_1 \sim N(5,3); \quad \beta_0 \sim N(200, 20); \quad \sigma \sim E(0.1)$$
 
-- Im Schnitt: 5 cm Unterschied in Größe pro 1 kg Unterschied im Gewicht — deutlich "meinungsstärker" als zuvor
+- Im Schnitt: 5 mm Unterschied in der Flossenlänge pro 1 kg Unterschied in der Körpermasse — deutlich "meinungsstärker" als zuvor
 
 ::: {.callout-note}
 `seed` fixiert die Zufallszahlen für reproduzierbare Ergebnisse (Konvention hier: 42).
@@ -243,9 +242,9 @@ Die Post-Verteilung befragen
 
 ## Effektwahrscheinlichkeit visualisiert {.smaller}
 
-![Probability of Direction für m_kung_starkes_beta1](../0900-lineare-modelle_files/figure-html/fig-pd1-1.png){width="50%"}
+![Probability of Direction für m_adelie_starkes_beta1](../0900-lineare-modelle_files/figure-html/fig-pd1-1.png){width="50%" fig-alt="Dichtekurve der Post-Verteilung von body_mass_kg_c um 6,5, weit rechts der Null-Linie: Effekt eindeutig positiv."}
 
-- `Rhat`, `ESS`: Diagnosekennzahlen der Stichprobenziehung — bei einfachen Modellen i. d. R. unproblematisch
+- `Rhat`, `ESS`: Diagnosekennzahlen der Stichprobenziehung — bei einfachen Modellen i. d. R. unproblematisch
 
 ::: footer
 Die Post-Verteilung befragen
@@ -256,7 +255,7 @@ Die Post-Verteilung befragen
 - Post-Verteilung = viele Stichproben zu $\beta_0$, $\beta_1$, $\sigma$
 - `parameters(modell)`: Zusammenfassung der Post-Verteilung
 - `as_tibble(modell)`: Rohe Stichproben als Tabelle
-- Ergebnis für `m_kung_starkes_beta1`: $\beta_1$ (Steigung) liegt etwa zwischen 0.8 und 1.0 cm Größe pro kg Gewicht
+- Ergebnis für `m_adelie_starkes_beta1`: $\beta_1$ (Steigung) liegt bei ca. 6,5 mm pro kg (95 %-ETI etwa 4,5 bis 8,4)
 
 ::: footer
 Die Post-Verteilung befragen
@@ -264,7 +263,7 @@ Die Post-Verteilung befragen
 
 ## Die "mittlere" Regressionsgerade
 
-![Regressionsgerade auf Basis der Post-Verteilung (Median von $\beta_0$, $\beta_1$)](../0900-lineare-modelle_files/figure-html/fig-kung-zentiert-regr-line-1.png){width="65%"}
+![Regressionsgerade auf Basis der Post-Verteilung (Median von $\beta_0$, $\beta_1$)](../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png){width="65%" fig-alt="Streudiagramm zentrierte Körpermasse gegen Flossenlänge mit blauer Gerade (Achsenabschnitt 190, Steigung 6,5)."}
 
 ::: footer
 Die Post-Verteilung befragen
@@ -272,7 +271,7 @@ Die Post-Verteilung befragen
 
 ## Post-Verteilung des Regressionsgewichts {.smaller}
 
-![Post-Verteilung für den zentrierten Gewichts-Parameter](../0900-lineare-modelle_files/figure-html/fig-m_kung_starkes_beta1-post-1.png){width="45%"}
+![Post-Verteilung für den zentrierten Körpermasse-Parameter](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png){width="45%" fig-alt="Dichtekurve der Post-Verteilung von β1, eingipflig um 6,5."}
 
 - Mittelwert, Median und Modus (MAP) liegen eng beieinander
 
@@ -282,7 +281,7 @@ Die Post-Verteilung befragen
 
 ## Post-Verteilung von Sigma {.smaller}
 
-![Post-Verteilung von sigma](../0900-lineare-modelle_files/figure-html/fig-m_kung_starkes_beta1-post2-1.png){width="45%"}
+![Post-Verteilung von sigma](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png){width="45%" fig-alt="Dichtekurve der Post-Verteilung von sigma, eingipflig um 5,8 mm."}
 
 - Interessant: Die *Post*-Verteilung von $\sigma$ ist normalverteilt, obwohl die *Priori*-Verteilung exponentialverteilt war — die Daten haben den Priori "überstimmt"
 
@@ -295,7 +294,7 @@ Die Post-Verteilung befragen
 - Regressionsgeraden aus einzelnen Stichproben der Post-Verteilung übereinandergelegt
 - 10 Stichproben → breites Band; 1000 Stichproben → dichtes, informatives Band um die wahrscheinlichste Gerade
 
-![Regressionsgeraden aus 1000 Stichproben der Post-Verteilung](../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png){width="40%"}
+![Regressionsgeraden aus 1000 Stichproben der Post-Verteilung](../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png){width="40%" fig-alt="Streudiagramm mit 1000 übereinandergelegten Regressionsgeraden aus der Post-Verteilung: ein schmales Band, das an den Rändern leicht auffächert."}
 
 ::: footer
 Die Post-Verteilung befragen
@@ -303,7 +302,7 @@ Die Post-Verteilung befragen
 
 ## Erwartungswert mit Unsicherheitsband
 
-![Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)](../0900-lineare-modelle_files/figure-html/fig-m_kung_starkes_beta1-estimate-expectation-1.png){width="65%"}
+![Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png){width="65%" fig-alt="Streudiagramm mit Regressionsgerade und schmalem Unsicherheitsband."}
 
 ::: footer
 Die Post-Verteilung befragen
@@ -313,12 +312,12 @@ Die Post-Verteilung befragen
 
 Typische Fragen an den (zentrierten) Achsenabschnitt:
 
-- Welche mittlere Größe wird mit 50 %, 90 %, 95 % Wahrscheinlichkeit nicht überschritten?
-- Welche mittlere Größe wird mit 95 % Wahrscheinlichkeit nicht unterschritten?
-- Von wo bis wo reicht der innere 50 %-Schätzbereich (ETI)?
+- Welche mittlere Flossenlänge wird mit 50 %, 90 %, 95 % Wahrscheinlichkeit nicht überschritten?
+- Welche mittlere Flossenlänge wird mit 95 % Wahrscheinlichkeit nicht unterschritten?
+- Von wo bis wo reicht der innere 50 %-Schätzbereich (ETI)?
 
 ::: {.callout-note}
-Statt eines 95 %-Intervalls wird teils ein 90 %- oder 89 %-Intervall empfohlen (bessere numerische Stabilität).
+Statt eines 95 %-Intervalls wird teils ein 90 %- oder 89 %-Intervall empfohlen (bessere numerische Stabilität).
 :::
 
 ::: footer
@@ -327,8 +326,8 @@ Die Post-Verteilung befragen
 
 ## Fragen an die Post-Verteilung: Wahrscheinlichkeitsmassen
 
-- Wie wahrscheinlich ist es, dass die mittlere Größe mindestens 155 cm beträgt?
-- Wie wahrscheinlich ist es, dass die mittlere Größe höchstens 154.5 cm beträgt?
+- Wie wahrscheinlich ist es, dass die mittlere Flossenlänge mindestens 190 mm beträgt? (ca. 0,47)
+- Wie wahrscheinlich ist es, dass die mittlere Flossenlänge höchstens 189.5 mm beträgt? (ca. 0,13)
 
 ::: {.fragment}
 Beantwortbar durch einfaches Auszählen der Stichproben aus der Post-Verteilung (Anteil erfüllt Bedingung).
@@ -340,80 +339,40 @@ Die Post-Verteilung befragen
 
 # Post-Verteilung bedingt auf einen Prädiktorwert {.center footer=false}
 
-## Post-Verteilung für jeden Gewichtswert {.smaller}
+## Post-Verteilung für jeden Wert der Körpermasse {.smaller}
 
 - Für **jeden** beliebigen Wert des Prädiktors lässt sich eine eigene Post-Verteilung von $\mu$ berechnen
-- Beispiel: Wie groß ist eine Person (im Mittel) bei Gewicht 45 kg? Bei 50 kg?
-- Die folgenden Folien zeigen das Schritt für Schritt (Weiter-Taste startet jeweils die nächste Phase)
+- Beispiel: Wie lang sind die Flossen eines Pinguins (im Mittel) bei einer Körpermasse von 3,7 kg? Bei 4,2 kg?
+- Die folgende Folie zeigt die Post-Verteilung von $\mu$ für vier Werte der Körpermasse
 
 ::: footer
 Post-Verteilung bedingt auf einen Prädiktorwert
 :::
 
-## Post-Verteilung von $\mu$ je Gewicht {transition="none"}
+## Post-Verteilung von $\mu$ je Körpermasse
 
-<video data-autoplay src="../img/post-mu-regression/clip-1.mp4" poster="../img/post-mu-regression/clip-1-end.png" muted playsinline style="width:100%;height:auto;"></video>
-
-::: footer
-Post-Verteilung bedingt auf einen Prädiktorwert
-:::
-
-## Post-Verteilung von $\mu$ je Gewicht {transition="none"}
-
-<video data-autoplay src="../img/post-mu-regression/clip-2.mp4" poster="../img/post-mu-regression/clip-2-end.png" muted playsinline style="width:100%;height:auto;"></video>
+![Post-Verteilung von $\mu$ bei 3,2, 3,7, 4,2 und 4,7 kg Körpermasse (A: an der Regressionsgeraden, B: vergrößert)](../0900-lineare-modelle_files/figure-html/fig-post42-1.png){height="520px" fig-alt="Zwei Panels: A Streudiagramm mit Regressionsgerade und vier Post-Verteilungen von μ bei 3,2, 3,7, 4,2 und 4,7 kg; B dieselben vier Dichtekurven bei etwa 187, 190, 193 und 196 mm."}
 
 ::: footer
 Post-Verteilung bedingt auf einen Prädiktorwert
 :::
 
-## Post-Verteilung von $\mu$ je Gewicht {transition="none"}
+## Beispiel: $\mu$ bei Körpermasse = 3,7 kg
 
-<video data-autoplay src="../img/post-mu-regression/clip-3.mp4" poster="../img/post-mu-regression/clip-3-end.png" muted playsinline style="width:100%;height:auto;"></video>
+- 3,7 kg entspricht (gerundet) dem Mittelwert von `body_mass_kg` → `body_mass_kg_c = 0`
 
-::: footer
-Post-Verteilung bedingt auf einen Prädiktorwert
-:::
-
-## Post-Verteilung von $\mu$ je Gewicht {transition="none"}
-
-<video data-autoplay src="../img/post-mu-regression/clip-4.mp4" poster="../img/post-mu-regression/clip-4-end.png" muted playsinline style="width:100%;height:auto;"></video>
+![Post-Verteilung der mittleren Flossenlänge bei einer Körpermasse von 3,7 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png){width="55%" fig-alt="Schmale eingipflige Dichtekurve der mittleren Flossenlänge um 190 mm."}
 
 ::: footer
 Post-Verteilung bedingt auf einen Prädiktorwert
 :::
 
-## Post-Verteilung von $\mu$ je Gewicht {transition="none"}
+## Beispiel: $\mu$ bei Körpermasse = 4,2 kg
 
-<video data-autoplay src="../img/post-mu-regression/clip-5.mp4" poster="../img/post-mu-regression/clip-5-end.png" muted playsinline style="width:100%;height:auto;"></video>
+- 4,2 kg = 0,5 über dem Mittelwert → `body_mass_kg_c = 0.5`
+- `mu42 = (Intercept) + 0.5 * body_mass_kg_c`
 
-::: footer
-Post-Verteilung bedingt auf einen Prädiktorwert
-:::
-
-## Post-Verteilung von $\mu$ je Gewicht {transition="none"}
-
-<video data-autoplay src="../img/post-mu-regression/clip-6.mp4" poster="../img/post-mu-regression/clip-6-end.png" muted playsinline style="width:100%;height:auto;"></video>
-
-::: footer
-Post-Verteilung bedingt auf einen Prädiktorwert
-:::
-
-## Beispiel: $\mu$ bei Gewicht = 45 kg
-
-- 45 kg entspricht dem Mittelwert von `weight` → `weight_c = 0`
-
-![Post-Verteilung der Größe bei einem Gewicht von 45 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-45-1.png){width="55%"}
-
-::: footer
-Post-Verteilung bedingt auf einen Prädiktorwert
-:::
-
-## Beispiel: $\mu$ bei Gewicht = 50 kg
-
-- 50 kg = 5 über dem Mittelwert → `weight_c = 5`
-- `mu_at_50 = (Intercept) + 5 * weight_c`
-
-![Post-Verteilung der Größe bei einem Gewicht von 50 kg — weiter rechts als bei 45 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-50-1.png){width="55%"}
+![Post-Verteilung der mittleren Flossenlänge bei 4,2 kg — weiter rechts als bei 3,7 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png){width="55%" fig-alt="Schmale Dichtekurve der mittleren Flossenlänge um 193 mm, rechts der Kurve bei 3,7 kg."}
 
 ::: footer
 Post-Verteilung bedingt auf einen Prädiktorwert
@@ -421,8 +380,8 @@ Post-Verteilung bedingt auf einen Prädiktorwert
 
 ## Lagemaße und Streuungen der bedingten Post-Verteilung
 
-- 90 %-ETI für $\mu | w = 50$: ca. 159 cm bis 160 cm
-- 95 %-Quantil für $\mu | w = 45$: welche Größe wird mit 95 % nicht überschritten?
+- 90 %-ETI für $\mu | m = 4{,}2$: ca. 192 mm bis 194 mm
+- 95 %-Quantil für $\mu | m = 3{,}7$: ca. 191 mm — diese mittlere Flossenlänge wird mit 95 % nicht überschritten
 
 ::: {.fragment}
 Dieselben Werkzeuge (Quantile, ETI/HDI, Auszählen) funktionieren für jede bedingte Post-Verteilung.
