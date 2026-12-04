@@ -1414,60 +1414,48 @@ gg_exp <- function(r, max_x = NULL, probs = c(0.05, .25, .50, .75, .95)) {
 
 ::: {.content-visible when-format="html"}
 
+Interaktiv (HTML): Verändern Sie $\lambda$ (0,05 bis 10) und beobachten Sie, wie sich Kurve und Quantile verschieben.
+
+```{r}
+#| label: exp-ojs-daten
+#| cache: false
+#| echo: false
+ojs_define(farbe_flaeche = mittelgrau)
+```
+
+```{ojs}
+//| echo: false
+viewof exp_lambda = Inputs.range([0.05, 10], {label: "lambda (Rate)", step: 0.05, value: 2})
+```
+
 ::::{#fig-exps}
 
-::: {.panel-tabset}
-
-
-
-### lambda = 2
-
-```{r}
-#| echo: false
-#| fig-alt: "Grau gefüllte Dichtekurve der Exponentialverteilung Exp(2) mit dem Streuungsparameter σ auf der x-Achse; die Kurve fällt von links nach rechts ab. Senkrechte Linien markieren die Quantile 0.05, 0.25, 0.50, 0.75 und 0.95; der Median liegt bei 0.35."
-gg_exp(r = 2) + labs(subtitle = "lambda = 2")
+```{ojs}
+//| echo: false
+//| fig-alt: "Grau gefüllte Dichtekurve einer Exponentialverteilung mit wählbarer Rate lambda; die Kurve fällt von links nach rechts ab. Senkrechte Linien markieren die Quantile 0.05, 0.25, 0.50, 0.75 und 0.95. Je größer lambda, desto steiler fällt die Kurve und desto kleiner sind die Quantile."
+{
+  const r = exp_lambda;
+  const probs = [0.05, 0.25, 0.5, 0.75, 0.95];
+  const qs = probs.map(p => ({p, q: -Math.log(1 - p) / r, d: r * Math.exp(-r * (-Math.log(1 - p) / r))}));
+  const xmax = qs[4].q * 1.5;
+  const kurve = Array.from({length: 201}, (_, i) => {const x = xmax * i / 200; return {x, d: r * Math.exp(-r * x)};});
+  const fmt = (v) => v.toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const plot = Plot.plot({
+    width: Math.min(width, 720), height: 360, marginLeft: 20,
+    x: {label: "Streuungsparameter (σ)", domain: [0, xmax]},
+    y: {axis: null, domain: [0, r * 1.05]},
+    marks: [
+      Plot.areaY(kurve, {x: "x", y: "d", fill: farbe_flaeche}),
+      Plot.ruleX(qs, {x: "q", y2: "d", y1: 0, stroke: "currentColor"}),
+      Plot.text(qs, {x: "q", y: "d", text: d => fmt(d.p), dy: -10, fontSize: 13, stroke: "white", strokeWidth: 4, fill: "currentColor"}),
+      Plot.ruleY([0])
+    ]
+  });
+  return html`<div>${plot}<p style="text-align:center"><em>Exp(${r.toLocaleString("de-DE")}): Median (Md) = ${fmt(Math.log(2) / r)}, Mittelwert = ${fmt(1 / r)}</em></p></div>`;
+}
 ```
 
-
-### lambda = 1
-
-```{r}
-#| label: exp-lambda1
-#| fig-alt: "Grau gefüllte Dichtekurve der Exponentialverteilung Exp(1) mit dem Streuungsparameter σ auf der x-Achse; die Kurve fällt von links nach rechts ab. Senkrechte Linien markieren die Quantile 0.05, 0.25, 0.50, 0.75 und 0.95; der Median liegt bei 0.69."
-#| echo: false
-gg_exp(r = 1) + labs(subtitle = "lambda = 1")
-```
-
-### lambda = 1/2
-
-```{r}
-#| echo: false
-#| fig-alt: "Grau gefüllte Dichtekurve der Exponentialverteilung Exp(1/2) mit dem Streuungsparameter σ auf der x-Achse; die Kurve fällt von links nach rechts ab. Senkrechte Linien markieren die Quantile 0.05, 0.25, 0.50, 0.75 und 0.95; der Median liegt bei 1.39."
-gg_exp(r = 1/2) + labs(subtitle = "lambda = 1/2")
-```
-
-
-### lambda = 1/4
-
-```{r}
-#| echo: false
-#| fig-alt: "Grau gefüllte Dichtekurve der Exponentialverteilung Exp(1/4) mit dem Streuungsparameter σ auf der x-Achse; die Kurve fällt von links nach rechts ab. Senkrechte Linien markieren die Quantile 0.05, 0.25, 0.50, 0.75 und 0.95; der Median liegt bei 2.77."
-gg_exp(r = 1/4) + labs(subtitle = "lambda = 1/4")
-```
-
-
-
-### lambda = 1/8
-
-```{r}
-#| echo: false
-#| fig-alt: "Grau gefüllte Dichtekurve der Exponentialverteilung Exp(1/8) mit dem Streuungsparameter σ auf der x-Achse; die Kurve fällt von links nach rechts ab. Senkrechte Linien markieren die Quantile 0.05, 0.25, 0.50, 0.75 und 0.95; der Median liegt bei 5.55."
-gg_exp(r = 1/8) + labs(subtitle = "lambda = 1/8")
-```
-
-:::
-
-Die Zahlen an den vertikalen Linien geben die jeweiligen Quantile an (z. B. 0.95 = 95 %-Quantil).
+Exponentialverteilung für wählbares lambda. Die Zahlen an den vertikalen Linien geben die jeweiligen Quantile an (z. B. 0.95 = 95 %-Quantil).
 
 ::::
 
