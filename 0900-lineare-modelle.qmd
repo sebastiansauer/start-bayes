@@ -161,7 +161,6 @@ Wir brauchen explorative Datenanalyse (EDA) nicht wirklich, um einfache Bayes-Re
 Aber EDA hilft, die Daten zu verstehen,
 was essenziell ist, wenn man Erkenntnisse aus den Daten gewinnen will.
 Das Paket `ggpubr` und die Pakete des `tidyverse` bieten ein paar nette Hilfen zur explorativen Datenanalyse.
-
 Was man im Rahmen einer EDA stets prüfen sollte, sind fehlende Werte. 
 Gibt es in diesem Datensatz fehlende Werte?
 Nein, s. @fig-na.
@@ -212,7 +211,6 @@ Wie man in @fig-kung_erwachsen-hists sieht, ist Alter (`age`) rechtsschief verte
 wohingegen Größe (`height`) und Gewicht (`weight`) deutlich symmetrischer oder sogar normalverteilt sind.
 `height` ist bimodal (zweigipflig), 
 vermutlich auf Grund der Vermischung der Verteilung der beiden Geschlechter.
-
 Betrachten wir nun die Verteilung der *kategorialen* Variablen des Datensatzes:
 Es gibt etwas mehr Männer als Frauen im Datensatz.
 
@@ -271,7 +269,6 @@ Hängen $X$ und $Y$ zusammen, heißt das nicht (unbedingt),
 dass es einen *kausalen* Zusammenhang zwischen $X$ und $Y$ gibt.
 *Linear* ist ein Zusammenhang, wenn der Zuwachs in $Y$ relativ zu $X$ konstant ist: wenn $X$ um eine Einheit steigt, steigt $Y$ immer um $b$ Einheiten (nicht kausal, sondern deskriptiv gemeint).^[
 Datenquelle: [@howell1a; @mcelreath2020].]
-
 Laden wir die !Kung-Daten und visualisieren wir uns den Zusammenhang zwischen *Gewicht* (X, UV) und *Größe* (Y, AV), @fig-kung-zshg.
 
 
@@ -484,7 +481,6 @@ Durch Zentrieren kann man die Ergebnisse einer Regression einfacher interpretier
 
 
 Zuerst stellen wir die Modelldefinition von `m_kung_gewicht_c` auf.
-
 Für jede Ausprägung des Prädiktors *Gewicht zentriert* (`weight_centered`), $wc_i$, wird eine Post-Verteilung für die abhängige Variable *Größe* (`height`, $h_i$) berechnet.
 Der Mittelwert $\mu$ für jede Post-Verteilung ergibt 
 sich aus dem linearen Modell (unserer Regressionsformel).
@@ -528,15 +524,16 @@ $$
 
 
 
-<!-- :::callout-note -->
-<!-- Der Achsenabschnitt (engl. *intercept*) eines Regressionsmodell wird in der Literatur oft mit $\beta_0$ bezeichnet, -->
-<!-- aber manchmal auch mit $\alpha$. -->
-<!-- Und manchmal mit noch anderen Buchstaben, das Alphabet ist weit. 🤷 -->
-<!-- ::: -->
 
 
+ Der Likelihood von `m_kung_gewicht_c` ist ähnlich zu den vorherigen Modellen (`m_kung`).
+ Nur gibt es jetzt ein kleines "Index-i" am $\mu$ und am $h$ (h wie `heights`).
+ Es gibt jetzt nicht mehr nur einen Mittelwert $\mu$,
+ wie in `m_kung`,
+ sondern für jede Beobachtung (Zeile) einen Mittelwert $\mu_i$.
+ Lies  etwa so:
 
-
+>    "Die Wahrscheinlichkeit, eine bestimmte Größe $h$ bei Person $i$ zu beobachten, gegeben $\mu$ und $\sigma$ ist normalverteilt (mit Mittelwert $\mu$ und Streuung $\sigma$)".
 
 
 
@@ -549,16 +546,6 @@ $$
 $$
 
 
-
-
- Der Likelihood von `m_kung_gewicht_c` ist ähnlich zu den vorherigen Modellen (`m_kung`).
- Nur gibt es jetzt ein kleines "Index-i" am $\mu$ und am $h$ (h wie `heights`).
- Es gibt jetzt nicht mehr nur einen Mittelwert $\mu$,
- wie in `m_kung`,
- sondern für jede Beobachtung (Zeile) einen Mittelwert $\mu_i$.
- Lies  etwa so:
-
->    "Die Wahrscheinlichkeit, eine bestimmte Größe $h$ bei Person $i$ zu beobachten, gegeben $\mu$ und $\sigma$ ist normalverteilt (mit Mittelwert $\mu$ und Streuung $\sigma$)".
 
 
 
@@ -837,7 +824,7 @@ Wir können z. B. ein Lagemaß wie den Median hernehmen, um die "mittlere" Reg
 #| fig-cap: "Die mittlere Regressionsgerade, unser 'Best-Guess' zum Zusammenhang von Gewicht und Größe"
 #| fig-alt: "Streudiagramm zentriertes Gewicht weight_c (x-Achse, etwa −14 bis 18 kg) gegen Körpergröße height (y-Achse) mit einer blauen Geraden mit Achsenabschnitt 154 und Steigung 0,9, die mitten durch die ansteigende Punktwolke läuft."
 #| eval: true
-kung_zentriert |> 
+m_kung_starkes_beta1 |> 
   ggplot() +
   aes(x = weight_c, y = height) +
   geom_point() +
@@ -925,12 +912,13 @@ Die Daten haben die Priori-Verteilung "überstimmt".
 
 ```{r}
 #| label: fig-m_kung_starkes_beta1-post2
+#| echo: false
 #| fig-cap: "Die Post-Verteilung für den Parameter sigma, m_kung_starkes_beta1; die plausiblen Werte liegen zwischen 4.7 cm und 5.5 cm."
 #| fig-alt: "Grün gefüllte Dichtekurve der Post-Verteilung von σ, der Streuung der Körpergröße in cm (x-Achse): glockenförmig und annähernd symmetrisch mit Gipfel bei etwa 5,1 cm, also nicht mehr exponentialverteilt wie die Priori."
 
 m_kung_starkes_beta1_post |>
   ggplot(aes(x = sigma)) +
-  geom_density(fill = errorcol) +
+  geom_density(fill = mittelgrau) +
   labs(x = expression("Streuung der Körpergröße [cm] (" * sigma * ")"), y = "Wahrscheinlichkeitsdichte (d)")
 ```
 
@@ -996,7 +984,7 @@ Die ersten 10 Stichproben:
 
 ```{r Post-Regression-befragen-10, echo = FALSE}
 #| fig-alt: "Streudiagramm zentriertes Gewicht (x-Achse) gegen Körpergröße (y-Achse) mit 10 halbtransparenten Regressionsgeraden aus der Post-Verteilung: Alle steigen an und liegen eng beieinander, an den Rändern fächern sie leicht auf."
-kung_zentriert |>
+m_kung_starkes_beta1 |>
   ggplot(aes(x = weight_c,
              y = height)) +
   geom_point() +
@@ -1015,7 +1003,7 @@ Die ersten 100 Stichproben:
 
 ```{r Post-Regression-befragen-11-ersten-1000, echo = FALSE}
 #| fig-alt: "Dasselbe Streudiagramm mit 100 sehr blassen Regressionsgeraden aus der Post-Verteilung: Sie bilden ein schmales, ansteigendes Bündel, das in der Mitte am engsten und an den Rändern etwas breiter ist."
-kung_zentriert |>
+m_kung_starkes_beta1 |>
   ggplot(aes(x = weight_c,
              y = height)) +
   geom_point() +
@@ -1035,7 +1023,7 @@ Die ersten `1e3` Stichproben:
 
 ```{r Post-Regression-befragen-11-die-ersten-1000, echo = FALSE}
 #| fig-alt: "Dasselbe Streudiagramm mit 1000 fast durchsichtigen Regressionsgeraden aus der Post-Verteilung: Sie verschmelzen zu einem dunklen, schmalen, ansteigenden Band, das zu den Rändern hin leicht breiter wird."
-kung_zentriert |>
+m_kung_starkes_beta1 |>
   ggplot(aes(x = weight_c,
              y = height)) +
   geom_point() +
@@ -1083,7 +1071,7 @@ hat ohnehin kein Bild. -->
 #|   - "Streudiagramm zentriertes Gewicht (x-Achse) gegen Körpergröße (y-Achse) mit 10 halbtransparenten Regressionsgeraden aus der Post-Verteilung, die alle ansteigen und eng beieinander liegen."
 #|   - "Dasselbe Streudiagramm mit 100 blassen Regressionsgeraden: ein schmales, ansteigendes Bündel, an den Rändern etwas breiter als in der Mitte."
 #|   - "Dasselbe Streudiagramm mit 1000 fast durchsichtigen Regressionsgeraden, die zu einem schmalen, ansteigenden Band verschmelzen."
-kung_zentriert |>
+m_kung_starkes_beta1 |>
   ggplot(aes(x = weight_c, y = height)) +
   geom_point() +
   geom_abline(
@@ -1092,7 +1080,7 @@ kung_zentriert |>
     alpha = .3) +
   labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
 
-kung_zentriert |>
+m_kung_starkes_beta1 |>
   ggplot(aes(x = weight_c, y = height)) +
   geom_point() +
   geom_abline(
@@ -1101,7 +1089,7 @@ kung_zentriert |>
     alpha = .1) +
   labs(x = "Gewicht zentriert [kg] (weight_c)", y = "Körpergröße [cm] (height)")
 
-kung_zentriert |>
+m_kung_starkes_beta1 |>
   ggplot(aes(x = weight_c, y = height)) +
   geom_point() +
   geom_abline(
@@ -1122,7 +1110,7 @@ Einfacher ist die Visualisierung mit `estimate_expectation`, s. @fig-m_kung_star
 #| fig-alt: "Streudiagramm zentriertes Gewicht weight_c (x-Achse) gegen vorhergesagte Körpergröße (y-Achse) mit dunkelgrauer ansteigender Regressionsgerade und hellgrauem Unsicherheitsband, das in der Mitte am schmalsten ist und zu den Rändern hin breiter wird."
 estimate_expectation(m_kung_starkes_beta1, by = "weight_c") |>  # Regressionsgerade
   plot() +
-  geom_point(data = kung_zentriert, aes(x = weight_c, y = height)) # Punkte
+  geom_point(data = m_kung_starkes_beta1, aes(x = weight_c, y = height)) # Punkte
 ```
 
 
@@ -1252,8 +1240,8 @@ names(m_kung_post) <- c("mu", "sigma")
 ```{r Post-Regression-10}
 #| echo: false
 
-plot_m_kung_post <- 
-  m_kung_post |> 
+plot_m_kung_starkes_beta1 <- 
+  m_kung_starkes_beta1 |> 
   ggplot() +
   aes(x = mu) +
   geom_density(fill = mittelgrau) +
@@ -1488,13 +1476,10 @@ $\mu|\text{weight}=45$
 Erstellen wir uns dazu eine Tabelle und plotten diese, s. @fig-mu-at-45.
 
 
+
 ```{r mu-at-45-def, echo = TRUE}
 #| results: hide
 #| fig-alt: "Dichtekurve der Post-Verteilung von mu45, der mittleren Körpergröße bei 45 kg Gewicht (x-Achse): eingipflig und schmal, um etwa 154,5 cm, mit Wahrscheinlichkeitsdichte auf der y-Achse."
-mu45 <-
-  m_kung_gewicht_c_post |>
-  mutate(mu45 = `(Intercept)`)
-
 mu45 |>
   ggplot(aes(x = mu45)) +
   geom_density() +
@@ -1640,7 +1625,6 @@ sowohl aus einer frequentistischen als auch aus einer Bayes-Perspektive.
 13. [Priorwahl2](https://sebastiansauer.github.io/datenwerk/posts/priorwahl2/priorwahl2)
 3. [Likelihood2](https://sebastiansauer.github.io/datenwerk/posts/likelihood2/likelihood2)
 14. [interpret-koeff](https://sebastiansauer.github.io/datenwerk/posts/interpret-koeff/interpret-koeff)
-15. [bed-post-wskt1](https://sebastiansauer.github.io/datenwerk/posts/bed-post-wskt1/bed-post-wskt1)
 
 ### Computer-Aufgaben
 
