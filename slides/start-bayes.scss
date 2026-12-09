@@ -1,0 +1,245 @@
+/*-- scss:defaults --*/
+
+// Start:Bayes! — Folien-Theme (RevealJS)
+// Palette: tiefes Marineblau + Okabe-Ito-Blau als Akzent, Orange sparsam.
+$sb-navy: #16324f;
+$sb-navy-dunkel: #0e2238;
+$sb-blau: #0072b2;
+$sb-himmel: #56b4e9;
+$sb-orange: #e69f00;
+$sb-text: #1f2933;
+$sb-grau: #6b7785;
+$sb-papier: #f6f8fb;
+
+$body-bg: #ffffff;
+$body-color: $sb-text;
+$link-color: $sb-blau;
+$link-color-hover: $sb-navy;
+$selection-bg: $sb-himmel;
+
+$presentation-font-size-root: 40px;
+$presentation-line-height: 1.35;
+$presentation-heading-font-weight: 700;
+$presentation-heading-color: $sb-navy;
+$presentation-heading-text-transform: none;
+$presentation-h1-font-size: 1.9em;
+$presentation-h2-font-size: 1.35em;
+$presentation-h3-font-size: 1.1em;
+$presentation-block-margin: 14px;
+
+$code-block-bg: $sb-papier;
+$code-color: $sb-blau;
+
+/*-- scss:rules --*/
+
+// ---------- Grundgerüst ----------
+.reveal {
+  // schmaler Akzentbalken am oberen Folienrand
+  .slides > section:not(.center),
+  .slides > section > section:not(.center) {
+    text-align: left;
+  }
+}
+
+.reveal .slides section.level2 > h2,
+.reveal .slides section:not(.title-slide):not(.center) > h2:first-child {
+  position: relative;
+  margin-bottom: 0.55em;
+  padding-bottom: 0.28em;
+  border-bottom: 3px solid rgba($sb-blau, 0.18);
+
+  // kurzer, kräftiger Akzent unter dem Titel
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 2.4em;
+    height: 3px;
+    background: $sb-blau;
+    border-radius: 2px;
+  }
+}
+
+.reveal .slides {
+  font-feature-settings: "tnum" 1, "kern" 1;
+}
+
+.reveal strong, .reveal b { color: $sb-navy; }
+.reveal em { color: inherit; }
+
+// ---------- Aufzählungen ----------
+.reveal ul { list-style: none; margin-left: 0; padding-left: 0; }
+.reveal ul > li {
+  position: relative;
+  padding-left: 1.15em;
+  margin-bottom: 0.38em;
+}
+.reveal ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.1em;
+  top: 0.58em;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: $sb-blau;
+}
+.reveal ul ul > li::before {
+  background: transparent;
+  border: 2px solid $sb-blau;
+  width: 0.34em;
+  height: 0.34em;
+}
+.reveal ol { margin-left: 1.2em; }
+.reveal ol > li::marker { color: $sb-blau; font-weight: 700; }
+
+// ---------- Code ----------
+.reveal code {
+  background: rgba($sb-blau, 0.08);
+  color: #004f7c;
+  padding: 0.06em 0.34em;
+  border-radius: 5px;
+  font-size: 0.86em;
+}
+.reveal pre code { background: transparent; padding: 0; }
+
+// ---------- Zitat = Forschungsfrage als Karte ----------
+.reveal blockquote {
+  width: 100%;
+  margin: 0.7em 0;
+  padding: 0.55em 0.9em;
+  background: $sb-papier;
+  border-left: 6px solid $sb-blau;
+  border-radius: 0 10px 10px 0;
+  box-shadow: 0 2px 10px rgba($sb-navy, 0.08);
+  font-style: normal;
+  color: $sb-text;
+  p { margin: 0.2em 0; }
+}
+
+// ---------- Callouts ----------
+.reveal div.callout {
+  margin: 0.7em 0;
+  border: none;
+  border-radius: 10px;
+  border-left: 6px solid $sb-blau;
+  background: $sb-papier;
+  box-shadow: 0 2px 10px rgba($sb-navy, 0.09);
+  overflow: hidden;
+
+  .callout-header, .callout-title-container {
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .callout-body-container { font-size: 0.92em; }
+  p { margin: 0.25em 0; }
+
+  &.callout-note {
+    border-left-color: $sb-blau;
+    .callout-header { background: rgba($sb-blau, 0.10); color: $sb-navy; }
+  }
+  &.callout-important {
+    border-left-color: $sb-orange;
+    background: #fff9ec;
+    .callout-header { background: rgba($sb-orange, 0.20); color: #7a4f00; }
+  }
+  &.callout-tip, &.callout-warning, &.callout-caution {
+    border-left-color: $sb-himmel;
+    .callout-header { background: rgba($sb-himmel, 0.18); color: $sb-navy; }
+  }
+}
+
+// Bootstrap-Standardfarben der Callout-Köpfe sicher überschreiben
+.reveal div.callout.callout-style-default.callout-important .callout-title { background-color: rgba($sb-orange, 0.20) !important; }
+.reveal div.callout.callout-style-default.callout-note .callout-title { background-color: rgba($sb-blau, 0.10) !important; }
+.reveal div.callout.callout-style-default.callout-important { border-left-color: $sb-orange !important; }
+.reveal div.callout.callout-style-default.callout-note { border-left-color: $sb-blau !important; }
+
+// ---------- Bilder ----------
+.reveal .slides img {
+  border-radius: 8px;
+}
+.reveal .slides p:has(> img) img,
+.reveal .slides .quarto-figure img {
+  box-shadow: 0 3px 14px rgba($sb-navy, 0.13);
+  background: #fff;
+}
+// Mermaid-Diagramme (PNG mit eigenem Hintergrund) leicht einrahmen
+.reveal .slides div[style*="margin: 0 auto"] img {
+  padding: 8px;
+}
+
+// ---------- Fußzeile / Foliennummer / Logo ----------
+.reveal .footer, .reveal .slide-number, .reveal .footer p {
+  font-size: 0.5em;
+  color: $sb-grau;
+  letter-spacing: 0.02em;
+}
+.reveal .slide-number {
+  background: transparent;
+  font-weight: 600;
+  right: 22px;
+  bottom: 14px;
+}
+.reveal .slide-logo {
+  max-height: 40px !important;
+  height: 40px !important;
+  right: auto !important;
+  left: 20px !important;
+  bottom: 12px !important;
+  opacity: 0.9;
+}
+
+// ---------- Abschnitts- und Titelfolien (dunkel) ----------
+.reveal .slides section.center,
+.reveal .slides section.title-slide {
+  text-align: left;
+}
+.reveal .slides section.level1.center,
+.reveal .slides section.title-slide {
+  &, h1, h2, h3, p, .subtitle, .author, .date, .quarto-title-affiliation {
+    color: #ffffff;
+  }
+  strong { color: #ffffff; }
+  h1 {
+    font-size: 1.9em;
+    line-height: 1.12;
+    margin: 0 0 0.35em;
+    padding-left: 0.55em;
+    border-left: 8px solid $sb-orange;
+  }
+  h1 code {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 0.9em;
+    padding: 0.04em 0.3em;
+  }
+  p {
+    font-size: 0.95em;
+    padding-left: calc(0.55em + 8px);
+    color: rgba(255, 255, 255, 0.82);
+    max-width: 90%;
+  }
+  .subtitle { font-size: 1.1em; opacity: 0.9; }
+  a { color: $sb-himmel; }
+}
+.reveal .slides section.title-slide h1.title {
+  font-size: 2.4em;
+  border-left: 0;
+  padding-left: 0;
+}
+.reveal .slides section.title-slide .subtitle {
+  padding-left: 0;
+  color: $sb-himmel;
+  font-weight: 600;
+}
+.reveal .slides section.title-slide { text-align: left; }
+.reveal .slides section.title-slide .author {
+  margin-top: 1.4em;
+  opacity: 0.85;
+}
+
+// auf dunklen Folien: Fußzeile, Nummer, Logo gut lesbar
+.reveal.has-dark-background .slide-number,
+.reveal.has-dark-background .footer { color: rgba(255, 255, 255, 0.6); }
