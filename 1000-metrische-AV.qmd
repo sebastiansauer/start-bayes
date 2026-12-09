@@ -1645,6 +1645,11 @@ kidiq |>
 
 
 @tbl-kidiq-corr zeigt die Korrelationsmatrix.
+Die Sternchen hinter den Korrelationen erinnern an die Signifikanzsterne der frequentistischen Statistik,
+stehen hier aber für die Effektwahrscheinlichkeit `pd` (@def-pd):
+Sie zeigen, wie wahrscheinlich es laut Posteriori-Verteilung ist, dass die Korrelation positiv (bzw. negativ) ist.
+Ein Stern bedeutet $pd > 97\,\%$, zwei Sterne $pd > 99\,\%$, drei Sterne $pd > 99{,}9\,\%$.
+Über die *Stärke* des Zusammenhangs sagen die Sterne nichts; dafür ist der Wert von $r$ selbst da.
 
 ```{r}
 #| eval: false
@@ -1656,7 +1661,7 @@ kidiq |>
 ```{r}
 #| echo: false
 #| label: tbl-kidiq-corr
-#| tbl-cap: "Die Korrelationen zwischen den Variablen der Tabelle kidiq. Die Sterne beruhen bei der Bayes-Variante auf dem Bayes-Faktor (nicht auf p-Werten); wir ignorieren sie hier."
+#| tbl-cap: "Die Korrelationen zwischen den Variablen der Tabelle kidiq. Die Sterne geben die Effektwahrscheinlichkeit pd an (nicht p-Werte): * pd > 97 %, ** pd > 99 %, *** pd > 99,9 %."
 kidiq |>
   correlation(bayesian = TRUE) |>
   summary() |> 
@@ -1668,7 +1673,7 @@ Nützlich ist auch die Visualisierung der Korrelationstabelle als Heatmap, @fig-
 
 ```{r echo = TRUE}
 #| label: fig-kidiq-heatmap
-#| fig-cap: "Visualisierung der Korrelationsmatrix als Heatmap"
+#| fig-cap: "Visualisierung der Korrelationsmatrix als Heatmap; die Sterne geben die Effektwahrscheinlichkeit pd an (* > 97 %, ** > 99 %, *** > 99,9 %)"
 #| fig-alt: "Heatmap der paarweisen Korrelationen der Variablen in kidiq (u. a. kid_score, mom_hs, mom_iq, mom_age) als Dreiecksmatrix mit Werten in den Kacheln; je dunkler das Blau, desto stärker die Korrelation. kid_score hängt deutlich mit dem IQ der Mutter zusammen, kaum mit ihrem Alter."
 kidiq |>
   correlation(bayesian = TRUE) |>
