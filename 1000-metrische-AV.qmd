@@ -1576,77 +1576,6 @@ Implizit bekommt man die Informationen zu $\sigma$ mitgeteilt durch die Größe 
 
 
 
-## Vertiefung: Wechsel der Referenzkategorie
-
-`species` ist eine nominale Variable, da passt in R der Typ `factor` (Faktor) am besten. Aktuell ist der Typ noch `character` (Text):
-
-```{r echo = TRUE}
-penguins <- penguins |> 
-  mutate(species = factor(species))
-```
-
-
-Im Standard sortiert R die Faktorstufen alphabetisch, aber man kann die Reihenfolge ändern. 
-
-```{r echo = TRUE}
-levels(penguins$species)
-```
-
-Setzen wir `Gentoo` als Referenzkategorie und lassen die restliche Reihenfolge, wie sie ist:
-
-```{r echo = TRUE}
-library(forcats)
-penguins <- penguins |> 
-  mutate(species = factor(species),
-    species = fct_relevel(species, "Gentoo"))
-```
-
-Beachten Sie, dass dazu das Paket `forcats` verfügbar sein muss.
-
-Jetzt haben wir die Referenzkategorie geändert:
-
-
-```{r}
-levels(penguins$species)
-```
-
-
-
-
-
-
-
-
-
-Der Wechsel der Referenzkategorie ändert nichts Wesentliches am Modell, s. @tbl-m106a.
-
-```{r echo = TRUE}
-#| results: hide
-m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-bayestestR::hdi(m10.6a)
-```
-
-
-```{r}
-#| echo: false
-#| tbl-cap: "m10.6a mit geänderter Referenzkategorie; die Effekte der UVs bleiben gleich."
-#| label: tbl-m106a
-m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-bayestestR::hdi(m10.6a) |> display()
-```
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## `y ~ x1 + x2`
 
 
@@ -2289,6 +2218,8 @@ wenn wir sie a) explizit untersuchen und b) sich in der Literatur Belege dafür 
 
 ## Vertiefung
 
+### Regression und Korrelation
+
 
 
 
@@ -2663,6 +2594,67 @@ so ist doch die Interpretation grundverschieden.
 Bayesmodelle erlauben Wahrscheinlichkeitsaussagen zu den Parametern, 
 Frequentistische Modelle nicht.
 :::
+
+
+### Wechsel der Referenzkategorie
+
+`species` ist eine nominale Variable, da passt in R der Typ `factor` (Faktor) am besten. Aktuell ist der Typ noch `character` (Text):
+
+```{r echo = TRUE}
+penguins <- penguins |> 
+  mutate(species = factor(species))
+```
+
+
+Im Standard sortiert R die Faktorstufen alphabetisch, aber man kann die Reihenfolge ändern. 
+
+```{r echo = TRUE}
+levels(penguins$species)
+```
+
+Setzen wir `Gentoo` als Referenzkategorie und lassen die restliche Reihenfolge, wie sie ist:
+
+```{r echo = TRUE}
+library(forcats)
+penguins <- penguins |> 
+  mutate(species = factor(species),
+    species = fct_relevel(species, "Gentoo"))
+```
+
+Beachten Sie, dass dazu das Paket `forcats` verfügbar sein muss.
+
+Jetzt haben wir die Referenzkategorie geändert:
+
+
+```{r}
+levels(penguins$species)
+```
+
+
+
+
+
+
+
+
+
+Der Wechsel der Referenzkategorie ändert nichts Wesentliches am Modell, s. @tbl-m106a.
+
+```{r echo = TRUE}
+#| results: hide
+m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
+bayestestR::hdi(m10.6a)
+```
+
+
+```{r}
+#| echo: false
+#| tbl-cap: "m10.6a mit geänderter Referenzkategorie; die Effekte der UVs bleiben gleich."
+#| label: tbl-m106a
+m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
+bayestestR::hdi(m10.6a) |> display()
+```
+
 
 
 
