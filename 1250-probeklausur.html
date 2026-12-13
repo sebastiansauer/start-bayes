@@ -2940,6 +2940,38 @@ window.onload = function() {
   update_total_correct();
 }
 
+</script><script>
+// TOC (rechte Seitenleiste): nur bis Ebene 2 sichtbar; Ebene 3 per Pfeil ausklappbar.
+document.addEventListener("DOMContentLoaded", function () {
+  const toc = document.querySelector('nav[role="doc-toc"]');
+  if (!toc) return;
+  toc.querySelectorAll("ul > li > ul > li").forEach(function (li) {
+    const sub = li.querySelector(":scope > ul");
+    if (!sub) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toc-toggle";
+    btn.setAttribute("aria-label", "Unterabschnitte ein-/ausklappen");
+    btn.setAttribute("aria-expanded", "false");
+    btn.textContent = "▸";
+    li.classList.add("toc-collapsible");
+    li.insertBefore(btn, li.firstChild);
+    const set = function (open) {
+      li.classList.toggle("toc-open", open);
+      btn.setAttribute("aria-expanded", open);
+      btn.textContent = open ? "▾" : "▸";
+    };
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      set(!li.classList.contains("toc-open"));
+    });
+    // Aktiver Unterabschnitt: automatisch aufklappen
+    new MutationObserver(function () {
+      if (sub.querySelector("a.active")) set(true);
+    }).observe(sub, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    if (sub.querySelector("a.active")) set(true);
+  });
+});
 </script><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right

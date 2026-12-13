@@ -512,7 +512,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Veröffentlichungsdatum</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">9. Dezember 2026</p>
+      <p class="date">13. Dezember 2026</p>
     </div>
   </div>
   
@@ -547,6 +547,7 @@ ul.task-list li input[type="checkbox"] {
 <p>Warum noch ein Statistikbuch, obwohl es schon viele gibt? Weil es (meines Wissens) in deutscher Sprache kein Buch gibt, das die Bayes-Statistik anwendungsnah, mit modernen Werkzeugen und mit Freude am Lernen vermittelt. Diese Lücke soll dieses Buch schließen.</p>
 <p>Bayes-Statistik gilt vielen als schwierig, manchmal sogar als exotisch. Zu Unrecht, wie ich finde. Der Grundgedanke ist einfach: Wir starten mit einer Annahme, sammeln Daten und aktualisieren unsere Annahme entsprechend. Das ist näher am gesunden Menschenverstand als das Testen von Nullhypothesen. Die Mathematik dahinter kann anspruchsvoll sein, keine Frage. Aber die Idee ist es nicht. Dieses Buch setzt auf die Idee zuerst, die Formeln zweitrangig – und auf R als Werkzeug, um Wahrscheinlichkeit erfahrbar zu machen statt sie nur zu berechnen.</p>
 <p>Der Aufbau folgt dieser Linie: Zuerst Wahrscheinlichkeit und Verteilungen, dann der Kern der Bayes-Statistik an einem einfachen Beispiel (der Globus-Versuch), danach lineare Modelle im Bayes-Gewand, zum Schluss Kausalität. Jedes Kapitel baut auf dem vorigen auf. Wie in Statistik1 gilt: Lieber am Anfang etwas grober erklären und dafür verstanden werden, als von Beginn an jede Nuance zu präzisieren. Wer die Grundidee einmal hat, findet sich in den Details leichter zurecht.</p>
+<p>In jedem Kapitel sind ein bis zwei Abschnitte als <span class="zentral-badge">zentral</span> gekennzeichnet (im Inhaltsverzeichnis als kleiner blauer Punkt). Das sind die Themen, die Sie sicher beherrschen sollten, weil spätere Kapitel auf ihnen aufbauen.</p>
 <p>Dieses Buch ist ein Praxisbuch. Es will befähigen, Bayes-Modelle selbst zu rechnen und zu interpretieren, nicht in erster Linie mathematische Theorie vermitteln. Für alle, die tiefer einsteigen wollen, gibt es reichlich weiterführende Literatur; Hinweise dazu finden Sie im Buch.</p>
 <p>Wenn Sie Fragen oder Feedback haben, bin ich für Ihre Hinweise dankbar. Stellen Sie sie gerne hier ein: <a href="https://github.com/sebastiansauer/statistik1/issues" class="uri">https://github.com/sebastiansauer/statistik1/issues</a>. Dieses Buches ist frei verfügbar und unter der <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC-BY-NC-SA-4.0-Lizenz</a><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> publiziert.</p>
 <div class="quarto-figure quarto-figure-center">
@@ -1157,6 +1158,39 @@ window.onload = function() {
   update_total_correct();
 }
 
+</script>
+<script>
+// TOC (rechte Seitenleiste): nur bis Ebene 2 sichtbar; Ebene 3 per Pfeil ausklappbar.
+document.addEventListener("DOMContentLoaded", function () {
+  const toc = document.querySelector('nav[role="doc-toc"]');
+  if (!toc) return;
+  toc.querySelectorAll("ul > li > ul > li").forEach(function (li) {
+    const sub = li.querySelector(":scope > ul");
+    if (!sub) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toc-toggle";
+    btn.setAttribute("aria-label", "Unterabschnitte ein-/ausklappen");
+    btn.setAttribute("aria-expanded", "false");
+    btn.textContent = "▸";
+    li.classList.add("toc-collapsible");
+    li.insertBefore(btn, li.firstChild);
+    const set = function (open) {
+      li.classList.toggle("toc-open", open);
+      btn.setAttribute("aria-expanded", open);
+      btn.textContent = open ? "▾" : "▸";
+    };
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      set(!li.classList.contains("toc-open"));
+    });
+    // Aktiver Unterabschnitt: automatisch aufklappen
+    new MutationObserver(function () {
+      if (sub.querySelector("a.active")) set(true);
+    }).observe(sub, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    if (sub.querySelector("a.active")) set(true);
+  });
+});
 </script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
