@@ -394,24 +394,39 @@ estimate_relation(m10.1) |> plot()
 ```{r}
 #| label: fig-momkid
 #| echo: false
-#| fig-cap: "Kinder, deren Mütter über einen Schulabschluss verfügen (mom_hs=1), haben im Mittel einen höheren Intelligenztestwert (als Kinder, deren Mütter keinen Schulabschluss haben, mom_hs=0), laut dem vorliegenden Modell. Die Regressionsgerade ist als durchgezogene Linie dargestellt. Die Mittelwerte pro Gruppe als Punkte und als gestrichelte, horizontale Linie."
-#| fig-alt: "Violin- und Streudiagramm: IQ des Kindes für Mütter ohne (mom_hs = 0) und mit Schulabschluss (mom_hs = 1). Die Gruppenmittelwerte (große orange Punkte, gestrichelte Linien) liegen auf der steigenden blauen Regressionsgeraden; die Gruppe mit Abschluss liegt höher, die Streuung innerhalb beider Gruppen ist groß."
+#| fig-cap: "Kinder, deren Mütter über einen Schulabschluss verfügen (mom_hs=1), haben im Mittel einen höheren Intelligenztestwert (als Kinder, deren Mütter keinen Schulabschluss haben, mom_hs=0), laut dem vorliegenden Modell. Die Regressionsgerade ist als durchgezogene Linie dargestellt. Die Mittelwerte pro Gruppe als große Symbole und als gestrichelte, horizontale Linie."
+#| fig-alt: "Violin- und Streudiagramm: IQ des Kindes für Mütter ohne (mom_hs = 0) und mit Schulabschluss (mom_hs = 1). Die Gruppenmittelwerte (große Symbole, gestrichelte Linien) liegen auf der steigenden grauen Regressionsgeraden; Mütter ohne Abschluss sind blaue Kreise, mit Abschluss orange Dreiecke; die Gruppe mit Abschluss liegt höher, die Streuung innerhalb beider Gruppen ist groß."
 
 m10.1_g1_mean <- as.numeric(coef(m10.1)[1]) |> round(0)
 m10.1_g2_mean <- as.numeric(coef(m10.1)[1] + coef(m10.1)[2]) |> round(0)
 
+farben_mk <- c("0" = blue, "1" = orange)
+formen_mk <- c("0" = 16, "1" = 17)  # Kreis, Dreieck
+mittel_mk <- data.frame(mom_hs = c(0, 1),
+                        kid_score = as.numeric(tapply(kidiq$kid_score, kidiq$mom_hs, mean)),
+                        fuell = unname(farben_mk),
+                        form = c(21, 24))  # gefüllte Formen mit Rand
+
 ggplot(kidiq) +
   aes(x = mom_hs, y = kid_score) +
   geom_violin(aes(group = mom_hs), width = 0.6, color = NA, alpha = .35) +
-  geom_jitter(width = 0.1) +
+  geom_jitter(aes(color = factor(mom_hs), shape = factor(mom_hs)),
+              width = 0.1, size = 1.5, alpha = .5) +
   geom_abline(slope = coef(m10.1)[2],
               intercept = coef(m10.1)[1],
-              color = trendfarbe, linewidth = trend_linienbreite) +
+              color = dunkelgrau, linewidth = trend_linienbreite) +
   scale_x_continuous(breaks = c(0, 1)) +
-  stat_summary(geom = "point", fun = mean, color = orange, size = 9, alpha = .7) +
+  geom_point(data = mittel_mk, aes(fill = I(fuell), shape = I(form)),
+             color = fast_schwarz, size = 7, stroke = 1) +  # Mittelwerte mit dunklem Rand
   referenzlinie(yintercept = tapply(kidiq$kid_score, kidiq$mom_hs, mean)) +
   scale_y_continuous(breaks = c(m10.1_g1_mean, m10.1_g2_mean)) +
-  labs(x = "Schulabschluss der Mutter (mom_hs)", y = "IQ des Kindes (kid_score)")
+  scale_color_manual(values = farben_mk, guide = "none") +
+  scale_shape_manual(values = formen_mk, guide = "none") +
+  labs(x = "Schulabschluss der Mutter (mom_hs)",
+       # Schlüssel (Symbol + Farbe je Gruppe) im y-Titel, s. _common.R
+       y = paste0("IQ des Kindes (kid_score); Mutter ",
+                  gruppen_schluessel(c("ohne", "mit"), farben_mk, formen_mk),
+                  " Schulabschluss"))
 
 ```
 
