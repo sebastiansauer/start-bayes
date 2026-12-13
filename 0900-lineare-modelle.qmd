@@ -471,24 +471,62 @@ Durch Zentrieren kann man die Ergebnisse einer Regression einfacher interpretier
 
 
 
-Zuerst stellen wir die Modelldefinition von `m_adelie_masse_c` auf.
+### Das Kruschke-Diagramm: wie die Prioris zusammenkommen {#sec-kruschke-diagramm}
+
+Bevor wir das Modell formal aufschreiben, 
+lohnt sich ein Blick auf @fig-kruschke_regr_one_predictor.
+Das Diagramm geht auf @kruschke2015 zurück (dort als "Diagramm des Modells" bezeichnet) 
+und fasst auf einen Blick zusammen, 
+wie in einem Bayes-Regressionsmodell die Priori-Verteilungen, 
+die Regressionsformel und der Likelihood ineinandergreifen.
+
+![Das Kruschke-Diagramm der einfachen Regression (in Anlehnung an [@kruschke2015]): Von oben nach unten lesen -- aus den Prioris entstehen die Parameter, aus den Parametern der Mittelwert $\mu_i$, und aus $\mu_i$ und $\sigma$ die beobachteten Werte $y_i$.](img/kruschke_regr_1UV.png){#fig-kruschke_regr_one_predictor width=75% fig-alt="Modelldiagramm der einfachen Regression: Zwei Normalverteilungen (mit M_0, S_0 bzw. M_1, S_1) liefern per Tilde-Pfeil β_0 und β_1, die über β_0 + β_1·x_i gleich μ_i ergeben. Eine Exponentialverteilung mit λ liefert σ. μ_i und σ bestimmen eine Normalverteilung, aus der die Werte y_i stammen."}
+
+Die zentrale Idee: Das Modell ist ein *Rezept*, das beschreibt, 
+wie die Daten entstanden sein könnten -- 
+und zwar in einer festen Reihenfolge von oben nach unten:
+
+1. **Oben: die Prioris.** Jeder Parameter bekommt seine eigene Priori-Verteilung. 
+   Für den Achsenabschnitt $\beta_0$ und die Steigung $\beta_1$ ist das je eine Normalverteilung 
+   (mit Mittelwert $M$ und Streuung $S$, die wir vorgeben); 
+   für die Streuung $\sigma$ eine Exponentialverteilung (mit Rate $\lambda$). 
+   Die Tilde-Pfeile ($\sim$) bedeuten: "ist verteilt gemäß".
+2. **Mitte: die Regressionsformel.** $\beta_0$ und $\beta_1$ laufen zusammen 
+   und ergeben für jeden Wert des Prädiktors $x_i$ den Mittelwert $\mu_i = \beta_0 + \beta_1 \cdot x_i$. 
+   Dieser Pfeil ist *deterministisch* (Gleichheitszeichen, keine Tilde): 
+   Sind $\beta_0$ und $\beta_1$ bekannt, ist $\mu_i$ ohne Ungewissheit bekannt.
+3. **Unten: der Likelihood.** $\mu_i$ und $\sigma$ bestimmen gemeinsam eine Normalverteilung, 
+   aus der die beobachteten Werte $y_i$ (die abhängige Variable) stammen.
+
+Das Diagramm zeigt damit auch, *wo* unser Vorwissen ins Modell fließt: 
+an den drei Stellen ganz oben. 
+Die Daten (unten) liefern den Likelihood; 
+Prioris und Likelihood zusammen ergeben die Post-Verteilung.
+Jeder Parameter, der im Diagramm von einer Verteilung "gespeist" wird, 
+braucht eine Priori-Verteilung -- 
+darum entspricht die Anzahl der Prioris der Anzahl der Parameter.
+
+::: {.callout-tip}
+Wer ein Modell verstehen oder entwerfen möchte, 
+kann zuerst ein solches Diagramm zeichnen: 
+Es zwingt dazu, jeden Parameter und seine Priori-Verteilung zu benennen, 
+und es lässt sich Zeile für Zeile in die Modelldefinition (@thm-modm42) 
+und in den `stan_glm`-Aufruf übersetzen.
+:::
+
+
+### Von der Idee zur Modelldefinition
+
+@thm-modm42 stellt @fig-kruschke_regr_one_predictor als Modellgleichung dar.
 Für jede Ausprägung des Prädiktors *Körpermasse zentriert* (`body_mass_kg_c`), $mc_i$, wird eine Post-Verteilung für die abhängige Variable *Flossenlänge* (`flipper_length_mm`, $f_i$) berechnet.
 Der Mittelwert $\mu$ für jede Post-Verteilung ergibt 
 sich aus dem linearen Modell (unserer Regressionsformel).
- Die Post-Verteilung berechnet sich auf Basis der Priori-Werte und des Likelihoods (Bayes-Formel).
- Wir brauchen Priori-Werte für die Steigung $\beta_1$ 
- und den Achsenabschnitt $\beta_0$ der Regressionsgeraden.
- Außerdem brauchen wir einen Priori-Wert, 
- der die Streuung $\sigma$ der Flossenlänge (`flipper_length_mm`) angibt; dieser Wert wird als exponentialverteilt angenommen.
- Der Likelihood gibt an, wie wahrscheinlich ein bestimmter Wert `flipper_length_mm` ist, 
- gegeben $\mu$ und $\sigma$. 
-@thm-modm42 stellt die Modelldefinition dar.
-@fig-kruschke_regr_one_predictor zeigt, wie die drei Parameter zusammen die Likelihood definieren.
-
-![](img/kruschke_regr_1UV.png){#fig-kruschke_regr_one_predictor width=75% fig-alt="Modelldiagramm der einfachen Regression: Zwei Normalverteilungen (mit M_0, S_0 bzw. M_1, S_1) liefern per Tilde-Pfeil β_0 und β_1, die über β_0 + β_1·x_i gleich μ_i ergeben. Eine Exponentialverteilung mit λ liefert σ. μ_i und σ bestimmen eine Normalverteilung, aus der die Werte y_i stammen."}
-
-
-@thm-modm42 stellt @fig-kruschke_regr_one_predictor als Modellgleichung dar.
+Wir brauchen Priori-Werte für die Steigung $\beta_1$ 
+und den Achsenabschnitt $\beta_0$ der Regressionsgeraden.
+Außerdem brauchen wir einen Priori-Wert, 
+der die Streuung $\sigma$ der Flossenlänge angibt; dieser Wert wird als exponentialverteilt angenommen.
+Der Likelihood gibt an, wie wahrscheinlich ein bestimmter Wert `flipper_length_mm` ist, 
+gegeben $\mu$ und $\sigma$. 
 @fig-regression-normal-dist-gray zeigt anhand der Regressionsgerade,
 wie die vorhergesagten Flossenlängen zustande kommen:
 $\mu$ (vorhergesagte Flossenlänge) beruht auf dem jeweiligen $X$-Wert (d. h. Körpermasse, UV);
