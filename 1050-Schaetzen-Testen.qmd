@@ -486,6 +486,78 @@ source("funs/plot_rope_hdi.R")
 rope_hdi_grid()
 ```
 
+::: {.content-visible when-format="html"}
+```{r}
+#| label: rope-farben
+#| cache: false
+#| echo: false
+ojs_define(farben_rope = list(blau = blue, rope = zinnober, hdi = fast_schwarz, grau = dunkelgrau))
+```
+
+Interaktiv (HTML): In @fig-kruschke-rope-interaktiv können Sie die Posteriori-Verteilung (Lage und Breite) verschieben oder eine der drei Situationen wählen.
+Das ROPE liegt fest bei −1 bis 1; das 95 %-HDI ist der schwarze Balken.
+
+```{ojs}
+//| echo: false
+viewof rope_steuerung = {
+  const vorlagen = {
+    "Verwerfen": {mu: 2.5, sigma: 0.45},
+    "Bestätigen": {mu: 0.1, sigma: 0.2},
+    "Unklar": {mu: 0.9, sigma: 0.6}
+  };
+  const mu = Inputs.range([-4, 4], {label: "Lage (Mittelwert)", step: 0.05, value: 2.5});
+  const sigma = Inputs.range([0.1, 1.5], {label: "Breite (SD)", step: 0.05, value: 0.45});
+  const knoepfe = html`<div style="display:flex; gap:0.5rem; margin-bottom:0.5rem">${Object.entries(vorlagen).map(([name, v]) =>
+    Object.assign(html`<button type="button">${name}</button>`, {onclick: () => {
+      mu.value = v.mu; mu.dispatchEvent(new Event("input", {bubbles: true}));
+      sigma.value = v.sigma; sigma.dispatchEvent(new Event("input", {bubbles: true}));
+    }}))}</div>`;
+  const el = html`<div>${knoepfe}${mu}${sigma}</div>`;
+  const aktualisiere = () => { el.value = {mu: mu.value, sigma: sigma.value}; };
+  el.addEventListener("input", aktualisiere);
+  aktualisiere();
+  return el;
+}
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-kruschke-rope-interaktiv
+//| fig-cap: "Die Entscheidungsregel zum ROPE (interaktiv) [@kruschke2018]: Liegt das 95 %-HDI komplett außerhalb des ROPE, verwerfen wir die ROPE-Hypothese; liegt es komplett innerhalb, bestätigen wir sie; überlappen beide nur teilweise, ist die Datenlage unklar."
+//| fig-alt: "Dichtekurve einer Posteriori-Verteilung mit schwarzem HDI-Balken darunter und zwei orangen senkrechten Linien bei −1 und 1 als ROPE-Grenzen. Lage und Breite der Verteilung sind einstellbar; darüber steht, ob das HDI außerhalb, innerhalb oder teilweise im ROPE liegt."
+{
+  const {mu, sigma} = rope_steuerung;
+  const rope = [-1, 1];
+  const lo = mu - 1.96 * sigma, hi = mu + 1.96 * sigma;
+  const aussen = hi < rope[0] || lo > rope[1];
+  const innen = lo >= rope[0] && hi <= rope[1];
+  const urteil = aussen ? "Verwerfen: HDI liegt komplett außerhalb des ROPE → ROPE-Hypothese verwerfen"
+               : innen ? "Bestätigen: HDI liegt komplett innerhalb des ROPE → ROPE-Hypothese annehmen"
+               : "Unklar: HDI und ROPE überlappen nur teilweise → keine Entscheidung";
+  const dichte = x => Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
+  const xs = d3.range(-4, 4.001, 0.05).map(x => ({x, y: dichte(x)}));
+  const ymax = Math.max(1.2, d3.max(xs, d => d.y)) * 1.1;
+  const plot = Plot.plot({
+    width: Math.min(width, 800), height: 320, marginLeft: 20,
+    x: {label: "Parameterwert", domain: [-4, 4]},
+    y: {axis: null, domain: [-0.12 * ymax, ymax]},
+    marks: [
+      Plot.rectY([{x1: rope[0], x2: rope[1]}], {x1: "x1", x2: "x2", y1: 0, y2: ymax, fill: farben_rope.rope, fillOpacity: 0.08}),
+      Plot.ruleX(rope, {stroke: farben_rope.rope, strokeWidth: 2}),
+      Plot.areaY(xs, {x: "x", y: "y", fill: farben_rope.blau, fillOpacity: 0.3}),
+      Plot.lineY(xs, {x: "x", y: "y", stroke: farben_rope.blau, strokeWidth: 2}),
+      Plot.ruleY([0], {stroke: farben_rope.grau, strokeOpacity: 0.4}),
+      Plot.link([{lo, hi}], {x1: "lo", x2: "hi", y1: -0.06 * ymax, y2: -0.06 * ymax, stroke: farben_rope.hdi, strokeWidth: 6}),
+      Plot.text([{x: (lo + hi) / 2, t: "HDI"}], {x: "x", y: -0.11 * ymax, text: "t", fill: farben_rope.hdi}),
+      Plot.text([{x: 0, t: "ROPE"}], {x: "x", y: ymax * 0.97, text: "t", fill: farben_rope.rope, fontWeight: "bold"})
+    ]
+  });
+  return html`<div>${plot}<p style="text-align:center; margin-top:0.5rem"><strong>${urteil}</strong></p></div>`;
+}
+```
+:::
+
+
 @fig-kruschke-rope illustriert die Entscheidungsregel zum ROPE 
 für die drei Situationen *Verwerfen* der ROPE-Hypothese, *Beibehalten* und 
 *unklare Datenlage* [@kruschke2018, Abbildung 1, S. 272].
