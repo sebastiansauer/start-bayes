@@ -702,38 +702,132 @@ Im Folgenden werden zwei gebräuchliche und sinnvolle Kennzahlen vorgestellt: $R
 
 ### Modellgüte mit $R^2$ bestimmen
 
+#### Die Idee: Besser als nichts?
 
+Wie gut ist ein Modell? Eine sinnvolle Antwort lautet:
+*Besser als welches Modell?*
+Als Vergleichsmaßstab dient das einfachste denkbare Modell, das *Nullmodell*:
+Es kennt keine Prädiktoren und sagt für jede Beobachtung schlicht den Mittelwert der AV vorher,
+$\hat{y}_i = \bar{y}$.
+Wer nichts weiß, rät den Mittelwert.
+
+Beide Modelle machen Vorhersagefehler.
+Wir messen sie jeweils als Summe der quadrierten Abweichungen
+(*Quadratsumme*, engl. *sum of squares*, SS):
+
+- Die Abweichungen der Daten vom Mittelwert, $\mathrm{SS}_\text{total} = \sum_i (y_i - \bar{y})^2$,
+sind der Fehler des Nullmodells. Das ist die Streuung, die es "zu erklären" gibt.
+- Die Abweichungen der Daten von den Modellvorhersagen, $\mathrm{SS}_\text{Residuen} = \sum_i (y_i - \hat{y}_i)^2$,
+sind der Fehler unseres Modells. Das ist die Streuung, die *übrig bleibt*.
+
+Ist unser Modell besser als das Nullmodell, so ist $\mathrm{SS}_\text{Residuen}$ kleiner als $\mathrm{SS}_\text{total}$.
+Der Anteil des Fehlers, den das Modell *beseitigt*, ist $R^2$.
 
 ::: {#def-r2}
 
 ### Bestimmtheitsmaß $R^2$
 
-$R^2$ (*R-Quadrat*, auch *Bestimmtheitsmaß*) gibt den Anteil der Gesamtvarianz der AV an,
-den das Modell erklärt:
+$R^2$ (*R-Quadrat*, auch *Bestimmtheitsmaß*) gibt an, um welchen Anteil das Modell die
+quadrierten Abweichungen gegenüber dem Nullmodell verringert:
 
-$$R^2 = \frac{\text{erklärte Varianz}}{\text{Gesamtvarianz}} = \frac{\mathrm{Var}(\hat{y})}{\mathrm{Var}(y)} = 1 - \frac{\mathrm{Var}(e)}{\mathrm{Var}(y)}.$$
+$$R^2 = 1 - \frac{\mathrm{SS}_\text{Residuen}}{\mathrm{SS}_\text{total}}
+= 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}.$$
 
 Dabei ist $y$ die AV, $\hat{y}$ der vom Modell vorhergesagte Wert und
-$e = y - \hat{y}$ das Residuum (der Vorhersagefehler).
-Gleichwertig (mit Quadratsummen) gilt:
-$R^2 = 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}$.
+$\bar{y}$ der Mittelwert der AV (die Vorhersage des Nullmodells).
+Man sagt auch: $R^2$ ist der Anteil der Varianz der AV, den das Modell erklärt.
+Teilt man Zähler und Nenner durch $n$, erhält man dieselbe Formel mit Varianzen:
+$R^2 = 1 - \mathrm{Var}(e)/\mathrm{Var}(y)$ mit $e = y - \hat{y}$.
 
 :::
 
+Man kann $R^2$ also lesen als "Fehlerreduktion gegenüber dem Nullmodell".
+Ein Beispiel: Beträgt der Fehler des Nullmodells 100 und der unseres Modells 30,
+so ist $R^2 = 1 - 30/100 = 0{,}70$; das Modell beseitigt 70 % des Fehlers.
+
 $R^2$ liegt zwischen 0 und 1:
 
-- Bei $R^2 = 0$ erklärt das Modell nichts (die Vorhersagen sind nicht besser als der Mittelwert von $y$).
+- Bei $R^2 = 0$ ist das Modell nicht besser als das Nullmodell (die Vorhersagen sind nicht besser als der Mittelwert von $y$).
 - Bei $R^2 = 1$ sagt das Modell die Daten perfekt vorher (alle Residuen sind null).
 - Höhere Werte von $R^2$ bedeuten, dass das Modell die Daten besser erklärt.
 
-$R^2$ wird normalerweise auf Basis eines Punktschätzers definiert.
+Am Beispiel der Pinguine: Das Nullmodell sagt für jeden Pinguin das mittlere Gewicht vorher;
+das Modell `body_mass_g ~ species` sagt das mittlere Gewicht der jeweiligen Art vorher.
+Hier die Rechnung "von Hand" (mit der Kleinste-Quadrate-Methode `lm`, die für diese Zwecke zum gleichen Ergebnis führt):
+
+```{r}
+d_peng <- penguins |> tidyr::drop_na(body_mass_g)
+m_lm <- lm(body_mass_g ~ species, data = d_peng)
+
+ss_total     <- sum((d_peng$body_mass_g - mean(d_peng$body_mass_g))^2)  # Fehler Nullmodell
+ss_residuen  <- sum(residuals(m_lm)^2)                                  # Fehler Modell
+
+r2_hand <- 1 - ss_residuen / ss_total
+r2_hand
+```
+
+Die Pinguinart verringert die quadrierten Abweichungen gegenüber dem Nullmodell um etwa zwei Drittel.
+Das stimmt mit `summary(m_lm)$r.squared` überein.
+
+@fig-r2-zwei-modelle macht das sichtbar (zur Übersicht nur 20 zufällig gewählte Pinguine pro Art):
+Links ist jeder Strich der Fehler des Nullmodells, rechts der des Modells mit Art.
+$R^2$ vergleicht die (quadrierten) Strichlängen beider Panels.
+
+```{r}
+#| label: fig-r2-zwei-modelle
+#| fig-cap: "Abweichungsquadrate im Nullmodell (links) und im Modell mit Pinguinart (rechts)"
+#| fig-alt: "Zwei Streudiagramme des Körpergewichts nach Pinguinart. Links: eine waagrechte Linie beim Gesamtmittelwert, lange senkrechte Striche verbinden die Punkte mit dieser Linie. Rechts: pro Art eine waagrechte Linie beim Gruppenmittelwert, die senkrechten Striche zu den Punkten sind deutlich kürzer."
+#| fig-width: 8
+#| fig-asp: 0.5
+#| out-width: "100%"
+set.seed(42)
+d_vis <- d_peng |>
+  group_by(species) |>
+  slice_sample(n = 20) |>
+  ungroup() |>
+  mutate(
+    x = as.numeric(species) + runif(n(), -0.25, 0.25),
+    mw_gesamt = mean(body_mass_g)
+  ) |>
+  group_by(species) |>
+  mutate(mw_gruppe = mean(body_mass_g)) |>
+  ungroup()
+
+d_mw <- d_vis |> distinct(species, mw_gruppe) |> mutate(x = as.numeric(species))
+
+p_basis <- ggplot(d_vis, aes(x = x)) +
+  scale_x_continuous(breaks = 1:3, labels = levels(d_vis$species)) +
+  labs(x = NULL, y = "Körpergewicht (g)")
+
+p_null <- p_basis +
+  geom_segment(aes(xend = x, y = body_mass_g, yend = mw_gesamt), color = errorcol) +
+  geom_point(aes(y = body_mass_g)) +
+  geom_segment(aes(x = 0.6, xend = 3.4, y = mw_gesamt[1], yend = mw_gesamt[1]),
+               color = modelcol, linewidth = 1) +
+  ggtitle("Nullmodell: Gesamtmittelwert")
+
+p_mod <- p_basis +
+  geom_segment(aes(xend = x, y = body_mass_g, yend = mw_gruppe), color = errorcol) +
+  geom_point(aes(y = body_mass_g)) +
+  geom_segment(data = d_mw, aes(x = x - 0.4, xend = x + 0.4, y = mw_gruppe, yend = mw_gruppe),
+               color = modelcol, linewidth = 1) +
+  ggtitle("Modell: Mittelwert je Art")
+
+op <- options(tufte_streu = FALSE)  # hier kein Rug/Range-Frame: Striche sind die Information
+p_null + p_mod
+options(op)
+```
+
+#### Bayes-R-Quadrat
+
+$R^2$ wird normalerweise auf Basis eines Punktschätzers definiert (im Beispiel oben:
+die Gruppenmittelwerte).
 Solch eine Definition lässt aber viel Information -- über die Ungewissheit der Schätzung -- außen vor.
 Daher ist es wünschenswert, diese Information in $R^2$ einfließen zu lassen: *Bayes-R-Quadrat*.
-
-
-
-
-
+Dabei wird $R^2$ für jede Stichprobe der Post-Verteilung berechnet,
+so dass man eine Post-Verteilung von $R^2$ erhält.
+Technisch wird dafür die Varianz der Vorhersagen ins Verhältnis zur Summe aus dieser Varianz
+und der Residualvarianz gesetzt, damit $R^2$ auch bei einzelnen Post-Stichproben nie negativ wird.
 
 Die Post-Verteilung von $R^2$ kann man sich wie folgt ausgeben lassen, s. @fig-m106-r2.
 
