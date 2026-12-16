@@ -143,7 +143,8 @@ Erklären Sie kurz, wie man mit dem ROPE-Verfahren prüft, ob ein Effekt „prak
 Wer legt eigentlich fest, wie breit das ROPE ist? $\square$
 :::
 
-In diesem Kapitel gehen wir typische Forschungsfragen mit metrischer AV der Reihe nach durch -- von `y ~ b` über Interaktionen und nominale UV mit mehreren Stufen bis hin zu mehreren (standardisierten) Prädiktoren.
+In diesem Kapitel gehen wir typische Forschungsfragen der Reihe nach durch -- von `y ~ b` über Interaktionen und nominale UV mit mehreren Stufen bis hin zu mehreren (standardisierten) Prädiktoren.
+Die AV ist dabei fast immer metrisch; am Ende folgt ein Beispiel mit binärer AV (logistische Regression).
 Für jede Variante übersetzen wir die Forschungsfrage in ein Regressionsmodell und werten es mit der Post-Verteilung aus.
 
 
@@ -156,6 +157,7 @@ Für jede Variante übersetzen wir die Forschungsfrage in ein Regressionsmodell 
 
 
 Wir konzentrieren uns im Folgenden auf Forschungsfragen auf Basis von Regressionsmodellen mit *metrischer* AV. 
+Die einzige Ausnahme ist das letzte Fallbeispiel (@sec-bx): Dort ist die AV binär, und wir nutzen die logistische Regression aus @sec-logistische-regression.
 Andere Skalenniveaus bei der AV klammern wir aus.
 Im Folgenden sind für die UV(s) nominale sowie metrische Skalenniveaus erlaubt.
 Modelle mit mehreren UV (und mehreren Stufen an UV) sind ebenfalls erlaubt.
@@ -171,7 +173,7 @@ Dabei wird folgende Nomenklatur verwendet, um die Skalenniveaus der beteiligten 
 
 - `y`: metrische AV
 - `g`: Gruppierungsvariable; nominal skalierte UV (querschnittlich)
-- `b`: binäre UV
+- `b`: binäre UV (in @sec-bx: binäre AV)
 - `x`: metrische UV
 - `u`: ungemessene (unbekannte) Variable
 
@@ -193,6 +195,7 @@ Die Abschnitte bauen aufeinander auf: Wir beginnen mit dem einfachsten Fall (ein
 | `y ~ x1 + x2` | Hängen zwei metrische UV jeweils mit der AV zusammen? | Steigungen der Prädiktoren; deskriptiv |
 | `y ~ x1_z + x2_z` | Welche von zwei metrischen UV hängt stärker mit der AV zusammen? | z-standardisierte Prädiktoren: Vergleich der Relevanz |
 | `y_z ~ x1_z + x2_z` | Wie viele SD ändert sich die AV pro SD-Änderung eines Prädiktors? | Auch die AV ist z-standardisiert |
+| `b ~ x` | Hängt eine binäre AV mit einer metrischen UV zusammen? (Schulabschluss der Mutter nach ihrem IQ) | Logistische Regression; Wahrscheinlichkeiten und Odds Ratio |
 
 : Überblick über die untersuchten Forschungsfragen {#tbl-forschungsfragen}
 
@@ -2206,6 +2209,106 @@ wenn wir sie a) explizit untersuchen und b) sich in der Literatur Belege dafür 
 
 
 
+## `b ~ x` {#sec-bx}
+
+
+*Forschungsfrage:*
+
+>    Haben Mütter mit höherem IQ (`mom_iq`) eine größere Wahrscheinlichkeit, einen Schulabschluss (`mom_hs`) zu haben?
+
+Bisher war der Schulabschluss der Mutter eine UV, jetzt ist er die AV.
+Da `mom_hs` nur die Werte 0 und 1 annimmt, passt die Normalverteilung nicht.
+Wir nutzen die logistische Regression (@sec-logistische-regression), also die Binomialverteilung mit der Logit-Linkfunktion.
+
+Die UV zentrieren wir wieder, so dass sich der Achsenabschnitt auf eine Mutter mit mittlerem IQ bezieht:
+
+$$\begin{aligned}
+\text{mom hs}_i &\sim \operatorname{Binomial}(1, p_i) && \text{Likelihood} \\
+\operatorname{logit}(p_i) &= \beta_0 + \beta_1 \cdot \text{mom iq c}_i && \text{Linearer Prädiktor} \\
+\beta_0 &\sim \operatorname{Normal}(0, 1{,}5) && \text{Priori Achsenabschnitt} \\
+\beta_1 &\sim \operatorname{Normal}(0, 0{,}1) && \text{Priori Regressionsgewicht}
+\end{aligned}
+$$ {#eq-m1013}
+
+Die Priori-Verteilung für $\beta_1$ sieht sehr eng aus. Sie bezieht sich aber auf *einen einzigen* IQ-Punkt.
+Für 10 IQ-Punkte hält sie Veränderungen des Logits zwischen etwa $-2$ und $2$ für plausibel, und das ist viel.
+
+```{r}
+#| results: hide
+kidiq <-
+  kidiq |>
+  mutate(mom_iq_c = mom_iq - mean(mom_iq))
+
+m10.13 <-
+  stan_glm(
+    mom_hs ~ mom_iq_c,
+    family = binomial(),  # logistische Regression
+    prior = normal(0, 0.1),
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = kidiq)
+
+parameters(m10.13)
+```
+
+```{r}
+#| echo: false
+#| label: tbl-m1013
+#| tbl-cap: "Parameter von m10.13 (auf der Logit-Skala)"
+parameters(m10.13) |>
+  select(1, 2, 4, 5) |>
+  print_md()
+```
+
+```{r}
+#| include: false
+m10.13_b <- coef(m10.13)
+m10.13_or <- exp(10 * quantile(as_tibble(m10.13)$mom_iq_c, c(.5, .025, .975)))
+m10.13_p <- apply(
+  posterior_epred(m10.13, newdata = tibble(mom_iq_c = c(80, 100, 120) - mean(kidiq$mom_iq))),
+  2, median)
+```
+
+@tbl-m1013 zeigt die Koeffizienten auf der Logit-Skala.
+Greifbarer sind zwei andere Darstellungen:
+
+- *Relativer Effekt*: Pro 10 IQ-Punkte verändern sich die Odds für einen Schulabschluss um den Faktor $e^{10 \cdot \beta_1} \approx$ `r sprintf("%.1f", m10.13_or[1])` (95%PI: [`r sprintf("%.1f", m10.13_or[2])`, `r sprintf("%.1f", m10.13_or[3])`]).
+- *Absoluter Effekt*: Bei einem IQ von 80, 100 bzw. 120 beträgt die geschätzte Wahrscheinlichkeit für einen Schulabschluss `r sprintf("%.2f", m10.13_p[1])`, `r sprintf("%.2f", m10.13_p[2])` bzw. `r sprintf("%.2f", m10.13_p[3])`, s. @fig-m1013.
+
+```{r}
+#| echo: false
+#| label: fig-m1013
+#| fig-cap: "Mit dem IQ der Mutter steigt die Wahrscheinlichkeit, dass sie einen Schulabschluss hat (m10.13, Band: 95-%-Intervall)"
+#| fig-alt: "Streudiagramm: IQ der Mutter von etwa 70 bis 140 gegen Schulabschluss, Punkte in zwei waagrechten Bändern bei 0 und 1. Eine blaue gebogene Kurve mit Band steigt von etwa 0,5 bei niedrigem IQ auf nahe 1 bei hohem IQ; der Anstieg wird nach rechts flacher."
+d_m1013 <-
+  tibble(mom_iq = seq(min(kidiq$mom_iq), max(kidiq$mom_iq), length.out = 200)) |>
+  mutate(mom_iq_c = mom_iq - mean(kidiq$mom_iq))
+p_m1013 <- posterior_epred(m10.13, newdata = d_m1013)
+d_m1013 |>
+  mutate(p = apply(p_m1013, 2, median),
+         lo = apply(p_m1013, 2, quantile, probs = .025),
+         hi = apply(p_m1013, 2, quantile, probs = .975)) |>
+  ggplot(aes(x = mom_iq)) +
+  geom_jitter(data = kidiq, aes(y = mom_hs), height = .03, width = 0, alpha = .25) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = trendfarbe, alpha = .2) +
+  geom_line(aes(y = p), color = trendfarbe, linewidth = trend_linienbreite) +
+  scale_y_continuous(breaks = seq(0, 1, by = .25)) +
+  labs(x = "IQ der Mutter (mom_iq)", y = "Pr(Schulabschluss)") +
+  tufte_aus()
+```
+
+Die Kurve wird nach rechts flacher: Bei Müttern mit hohem IQ ist ein Schulabschluss ohnehin fast sicher, zusätzliche IQ-Punkte ändern dann kaum noch etwas.
+
+Unsere Antwort auf die Forschungsfrage:
+
+>   Das Modell spricht sich klar für einen positiven statistischen Zusammenhang zwischen dem IQ der Mutter und der Wahrscheinlichkeit für einen Schulabschluss aus.
+
+Ob der IQ den Schulabschluss *verursacht*, sagt uns das Modell nicht.
+Denkbar ist auch, dass umgekehrt der Schulbesuch die Testleistung verbessert oder dass beide gemeinsame Ursachen haben, etwa das Elternhaus.
+
+
+
 ## Vertiefung
 
 ### Toleranzbereich {#sec-toleranz}
@@ -2736,65 +2839,6 @@ Eine Kurzdarstellung des Bayes-Inferenz findet sich [in diesem Post](https://seb
 
 📺 [Musterlösung und Aufgabe im Detail besprochen -- Bayes-Modell: CovidIstress](https://www.youtube.com/watch?v=5A5bDNeB6sA)
 :::
-
-
-
-Ausblick: Binäre AV.
-Man kann eine Regression auch verwenden, wenn die AV *binär* ist.
-
-
->    *Forschungsfrage:* Kann man anhand des Spritverbrauchs vorhersagen, ob ein Auto eine Automatik- bzw. ein manuelle Schaltung hat? Anders gesagt: Hängen Spritverbrauch und Getriebeart? (Datensatz `mtcars`)
-
-
-Dazu nutzen wir den Datensatz `mtcars`, wobei wir die Variablen z-standardisieren.
-
-```{r echo = TRUE}
-data(mtcars)
-mtcars2 <-
-  mtcars |> 
-  standardize(append = TRUE)
-```
-
-
-Dann berechnen wir mit Hilfe von Stan ein Regressionsmodell: `m14: am ~ mpg_z`:
-
-```{r m13, echo = TRUE, results = "show"}
-m14 <-
-  stan_glm(am ~ mpg_z, 
-           data = mtcars2, 
-           refresh = 0)
-coef(m14)
-```
-
-Ab `mpg_z = `r sprintf("%.2f", (0.5 - coef(m14)[1]) / coef(m14)[2])`` sagt das Modell `am=1` (manuell) vorher. Ganz ok.
-
-
-
-
-```{r}
-#| fig-alt: "Streudiagramm Getriebeart (am, nur 0 oder 1) gegen standardisierte Kraftstoffeffizienz (mpg_z); die Punkte liegen auf zwei Linien bei 0 und 1. Eine steigende blaue Regressionsgerade verläuft quer dazwischen und sagt am linken Rand Werte unter 0 voraus."
-mtcars2 |> 
-  ggplot(aes(x = mpg_z, y = am)) +
-  geom_hline(yintercept = 0.5, color = "white", linewidth = 2) +
-  geom_point() +
-  geom_abline(intercept = coef(m14)[1],
-              slope = coef(m14)[2],
-              color = beta1col, linewidth = trend_linienbreite) +
-  labs(x = "Standardisierte Kraftstoffeffizienz (mpg_z)", y = "Getriebeart (am)") 
-```
-
-
-```{r neg-am-predict}
-neg_am <- predict(m14, newdata = tibble(mpg_z = -1.3))
-```
-
-
-Für kleine Werte von `mpg_z` (< -1.3) sagt unser Modell *negative* Werte für `am` voraus. Das macht keinen Sinn: Es gibt keine negativen Werte von `am`, nur 0 und 1.
-Müssen wir mal bei Gelegenheit besser machen.
-
-
-
-
 
 
 ::: {.content-visible when-format="html"}

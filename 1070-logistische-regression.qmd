@@ -1,0 +1,1244 @@
+# Logistische Regression {#sec-logistische-regression}
+<!-- spellcheck: -->
+
+
+
+## Lernsteuerung
+
+
+Nach Absolvieren des jeweiligen Kapitels sollen folgende Lernziele erreicht sein.
+
+Sie können ...
+
+- erläutern, warum ein lineares Modell mit Normalverteilung für eine binäre AV schlecht geeignet ist
+- das allgemeine und das verallgemeinerte lineare Modell (GLM) unterscheiden und die logistische Regression darin einordnen
+- Wahrscheinlichkeiten, Odds und Logits ineinander umrechnen
+- ein logistisches Regressionsmodell mit sinnvollen Priori-Verteilungen spezifizieren und in R berechnen
+- die Koeffizienten einer logistischen Regression interpretieren -- als Logit, als Odds Ratio und als Wahrscheinlichkeit
+
+
+Der Stoff dieses Kapitels orientiert sich an @mcelreath2020, Kap. 10.2 und 11.1.
+
+
+Lesen Sie zur Vorbereitung folgendes Kapitel im Eigenstudium:
+
+- [Statistik1, Kap. "Geradenmodelle 2"](https://sebastiansauer.github.io/statistik1/090-regression2)^[<https://sebastiansauer.github.io/statistik1/090-regression2>]
+
+
+In diesem Kapitel benötigen Sie folgende R-Pakete:
+
+```{r}
+#| message: false
+library(tidyverse)
+library(easystats)
+library(rstanarm)  # Bayes-Golem
+library(palmerpenguins)  # Pinguin-Daten
+```
+
+```{r libs-hidden}
+#| include: false
+library(gt)
+library(patchwork)
+
+# Zahl mit Dezimalkomma für den Fließtext; in Formeln mit mathe = TRUE
+# (geschweifte Klammern, sonst setzt LaTeX nach dem Komma einen Abstand)
+dez <- function(x, n = 1, mathe = FALSE) {
+  x <- sprintf(paste0("%.", n, "f"), x)
+  x <- sub("-", if (mathe) "-" else "−", x, fixed = TRUE)
+  sub(".", if (mathe) "{,}" else ",", x, fixed = TRUE)
+}
+```
+
+
+Wir arbeiten wieder mit dem Pinguin-Datensatz `penguins` [@gorman2014; @horst2020]; Informationen zum Datensatz und zum Import finden Sie in @sec-penguins-daten.
+
+
+
+## Einstieg
+
+
+Stellen Sie sich vor, Sie stehen in der Antarktis vor einer Kolonie Adelie-Pinguine und sollen notieren, welches Tier ein Männchen und welches ein Weibchen ist.
+Dumm nur: Für unser Auge sehen die Geschlechter fast gleich aus.
+Sie haben aber eine Waage dabei.
+Und Männchen sind im Schnitt schwerer als Weibchen; um solche Unterschiede zwischen den Geschlechtern geht es auch in der Studie, aus der unsere Daten stammen [@gorman2014].
+
+
+>    *Forschungsfrage:* Wie gut lässt sich am Körpergewicht eines Pinguins erkennen, ob es ein Männchen ist?
+
+
+Neu ist hier die *abhängige* Variable.
+In den bisherigen Regressionsmodellen war die AV metrisch, etwa die Flossenlänge.
+Jetzt ist sie *binär*: Männchen oder nicht, eins oder null.
+Solche Fragen sind allgegenwärtig: Klausur bestanden oder nicht? Kundin kauft oder nicht? Patient wird gesund oder nicht?
+
+
+:::{#exr-einstieg-logist-binaer}
+### Binäre AV gesucht
+Nennen Sie drei Forschungsfragen aus Ihrem Fachgebiet, bei denen die AV binär ist.
+Was wäre jeweils eine sinnvolle UV? $\square$
+:::
+
+:::{#exr-einstieg-logist-gerade}
+### Geht das nicht auch mit einer Geraden?
+Man könnte die beiden Ausprägungen einfach mit 0 und 1 kodieren und dann eine ganz normale Regression rechnen.
+Was spricht dafür, was dagegen? Überlegen Sie, bevor Sie weiterlesen. $\square$
+:::
+
+
+## Warum nicht einfach eine Gerade?
+
+
+### Daten aufbereiten
+
+Wir beginnen mit den Adelie-Pinguinen, die wir schon gut kennen.
+Aus dem Geschlecht (`sex`) machen wir eine Variable mit den Werten 0 und 1.
+
+```{r}
+adelie <- penguins |>
+  filter(species == "Adelie") |>
+  drop_na(sex, body_mass_g) |>   # <1>
+  mutate(
+    maennlich = ifelse(sex == "male", 1, 0),   # <2>
+    body_mass_kg = body_mass_g / 1000,
+    body_mass_kg_c = body_mass_kg - mean(body_mass_kg))   # <3>
+```
+1. Pinguine ohne Angabe zu Geschlecht oder Gewicht entfernen
+2. Männchen: 1, Weibchen: 0
+3. Gewicht zentrieren: Der Wert 0 entspricht dem mittleren Gewicht
+
+```{r}
+#| include: false
+mw_adelie <- mean(adelie$body_mass_kg)
+```
+
+@tbl-adelie-sex zeigt: Es gibt gleich viele Männchen und Weibchen, und die Männchen sind im Schnitt gut 600 Gramm schwerer.
+
+```{r}
+#| echo: false
+#| label: tbl-adelie-sex
+#| tbl-cap: "Gewicht der Adelie-Pinguine nach Geschlecht"
+adelie |>
+  group_by(Geschlecht = ifelse(maennlich == 1, "Männchen", "Weibchen")) |>
+  summarise(
+    n = n(),
+    `MW (kg)` = mean(body_mass_kg),
+    `SD (kg)` = sd(body_mass_kg)) |>
+  gt() |>
+  fmt_number(columns = 3:4, decimals = 2)
+```
+
+::: {.callout-note}
+Der *Mittelwert* einer Variablen, die nur aus Nullen und Einsen besteht, ist der *Anteil* der Einsen.
+Sind 73 von 146 Pinguinen Männchen, so beträgt der Mittelwert von `maennlich` genau 0,5.
+Wer also den Mittelwert einer binären Variablen modelliert, modelliert eine *Wahrscheinlichkeit*.
+:::
+
+
+### Die Gerade schießt übers Ziel hinaus
+
+Probieren wir es mit dem Modell aus @sec-kruschke-diagramm: eine Gerade plus Normalverteilung.
+
+```{r}
+#| results: hide
+m_sex_gerade <-
+  stan_glm(maennlich ~ body_mass_kg_c,
+           data = adelie,
+           seed = 42,
+           refresh = 0)
+```
+
+```{r}
+#| echo: false
+#| label: fig-sex-gerade
+#| fig-cap: "Eine Gerade sagt für leichte Pinguine Werte unter 0 und für schwere Pinguine Werte über 1 vorher"
+#| fig-alt: "Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht (0 = Weibchen, 1 = Männchen). Die Punkte liegen in zwei waagrechten Bändern bei 0 und 1. Eine blaue steigende Gerade verlässt links unten den Bereich bei 0 und rechts oben den Bereich bei 1; die beiden Grenzen sind als gestrichelte Linien eingezeichnet."
+adelie |>
+  ggplot(aes(x = body_mass_kg, y = maennlich)) +
+  referenzlinie(yintercept = c(0, 1)) +
+  geom_jitter(height = 0.03, width = 0, alpha = .4) +
+  geom_abline(intercept = coef(m_sex_gerade)[1] - coef(m_sex_gerade)[2] * mw_adelie,
+              slope = coef(m_sex_gerade)[2],
+              color = trendfarbe, linewidth = trend_linienbreite) +
+  scale_y_continuous(breaks = c(0, .5, 1), limits = c(-.3, 1.45)) +
+  labs(x = "Körpergewicht [kg]", y = "Männchen (1 = ja, 0 = nein)") +
+  tufte_aus()
+```
+
+```{r}
+#| include: false
+pred_gerade <- range(predict(m_sex_gerade))
+```
+
+@fig-sex-gerade zeigt das Ergebnis.
+Für den leichtesten Pinguin sagt das Modell den Wert `r dez(pred_gerade[1], 2)` vorher, für den schwersten `r dez(pred_gerade[2], 2)`.
+Wenn wir die Vorhersage als Wahrscheinlichkeit für "Männchen" lesen, ist das Unsinn:
+Eine Wahrscheinlichkeit liegt zwischen 0 und 1.
+
+Es gibt noch ein zweites Problem.
+Das Modell nimmt an, dass die Daten um die Gerade herum *normalverteilt* streuen, und zwar überall gleich stark ($\sigma$).
+Unsere Daten können aber nur die Werte 0 und 1 annehmen; von einer Glockenkurve keine Spur.
+
+Kurz: Das Modell weiß nicht, wie die Daten entstehen können.
+Wir brauchen ein Modell, das zu einer binären AV passt.
+Zum Glück müssen wir dafür nicht von vorne anfangen.
+
+
+
+## Vom linearen Modell zum GLM {.zentral}
+
+
+### Drei Bausteine
+
+Erinnern wir uns an das einfache lineare Modell (@thm-modm42). Es besagt:
+
+$$
+\begin{aligned}
+y_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Wie streuen die Daten?} \\
+\mu_i &= \beta_0 + \beta_1 x_i && \text{Wie hängt der Mittelwert von der UV ab?}
+\end{aligned}
+$$
+
+Darin stecken drei Entscheidungen, von denen uns die dritte bisher gar nicht aufgefallen ist:
+
+1. **Verteilung**: Aus welcher Verteilung stammt die AV? Bisher immer: Normalverteilung.
+2. **Linearer Prädiktor**: Wie werden die UV verrechnet? Als gewichtete Summe, $\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots$
+3. **Linkfunktion**: Wie ist der lineare Prädiktor mit dem Parameter der Verteilung verbunden? Bisher: direkt, ohne Umrechnung. Beide sind *gleich*.
+
+Die Idee des GLM ist einfach: Baustein 2 bleibt, aber die Bausteine 1 und 3 darf man *austauschen*, damit sie zur AV passen.
+
+
+::: {#def-glm}
+
+### Verallgemeinertes lineares Modell (GLM)
+
+Ein *verallgemeinertes lineares Modell* (engl. *generalized linear model*, GLM) besteht aus
+(1) einer Verteilung für die AV,
+(2) einem linearen Prädiktor $\beta_0 + \beta_1 x_1 + \ldots + \beta_k x_k$ und
+(3) einer Linkfunktion $f$, die einen Parameter $\theta$ der Verteilung -- meist den Mittelwert -- mit dem linearen Prädiktor verbindet:
+
+$$f(\theta_i) = \beta_0 + \beta_1 x_{1i} + \ldots + \beta_k x_{ki} \quad \square$$
+:::
+
+
+::: {#def-linkfunktion}
+
+### Linkfunktion
+
+Eine *Linkfunktion* $f$ bildet den erlaubten Wertebereich eines Parameters (z. B. 0 bis 1 bei einer Wahrscheinlichkeit) auf alle reellen Zahlen ab, also auf den Wertebereich des linearen Prädiktors.
+Ihre Umkehrfunktion $f^{-1}$ übersetzt den linearen Prädiktor zurück in einen erlaubten Parameterwert. $\square$
+:::
+
+
+### Allgemeines und verallgemeinertes lineares Modell
+
+Zwei Begriffe klingen fast gleich und werden gern verwechselt.
+
+::: {#def-alm}
+
+### Allgemeines lineares Modell
+
+Das *allgemeine lineare Modell* (engl. *general linear model*) ist ein lineares Modell mit normalverteilter AV:
+$y_i \sim \operatorname{Normal}(\mu_i, \sigma)$ mit $\mu_i = \beta_0 + \beta_1 x_{1i} + \ldots + \beta_k x_{ki}$.
+Die UV dürfen metrisch oder nominal sein. $\square$
+:::
+
+"Allgemein" heißt es, weil es viele Verfahren unter einem Dach vereint, die oft als eigenständige Methoden gelehrt werden:
+der t-Test (eine binäre UV), die Varianzanalyse (eine nominale UV mit mehreren Stufen) sowie die einfache und multiple Regression.
+Alle haben dieselbe Struktur; nur die Art der UV unterscheidet sich.
+
+Das *verallgemeinerte* lineare Modell geht einen Schritt weiter: Es erlaubt auch andere Arten von AV.
+Das allgemeine lineare Modell ist darin nur noch ein Spezialfall, und zwar derjenige mit Normalverteilung und ohne Umrechnung ("Identität" als Linkfunktion).
+Die logistische Regression ist ein anderer Spezialfall, s. @tbl-glm.
+
+| AV | Verteilung | Linkfunktion | Modell | `family` in R |
+|:---|:---|:---|:---|:---|
+| metrisch | Normal | Identität: $\mu$ | Allgemeines lineares Modell | `gaussian()` |
+| binär; Treffer aus $n$ Versuchen | Binomial | Logit: $\log\frac{p}{1-p}$ | Logistische Regression | `binomial()` |
+| Anzahl (ohne feste Obergrenze) | Poisson | Log: $\log \lambda$ | Poisson-Regression | `poisson()` |
+
+: Einige Mitglieder der GLM-Familie {#tbl-glm}
+
+Jetzt ist auch klar, woher `stan_glm()` seinen Namen hat: Die Funktion berechnet *GLMs* mit Stan.
+Gibt man das Argument `family` nicht an, nimmt sie die Normalverteilung.
+Deshalb konnten wir das Argument bisher ignorieren.
+
+::: {.callout-important}
+Der lineare Prädiktor bleibt in jedem GLM derselbe.
+Alles, was Sie über zentrierte Prädiktoren, Gruppenvergleiche und multiple Regression gelernt haben, gilt weiter.
+Neu ist nur, auf welcher *Skala* die Koeffizienten zu lesen sind.
+:::
+
+
+:::{#exr-glm-zuordnen}
+### Welches Modell passt?
+Ordnen Sie jeder AV eine Zeile aus @tbl-glm zu:
+
+a) Klausur bestanden (ja/nein)
+b) Anzahl der Tore einer Mannschaft in einem Spiel
+c) Reaktionszeit in Millisekunden
+d) Anzahl richtig gelöster Aufgaben von insgesamt 20 $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+a) Binomial mit Logit (logistische Regression).
+b) Poisson mit Log; es gibt keine feste Obergrenze.
+c) Normal mit Identität. Reaktionszeiten sind allerdings oft schief verteilt; andere Verteilungen können besser passen.
+d) Binomial mit Logit, denn es geht um Treffer bei $n = 20$ Versuchen.
+:::
+
+
+
+## Wahrscheinlichkeit, Odds und Logit {.zentral}
+
+
+Welche Linkfunktion macht aus einer Wahrscheinlichkeit eine beliebige reelle Zahl?
+Das geht in zwei Schritten.
+
+
+### Schritt 1: Von der Wahrscheinlichkeit zu den Odds
+
+Odds kennen Sie schon aus @sec-post-konvergenz und vielleicht aus dem Wettbüro.
+
+::: {#def-odds}
+
+### Odds
+
+Die *Odds* (Chancen) eines Ereignisses sind das Verhältnis der Wahrscheinlichkeit, dass es eintritt, zur Wahrscheinlichkeit, dass es nicht eintritt:
+
+$$\text{Odds} = \frac{p}{1-p} \quad \square$$
+:::
+
+Bei $p = 0{,}8$ betragen die Odds $0{,}8/0{,}2 = 4$, also "4 zu 1": Auf vier Treffer kommt im Schnitt eine Niete.
+Odds sind nie negativ, aber nach oben unbegrenzt.
+Die Obergrenze sind wir damit los, die Untergrenze noch nicht.
+
+
+### Schritt 2: Von den Odds zum Logit
+
+::: {#def-logit}
+
+### Logit
+
+Der *Logit* (auch *Log-Odds*) ist der natürliche Logarithmus der Odds:
+
+$$\operatorname{logit}(p) = \log\left(\frac{p}{1-p}\right) \quad \square$$
+:::
+
+Der Logarithmus macht aus Zahlen zwischen 0 und 1 negative Zahlen.
+Damit ist auch die Untergrenze weg: Der Logit kann jeden Wert von $-\infty$ bis $+\infty$ annehmen, genau wie der lineare Prädiktor.
+
+
+### Und zurück: die logistische Funktion
+
+Nach der Modellrechnung wollen wir wieder eine Wahrscheinlichkeit haben.
+Dazu kehren wir beide Schritte um.
+
+::: {#thm-inv-logit}
+
+### Logistische Funktion
+
+Ist $L = \operatorname{logit}(p)$, so gilt:
+
+$$p = \frac{e^L}{1 + e^L} \quad \square$$
+:::
+
+Diese Umkehrfunktion des Logits heißt *logistische Funktion*; daher hat die logistische Regression ihren Namen.
+
+In R erledigen das zwei Funktionen: `qlogis()` macht aus $p$ den Logit, `plogis()` macht aus dem Logit wieder $p$.
+
+```{r}
+qlogis(0.8)  # p -> Logit
+plogis(1.39)  # Logit -> p
+```
+
+
+@tbl-logit und @fig-logit-kurve zeigen den Zusammenhang.
+
+```{r}
+#| echo: false
+#| label: tbl-logit
+#| tbl-cap: "Wahrscheinlichkeit, Odds und Logit im Vergleich"
+tibble(p = c(.01, .1, .25, .5, .75, .9, .99)) |>
+  mutate(Odds = p / (1 - p), Logit = qlogis(p)) |>
+  gt() |>
+  fmt_number(columns = c(p, Odds, Logit), decimals = 2)
+```
+
+```{r}
+#| echo: false
+#| label: fig-logit-kurve
+#| fig-cap: "Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1"
+#| fig-alt: "S-förmige Kurve: waagrecht der Logit von minus 6 bis 6, senkrecht die Wahrscheinlichkeit von 0 bis 1. Die Kurve verläuft links flach nahe 0, steigt in der Mitte steil an und nähert sich rechts der 1. Gestrichelte Linien markieren den Mittelpunkt beim Logit 0 und der Wahrscheinlichkeit 0,5."
+tibble(L = seq(-6, 6, by = .05), p = plogis(L)) |>
+  ggplot(aes(x = L, y = p)) +
+  referenzlinie(xintercept = 0) +
+  referenzlinie(yintercept = .5) +
+  geom_line(color = trendfarbe, linewidth = trend_linienbreite) +
+  scale_x_continuous(breaks = seq(-6, 6, by = 2)) +
+  scale_y_continuous(breaks = seq(0, 1, by = .25)) +
+  labs(x = "Logit", y = "Wahrscheinlichkeit p") +
+  tufte_aus()
+```
+
+Drei Dinge lohnt es sich zu merken:
+
+- Ein Logit von 0 entspricht $p = 0{,}5$. Ein negativer Logit heißt $p < 0{,}5$, ein positiver $p > 0{,}5$.
+- Ein Logit von 4 bedeutet schon "fast sicher" ($p \approx 0{,}98$), ein Logit von $-4$ "fast nie" ($p \approx 0{,}02$).
+- Die Kurve ist in der Mitte steil und außen flach. Derselbe Schritt auf der Logit-Skala bewirkt also *unterschiedlich große* Schritte in der Wahrscheinlichkeit. Das wird uns gleich noch beschäftigen.
+
+
+:::{#exr-logit-rechnen}
+### Umrechnen
+Die Wahrscheinlichkeit, eine Klausur zu bestehen, beträgt 75 %.
+
+a) Wie hoch sind die Odds?
+b) Wie hoch ist der Logit?
+c) Der Logit steigt um 1. Wie groß ist die Wahrscheinlichkeit jetzt? $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+a) $0{,}75/0{,}25 = 3$, also "3 zu 1".
+b) $\log(3) \approx 1{,}10$; in R: `qlogis(0.75)`.
+c) `plogis(1.10 + 1)` ergibt etwa 0,89.
+:::
+
+
+
+## Modelldefinition
+
+
+Jetzt setzen wir die Bausteine zusammen.
+Die AV ist binär, also nehmen wir die Binomialverteilung (@sec-bin-distrib).
+Da wir jeden Pinguin einzeln betrachten, gibt es pro Zeile nur *einen* Versuch, $n = 1$: Männchen oder nicht.
+Eine Binomialverteilung mit $n=1$ nennt man auch *Bernoulli-Verteilung*.
+Die Trefferwahrscheinlichkeit $p_i$ darf für jeden Pinguin anders sein; sie hängt von seinem Gewicht ab.
+
+
+::: {#thm-m-sex-masse}
+
+### Modelldefinition m_sex_masse
+
+$$
+\begin{aligned}
+\color{red}{\text{maennlich}_i} & \color{red}\sim \color{red}{\operatorname{Binomial}(1, p_i)} && \color{red}{\text{Likelihood}} \\
+\color[RGB]{0,158,115}{\operatorname{logit}(p_i)} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Linearer Prädiktor mit Link} } \\
+\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 1{,}5)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
+\color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 5)}  && \color{blue}{\text{Priori Regressionsgewicht}}
+\end{aligned}\quad \square
+$$
+:::
+
+Lesen Sie etwa so:
+
+>    "Ob Pinguin $i$ ein Männchen ist, gleicht einem Münzwurf mit der Trefferwahrscheinlichkeit $p_i$. Der Logit dieser Wahrscheinlichkeit ist eine lineare Funktion des (zentrierten) Gewichts."
+
+Vergleichen Sie das mit @thm-modm42. Zwei Dinge sind anders:
+
+1. Vor dem linearen Prädiktor steht jetzt $\operatorname{logit}(p_i)$ statt $\mu_i$.
+2. Es gibt *kein* $\sigma$ mehr. Wie stark binäre Daten streuen, liegt mit $p$ bereits fest: Bei $p = 0{,}5$ ist das Ergebnis maximal ungewiss, bei $p = 0{,}99$ ist es fast immer 1. Das Modell hat also nur zwei Parameter und braucht auch nur zwei Prioris.
+
+
+
+## Prioris auf der Logit-Skala
+
+
+### Flach ist nicht harmlos
+
+Warum haben wir für $\beta_0$ gerade $\operatorname{Normal}(0, 1{,}5)$ gewählt?
+Wäre eine breitere Priori-Verteilung wie $\operatorname{Normal}(0, 10)$ nicht bescheidener, weil sie weniger Vorwissen behauptet?
+
+Auf der Logit-Skala wirkt sie bescheiden. Aber uns interessiert, was die Priori-Verteilung über die *Wahrscheinlichkeit* sagt.
+Finden wir es heraus: Wir ziehen Werte für $\beta_0$ aus beiden Verteilungen und rechnen sie mit `plogis()` um.
+
+```{r}
+set.seed(42)
+prior_b0 <-
+  tibble(
+    breit = plogis(rnorm(1e5, mean = 0, sd = 10)),
+    moderat = plogis(rnorm(1e5, mean = 0, sd = 1.5)))
+```
+
+```{r}
+#| echo: false
+#| label: fig-prior-logit
+#| fig-cap: "Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1"
+#| fig-alt: "Zwei Histogramme der Wahrscheinlichkeit p von 0 bis 1. Links, bei Normal(0, 10), liegen hohe Säulen ganz am linken und rechten Rand, dazwischen ist fast nichts. Rechts, bei Normal(0, 1,5), verteilen sich die Säulen breit über den ganzen Bereich mit einem flachen Maximum in der Mitte."
+#| fig-asp: 0.5
+prior_b0 |>
+  pivot_longer(everything(), names_to = "priori", values_to = "p") |>
+  mutate(priori = factor(priori, levels = c("breit", "moderat"),
+                         labels = c("Normal(0, 10)", "Normal(0, 1.5)"))) |>
+  ggplot(aes(x = p)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 2)),
+                 breaks = seq(0, 1, by = .05)) +
+  facet_wrap(~ priori) +
+  scale_x_continuous(breaks = c(0, .5, 1)) +
+  labs(x = "Wahrscheinlichkeit p", y = "Anteil der Stichproben")
+```
+
+```{r}
+#| include: false
+extrem <- function(p) mean(p < .02 | p > .98) * 100
+extrem_breit <- extrem(prior_b0$breit)
+extrem_moderat <- extrem(prior_b0$moderat)
+```
+
+@fig-prior-logit zeigt eine Überraschung:
+Die breite Priori-Verteilung ist alles andere als bescheiden.
+Sie behauptet, dass ein Pinguin mittleren Gewichts *fast sicher* ein Männchen oder *fast sicher* ein Weibchen ist:
+`r dez(extrem_breit, 0)` % der Stichproben liegen unter 0,02 oder über 0,98.
+Bei der moderaten Priori-Verteilung sind es nur `r dez(extrem_moderat, 0)` %.
+
+::: {.callout-important}
+Eine Priori-Verteilung, die auf der Logit-Skala flach ist, ist auf der Skala der Wahrscheinlichkeit *nicht* flach.
+Prüfen Sie Prioris daher immer auf der Skala, auf der Sie denken [@mcelreath2020].
+:::
+
+
+### Die Priori-Verteilung für die Steigung
+
+Für $\beta_1$ gilt das Gleiche.
+Mit $\operatorname{Normal}(0, 5)$ halten wir Werte zwischen etwa $-10$ und $10$ für plausibel.
+Das klingt nach viel, aber die Einheit ist ein ganzes Kilogramm -- bei Adelie-Pinguinen ein riesiger Unterschied.
+Auf 100 Gramm gerechnet sind es etwa $\pm 1$ auf der Logit-Skala.
+Da unsere Priori-Verteilung bei 0 zentriert ist, legt sie auch nicht fest, ob schwere Pinguine eher Männchen oder eher Weibchen sind.
+
+@fig-prior-kurven zeigt je 50 Kurven, die vor dem Blick in die Daten denkbar sind (in der Überschrift steht jeweils zuerst die Priori-Verteilung für $\beta_0$, dann die für $\beta_1$).
+Mit breiten Prioris (links) springen die meisten Kurven schlagartig von 0 auf 1 oder umgekehrt, als gäbe es ein magisches Grenzgewicht.
+Mit unseren Prioris (rechts) sind sanfte wie steile, steigende wie fallende Kurven möglich.
+
+```{r}
+#| echo: false
+#| label: fig-prior-kurven
+#| fig-cap: "Je 50 Kurven aus den Priori-Verteilungen: Breite Prioris erwarten schlagartige Sprünge, moderate Prioris lassen viele Verläufe zu"
+#| fig-alt: "Zwei Diagramme mit je 50 dünnen grauen Kurven: waagrecht das Gewicht von etwa 2,8 bis 4,8 Kilogramm, senkrecht die Wahrscheinlichkeit für ein Männchen. Links, bei breiten Prioris, sind die meisten Kurven fast senkrechte Stufen zwischen 0 und 1. Rechts, bei moderaten Prioris, verlaufen viele Kurven sanfter, steigend oder fallend."
+#| fig-asp: 0.5
+set.seed(42)
+kurven <- function(sd_b0, sd_b1, name, n = 50) {
+  tibble(nr = 1:n, b0 = rnorm(n, 0, sd_b0), b1 = rnorm(n, 0, sd_b1), priori = name) |>
+    expand_grid(body_mass_kg = seq(min(adelie$body_mass_kg), max(adelie$body_mass_kg),
+                                   length.out = 200)) |>
+    mutate(p = plogis(b0 + b1 * (body_mass_kg - mw_adelie)))
+}
+bind_rows(
+  kurven(10, 50, "Normal(0, 10), Normal(0, 50)"),
+  kurven(1.5, 5, "Normal(0, 1.5), Normal(0, 5)")) |>
+  mutate(priori = fct_inorder(priori)) |>
+  ggplot(aes(x = body_mass_kg, y = p, group = nr)) +
+  geom_line(alpha = .35) +
+  facet_wrap(~ priori) +
+  scale_y_continuous(breaks = c(0, .5, 1)) +
+  labs(x = "Körpergewicht [kg]", y = "Pr(Männchen)") +
+  tufte_aus()
+```
+
+
+
+## Modell berechnen und befragen {.zentral}
+
+
+### `m_sex_masse`
+
+Der Aufruf unterscheidet sich kaum von dem, was Sie kennen.
+Neu ist nur `family = binomial()`.
+
+```{r}
+#| results: hide
+m_sex_masse <-
+  stan_glm(
+    maennlich ~ body_mass_kg_c,  # Regressionsformel
+    family = binomial(),  # binäre AV, Logit als Linkfunktion
+    prior = normal(0, 5),  # Regressionsgewicht (beta 1)
+    prior_intercept = normal(0, 1.5),  # beta 0
+    seed = 42,
+    refresh = 0,
+    data = adelie)
+
+parameters(m_sex_masse)
+```
+
+```{r}
+#| echo: false
+#| label: tbl-m-sex-masse
+#| tbl-cap: "Parameter von m_sex_masse (auf der Logit-Skala)"
+parameters(m_sex_masse) |>
+  select(1, 2, 4, 5) |>
+  print_md()
+```
+
+```{r}
+#| include: false
+post_sex <- as_tibble(m_sex_masse)
+b0 <- coef(m_sex_masse)[["(Intercept)"]]
+b1 <- coef(m_sex_masse)[["body_mass_kg_c"]]
+b1_eti <- quantile(post_sex$body_mass_kg_c, c(.025, .975))
+grenze_kg <- mw_adelie - b0 / b1
+```
+
+@tbl-m-sex-masse zeigt die Koeffizienten.
+$\beta_1$ ist deutlich positiv: Je schwerer ein Pinguin, desto größer die Wahrscheinlichkeit, dass er ein Männchen ist.
+Das 95-%-Intervall reicht von etwa `r dez(b1_eti[1])` bis `r dez(b1_eti[2])` und liegt damit weit von null entfernt.
+
+::: {.callout-caution}
+Lesen Sie die Koeffizienten *nicht* wie im linearen Modell.
+$\beta_1 =$ `r dez(b1, 2)` heißt nicht, dass die Wahrscheinlichkeit um `r dez(b1, 2)` steigt.
+Es ist der *Logit*, der pro Kilogramm um diesen Wert steigt.
+:::
+
+
+### Vorhersagen als Wahrscheinlichkeit
+
+Verständlicher wird das Modell, wenn wir es nach Wahrscheinlichkeiten fragen.
+Wie wahrscheinlich ist es, dass ein Adelie-Pinguin mit 3,0, 3,5, 4,0 bzw. 4,5 kg ein Männchen ist?
+
+Von Hand geht das so, hier für 4,0 kg mit den Punktschätzern:
+
+```{r}
+L <- coef(m_sex_masse)[1] +
+  coef(m_sex_masse)[2] * (4.0 - mean(adelie$body_mass_kg))
+plogis(L) |> unname()
+```
+
+Damit nutzen wir aber nur *einen* Wert pro Parameter und ignorieren die Ungewissheit.
+Die Funktion `posterior_epred()` macht die Rechnung für *jede* Stichprobe aus der Post-Verteilung und rechnet dabei gleich den Logit in eine Wahrscheinlichkeit um:
+
+```{r}
+neue_pinguine <-
+  tibble(body_mass_kg = c(3.0, 3.5, 4.0, 4.5)) |>
+  mutate(body_mass_kg_c = body_mass_kg - mean(adelie$body_mass_kg))
+
+p_post <- posterior_epred(m_sex_masse, newdata = neue_pinguine)
+dim(p_post)  # Zeilen: Stichproben; Spalten: neue Pinguine
+```
+
+Wie gewohnt fassen wir jede Spalte zusammen, s. @tbl-pred-sex.
+
+```{r}
+pred_sex <-
+  neue_pinguine |>
+  mutate(
+    p = apply(p_post, 2, median),
+    p_low = apply(p_post, 2, quantile, probs = .025),
+    p_high = apply(p_post, 2, quantile, probs = .975))
+```
+
+```{r}
+#| echo: false
+#| label: tbl-pred-sex
+#| tbl-cap: "Geschätzte Wahrscheinlichkeit, dass ein Adelie-Pinguin ein Männchen ist (Median und 95-%-Intervall)"
+pred_sex |>
+  select(`Gewicht (kg)` = body_mass_kg, `Pr(Männchen)` = p,
+         `untere Grenze` = p_low, `obere Grenze` = p_high) |>
+  gt() |>
+  fmt_number(columns = 1, decimals = 1) |>
+  fmt_number(columns = 2:4, decimals = 2)
+```
+
+
+@fig-sex-masse zeigt die Vorhersagen für alle Gewichte.
+Aus der Geraden ist eine S-Kurve geworden, die den erlaubten Bereich nie verlässt.
+Die Rauten zeigen den tatsächlichen Anteil der Männchen in Gewichtsklassen von je 250 Gramm: Die Kurve trifft sie recht gut.
+
+```{r}
+#| echo: false
+#| label: fig-sex-masse
+#| fig-cap: "Die logistische Regression bleibt zwischen 0 und 1 und passt zu den beobachteten Anteilen (Rauten: Anteil der Männchen pro Gewichtsklasse; Band: 95-%-Intervall)"
+#| fig-alt: "Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht, Punkte in zwei Bändern bei 0 und 1. Eine blaue S-Kurve mit schmalem Band steigt von nahe 0 bei 3 Kilogramm auf nahe 1 bei 4,5 Kilogramm und kreuzt 0,5 bei etwa 3,7 Kilogramm. Orange Rauten mit den beobachteten Anteilen liegen nahe an der Kurve."
+gitter <-
+  tibble(body_mass_kg = seq(min(adelie$body_mass_kg), max(adelie$body_mass_kg),
+                            length.out = 200)) |>
+  mutate(body_mass_kg_c = body_mass_kg - mw_adelie)
+p_gitter <- posterior_epred(m_sex_masse, newdata = gitter)
+gitter <- gitter |>
+  mutate(p = apply(p_gitter, 2, median),
+         lo = apply(p_gitter, 2, quantile, probs = .025),
+         hi = apply(p_gitter, 2, quantile, probs = .975))
+
+anteile <-
+  adelie |>
+  mutate(klasse = cut_width(body_mass_kg, width = .25, boundary = 0)) |>
+  group_by(klasse) |>
+  summarise(anteil = mean(maennlich), body_mass_kg = mean(body_mass_kg))
+
+gitter |>
+  ggplot(aes(x = body_mass_kg)) +
+  referenzlinie(yintercept = .5) +
+  geom_jitter(data = adelie, aes(y = maennlich), height = .03, width = 0, alpha = .3) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = trendfarbe, alpha = .2) +
+  geom_line(aes(y = p), color = trendfarbe, linewidth = trend_linienbreite) +
+  geom_point(data = anteile, aes(y = anteil), color = orange, shape = 18, size = 4, alpha = 1) +
+  scale_y_continuous(breaks = seq(0, 1, by = .25)) +
+  labs(x = "Körpergewicht [kg]", y = "Pr(Männchen)") +
+  tufte_aus()
+```
+
+Schneller geht es mit `easystats`: `estimate_relation(m_sex_masse) |> plot()` zeichnet eine ähnliche Abbildung in einer Zeile.
+
+
+### Wo kippt die Vorhersage?
+
+Bei welchem Gewicht sind beide Geschlechter gleich wahrscheinlich?
+Dort ist $p = 0{,}5$, der Logit also 0:
+
+$$0 = \beta_0 + \beta_1 \cdot \text{mass-c} \quad \Leftrightarrow \quad \text{mass-c} = -\frac{\beta_0}{\beta_1}$$
+
+Auch diese Größe hat eine Post-Verteilung, denn wir können sie für jede Stichprobe ausrechnen:
+
+```{r}
+m_sex_masse_post <- as_tibble(m_sex_masse)
+
+m_sex_masse_post |>
+  mutate(grenze_kg = mean(adelie$body_mass_kg) - `(Intercept)` / body_mass_kg_c) |>
+  summarise(
+    grenze = median(grenze_kg),
+    lo = quantile(grenze_kg, .025),
+    hi = quantile(grenze_kg, .975)) |>
+  display()
+```
+
+Adelie-Pinguine, die schwerer als etwa `r dez(grenze_kg, 2)` kg sind, sind laut Modell eher Männchen.
+
+
+
+## Koeffizienten deuten {.zentral}
+
+
+```{r}
+#| include: false
+or_100g <- exp(b1 / 10)
+or_kg <- exp(b1)
+```
+
+Wie erklärt man $\beta_1 =$ `r dez(b1, 2)` jemandem, der nicht in Logits denkt, also praktisch allen Menschen?
+Es gibt drei Möglichkeiten, s. @tbl-deutung.
+
+| Skala | Berechnung | Deutung (Unterschied von 100 g) | Überall gleich? |
+|:---|:---|:---|:---|
+| Logit | $\beta_1/10$ | Der Logit steigt um `r dez(b1 / 10, 2)`. | ja |
+| Odds Ratio | $e^{\beta_1/10}$ | Die Odds steigen um den Faktor `r dez(or_100g)`. | ja |
+| Wahrscheinlichkeit | Differenz zweier Werte aus `plogis()` | Hängt davon ab, wo man startet! | nein |
+
+: Drei Arten, einen Koeffizienten der logistischen Regression zu deuten {#tbl-deutung}
+
+Wir betrachten hier 100 Gramm statt eines ganzen Kilogramms, weil das ein realistischer Unterschied zwischen zwei Pinguinen ist.
+Das Teilen durch 10 ist erlaubt, denn auf der Logit-Skala ist der Zusammenhang linear.
+
+
+### Odds Ratio: der relative Effekt
+
+::: {#def-odds-ratio}
+
+### Odds Ratio
+
+Das *Odds Ratio* (Chancenverhältnis, OR) ist das Verhältnis zweier Odds.
+In der logistischen Regression gibt $e^{\beta_1}$ an, um welchen *Faktor* sich die Odds verändern, wenn die UV um eine Einheit steigt. $\square$
+:::
+
+Warum $e^{\beta_1}$? Weil eine Addition auf der Log-Skala einer Multiplikation auf der ursprünglichen Skala entspricht:
+
+$$\text{Odds}(x + 1) = e^{\beta_0 + \beta_1 (x+1)} = e^{\beta_0 + \beta_1 x} \cdot e^{\beta_1} = \text{Odds}(x) \cdot e^{\beta_1}$$
+
+Ein Odds Ratio von 1 bedeutet: kein Zusammenhang. Werte über 1 stehen für einen positiven, Werte unter 1 für einen negativen Zusammenhang.
+
+Für 100 Gramm mehr Gewicht erhalten wir:
+
+```{r}
+m_sex_masse_post |>
+  mutate(or_100g = exp(body_mass_kg_c/10)) |>
+  summarise(
+    or = median(or_100g),
+    lo = quantile(or_100g, .025),
+    hi = quantile(or_100g, .975)) |>
+  display()
+```
+
+Mit je 100 Gramm mehr Gewicht verdoppeln sich also in etwa die Odds, dass ein Adelie-Pinguin ein Männchen ist.
+
+
+### Wahrscheinlichkeit: der absolute Effekt
+
+Das Odds Ratio hat einen Haken: Es sagt nichts darüber, wie *wahrscheinlich* etwas ist.
+Verdoppelte Odds können viel oder fast nichts bedeuten.
+@tbl-absolut zeigt das für jeweils 100 Gramm mehr Gewicht.
+
+```{r}
+#| echo: false
+#| label: tbl-absolut
+#| tbl-cap: "Gleiches Odds Ratio, verschiedene absolute Effekte: was 100 Gramm mehr bewirken (Punktschätzer)"
+tab_absolut <-
+  tibble(von = c(3.0, 3.6, 4.4), bis = von + .1) |>
+  mutate(p_von = plogis(b0 + b1 * (von - mw_adelie)),
+         p_bis = plogis(b0 + b1 * (bis - mw_adelie)),
+         diff = p_bis - p_von,
+         or = (p_bis / (1 - p_bis)) / (p_von / (1 - p_von)))
+tab_absolut |>
+  gt() |>
+  cols_label(von = "von (kg)", bis = "bis (kg)", p_von = "Pr vorher", p_bis = "Pr nachher",
+             diff = "Unterschied", or = "Odds Ratio") |>
+  fmt_number(columns = c(von, bis, or), decimals = 1) |>
+  fmt_number(columns = c(p_von, p_bis, diff), decimals = 3)
+```
+
+In der Mitte der S-Kurve steigt die Wahrscheinlichkeit um rund `r dez(tab_absolut$diff[2] * 100, 0)` Prozentpunkte (von 3,6 auf 3,7 kg); an den Rändern tut sich kaum etwas.
+Das ist kein Fehler des Modells, sondern sinnvoll: Wo schon fast sicher ist, dass ein Pinguin ein Weibchen ist, ändern 100 Gramm daran wenig.
+
+::: {.callout-important}
+*Relative* Effekte (Odds Ratio) sind überall gleich, klingen aber leicht dramatisch.
+*Absolute* Effekte (Differenz der Wahrscheinlichkeiten) sind anschaulich, hängen aber vom Ausgangswert ab.
+Für praktische Entscheidungen zählt meist der absolute Effekt.
+Berichten Sie am besten beides.
+:::
+
+:::{#exm-relativ-absolut}
+### Doppeltes Risiko!
+Eine Schlagzeile lautet: "Medikament verdoppelt Thromboserisiko!"
+Steigt das Risiko von 1 auf 2 von 10 000 Personen, so ist das Risiko zwar doppelt so hoch, aber es ist nur eine Person mehr unter 10 000 betroffen.
+Steigt es von 20 % auf 40 %, sieht die Sache anders aus.
+Das *relative Risiko* beträgt beide Male 2.
+
+Achtung: Ein relatives Risiko ist das Verhältnis zweier *Wahrscheinlichkeiten*, ein Odds Ratio das Verhältnis zweier *Odds*.
+Bei seltenen Ereignissen sind beide fast gleich; beim Anstieg von 20 % auf 40 % beträgt das Odds Ratio dagegen $\frac{0{,}4/0{,}6}{0{,}2/0{,}8} \approx 2{,}7$. $\square$
+:::
+
+::: {.callout-tip}
+Faustregel [@gelman2021]: $\beta_1/4$ ist ungefähr der *größtmögliche* Anstieg der Wahrscheinlichkeit, wenn die UV um eine Einheit steigt.
+Die Regel taugt nur für kleine Effekte, denn eine Wahrscheinlichkeit kann nicht um mehr als 1 steigen.
+Für 100 Gramm ergibt sich $`r dez(b1 / 10, 2, mathe = TRUE)`/4 \approx `r dez(b1 / 40, 2, mathe = TRUE)`$, also höchstens etwa `r dez(b1 / 40 * 100, 0)` Prozentpunkte.
+:::
+
+
+### Vorsicht, Kausalität
+
+Macht Fressen männlich?
+Wohl kaum.
+Wenn überhaupt, dann beeinflusst das Geschlecht das Gewicht und nicht umgekehrt: `sex` $\rightarrow$ `body_mass`.
+Unser Modell ist trotzdem völlig in Ordnung, denn die Forschungsfrage zielt auf eine *Vorhersage*: Wir kennen das Gewicht und wollen das Geschlecht erraten.
+Dafür darf man auch "rückwärts" von der Wirkung auf die Ursache schließen.
+
+Ein Regressionskoeffizient verrät nicht, in welche Richtung die Ursache wirkt.
+Mehr dazu in @sec-kausal.
+
+
+
+## Mehrere Prädiktoren: Gewicht und Art
+
+
+Funktioniert unsere Waage auch, wenn wir *alle* Pinguinarten untersuchen?
+Neben Adelie gibt es im Datensatz noch die Arten Chinstrap und Gentoo.
+
+```{r}
+penguins_sex <-
+  penguins |>
+  drop_na(sex, body_mass_g) |>
+  mutate(
+    maennlich = ifelse(sex == "male", 1, 0),
+    body_mass_kg = body_mass_g / 1000,
+    body_mass_kg_c = body_mass_kg - mean(adelie$body_mass_kg))  # <1>
+```
+1. Wir zentrieren weiterhin am mittleren Gewicht der Adelie-Pinguine; so bleiben die Koeffizienten mit `m_sex_masse` vergleichbar.
+
+
+### Nur das Gewicht
+
+```{r}
+#| results: hide
+m_sex_alle <-
+  stan_glm(
+    maennlich ~ body_mass_kg_c,
+    family = binomial(),
+    prior = normal(0, 5),
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = penguins_sex)
+```
+
+```{r}
+coef(m_sex_alle)
+```
+
+Nanu? Der Koeffizient ist von `r dez(b1, 2)` auf `r dez(coef(m_sex_alle)[2], 2)` geschrumpft.
+Über alle Arten hinweg verrät das Gewicht offenbar viel weniger über das Geschlecht.
+
+
+### Gewicht und Art
+
+Vielleicht liegt es daran, dass sich die Arten im Gewicht unterscheiden.
+Nehmen wir die Art als zweite UV auf.
+Das geht genauso wie im linearen Modell.^[Im Hintergrund zentriert `stan_glm()` alle UV; `prior_intercept` bezieht sich auf den Achsenabschnitt dieses zentrierten Modells.]
+
+```{r}
+#| results: hide
+m_sex_art <-
+  stan_glm(
+    maennlich ~ body_mass_kg_c + species,
+    family = binomial(),
+    prior = normal(0, 5),
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = penguins_sex)
+
+parameters(m_sex_art)
+```
+```{r}
+#| echo: false
+#| label: tbl-m-sex-art
+#| tbl-cap: "Parameter von m_sex_art (auf der Logit-Skala); Referenzgruppe: Adelie"
+parameters(m_sex_art) |>
+  select(1, 2, 4, 5) |>
+  print_md()
+```
+
+```{r}
+#| include: false
+b_art <- coef(m_sex_art)
+p_art <- function(kg, art = "Adelie") {
+  unname(plogis(b_art[["(Intercept)"]] + b_art[["body_mass_kg_c"]] * (kg - mw_adelie) +
+    if (art == "Adelie") 0 else b_art[[paste0("species", art)]]))
+}
+grenze_gentoo <- mw_adelie - (b_art[["(Intercept)"]] + b_art[["speciesGentoo"]]) /
+  b_art[["body_mass_kg_c"]]
+```
+
+Jetzt ist der Koeffizient des Gewichts wieder groß, s. @tbl-m-sex-art.
+*Innerhalb* einer Art ist das Gewicht also sehr aufschlussreich.
+
+Der Koeffizient für Gentoo ist mit `r dez(b_art[["speciesGentoo"]])` stark negativ.
+Heißt das, unter den Gentoo-Pinguinen gibt es kaum Männchen?
+Nein! Der Koeffizient vergleicht Pinguine *gleichen Gewichts*.
+Ein Gentoo-Pinguin mit 3,7 kg wäre für seine Art ein Leichtgewicht und daher fast sicher ein Weibchen; ein Adelie-Pinguin mit 3,7 kg liegt genau im Mittelfeld.
+
+@fig-sex-art macht das anschaulich: Alle drei Kurven haben dieselbe Form, aber die Kurve der Gentoo ist nach rechts verschoben.
+Wiegt ein Pinguin 4,5 kg, so ist er als Adelie fast sicher ein Männchen ($p \approx `r dez(p_art(4.5), 3, mathe = TRUE)`$), als Gentoo nur mit einer Wahrscheinlichkeit von etwa `r dez(p_art(4.5, "Gentoo") * 100, 0)` %.
+
+```{r}
+#| echo: false
+#| label: fig-sex-art
+#| fig-cap: "4,5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig"
+#| fig-alt: "Drei S-Kurven der Wahrscheinlichkeit für ein Männchen in Abhängigkeit vom Gewicht, je eine pro Pinguinart. Die Kurven für Adelie (orange) und Chinstrap (blau) liegen fast übereinander und kreuzen 0,5 bei etwa 3,7 Kilogramm. Die Kurve für Gentoo (grün) liegt weit rechts und kreuzt 0,5 bei etwa 5 Kilogramm. Eine gestrichelte senkrechte Linie bei 4,5 Kilogramm trifft Adelie und Chinstrap nahe 1 und Gentoo nahe 0."
+gitter_art <-
+  penguins_sex |>
+  group_by(species) |>
+  reframe(body_mass_kg = seq(min(body_mass_kg), max(body_mass_kg), length.out = 150)) |>
+  mutate(body_mass_kg_c = body_mass_kg - mw_adelie)
+p_gitter_art <- posterior_epred(m_sex_art, newdata = gitter_art)
+gitter_art <- gitter_art |>
+  mutate(p = apply(p_gitter_art, 2, median),
+         lo = apply(p_gitter_art, 2, quantile, probs = .025),
+         hi = apply(p_gitter_art, 2, quantile, probs = .975))
+
+farben_art <- c(Adelie = orange, Chinstrap = blue, Gentoo = green)
+formen_art <- c(Adelie = 16, Chinstrap = 17, Gentoo = 15)
+label_art <- tibble(
+  species = c("Adelie", "Chinstrap", "Gentoo"),
+  body_mass_kg = c(3.42, 3.85, 5.15),
+  p = c(.62, .38, .38),
+  hjust = c(1, 0, 0))
+
+gitter_art |>
+  ggplot(aes(x = body_mass_kg, color = species)) +
+  referenzlinie(xintercept = 4.5) +
+  geom_jitter(data = penguins_sex, aes(y = maennlich, shape = species),
+              height = .03, width = 0, alpha = .3) +
+  geom_ribbon(aes(ymin = lo, ymax = hi, fill = species), alpha = .2, color = NA) +
+  geom_line(aes(y = p), linewidth = trend_linienbreite) +
+  geom_text(data = label_art,
+            aes(y = p, label = species, hjust = hjust, color = I(textfarbe(farben_art[species]))),
+            fontface = "bold") +
+  scale_color_manual(values = farben_art, guide = "none") +
+  scale_fill_manual(values = farben_art, guide = "none") +
+  scale_shape_manual(values = formen_art, guide = "none") +
+  scale_y_continuous(breaks = seq(0, 1, by = .25)) +
+  labs(x = "Körpergewicht [kg]",
+       y = paste0("Pr(Männchen) für ",
+                  gruppen_schluessel(names(farben_art), unname(farben_art), unname(formen_art)))) +
+  tufte_aus()
+```
+
+Wer die Art weglässt, wirft leichte Gentoo-Weibchen und schwere Adelie-Männchen in einen Topf.
+Ein ähnliches Gewicht, aber verschiedenes Geschlecht: Kein Wunder, dass `m_sex_alle` daraus nicht schlau wird.
+
+::: {.callout-note}
+Auch in der logistischen Regression gilt: Ein Koeffizient zeigt den Zusammenhang *bei Konstanthalten der übrigen UV*.
+Und er kann sich stark ändern, wenn weitere UV hinzukommen.
+Welche UV ins Modell gehören, ist eine inhaltliche Frage; bei Kausalfragen hilft ein Kausalmodell (@sec-kausal).
+:::
+
+
+:::{#exr-sex-grenze-gentoo}
+### Grenzgewicht für Gentoo
+Ab welchem Gewicht ist ein Gentoo-Pinguin laut `m_sex_art` eher ein Männchen?
+Nutzen Sie die Koeffizienten aus @tbl-m-sex-art; das mittlere Gewicht der Adelie-Pinguine beträgt `r dez(mw_adelie, 2)` kg. $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+Gesucht ist das Gewicht, bei dem der Logit 0 beträgt.
+Für Gentoo lautet die Gleichung $0 = \beta_0 + \beta_{\text{Gentoo}} + \beta_1 \cdot \text{mass-c}$, also
+$\text{mass-c} = -(\beta_0 + \beta_{\text{Gentoo}})/\beta_1$.
+
+```{r}
+b <- coef(m_sex_art)
+mean(adelie$body_mass_kg) -
+  unname((b["(Intercept)"] + b["speciesGentoo"]) / b["body_mass_kg_c"])
+```
+
+Ab etwa `r dez(grenze_gentoo)` kg ist ein Gentoo eher ein Männchen.
+:::
+
+
+
+## Aggregierte Daten: Treffer pro Gruppe
+
+
+Bisher stand jede Zeile des Datensatzes für *einen* Pinguin.
+Oft liegen binäre Daten aber schon *zusammengezählt* vor: 17 von 25 haben bestanden, 6 von 9 Würfen zeigen Wasser.
+Der Globusversuch war genau so ein Fall.
+
+Dieselbe Regression funktioniert auch damit.
+Zählen wir für jedes Gewicht, wie viele Männchen und Weibchen es gibt:
+
+```{r}
+adelie_agg <-
+  adelie |>
+  group_by(body_mass_kg_c) |>
+  summarise(
+    n_m = sum(maennlich),  # Anzahl Männchen
+    n_w = n() - n_m)  # Anzahl Weibchen
+
+nrow(adelie)
+nrow(adelie_agg)
+```
+
+Aus `r nrow(adelie)` Zeilen sind `r nrow(adelie_agg)` geworden.
+Im Modell steht jetzt $n_i$ statt 1 in der Binomialverteilung:
+
+$$\text{n}_{\text{m},i} \sim \operatorname{Binomial}(n_i, p_i)$$
+
+In R gibt man links der Tilde Treffer und Nieten als zwei Spalten an:
+
+```{r}
+#| results: hide
+m_sex_agg <-
+  stan_glm(
+    cbind(n_m, n_w) ~ body_mass_kg_c,  # Treffer, Nieten
+    family = binomial(),
+    prior = normal(0, 5),
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = adelie_agg)
+```
+
+```{r}
+coef(m_sex_agg)  # aggregierte Daten
+coef(m_sex_masse)  # ein Pinguin pro Zeile
+```
+
+Die Koeffizienten stimmen bis auf kleine, zufallsbedingte Abweichungen beim Ziehen der Stichproben überein.
+Das muss so sein: Für das Modell zählt nur, wie viele Treffer es bei welchem Gewicht gab, nicht, in welcher Reihenfolge sie notiert wurden.
+
+::: {.callout-note}
+Der Globusversuch lässt sich als logistische Regression *ohne UV* auffassen: `cbind(6, 3) ~ 1`.
+$\beta_0$ ist dann der Logit des Wasseranteils.
+So schließt sich der Kreis von den ersten Bayes-Modellen zur Regression.
+:::
+
+
+
+## Modellgüte und ROPE
+
+
+### Trefferquote
+
+Ein $\sigma$ als Maß für den typischen Vorhersagefehler gibt es hier nicht.
+Dafür können wir einfach zählen, wie oft das Modell richtig liegt.
+Wir sagen "Männchen" vorher, wenn $p > 0{,}5$ ist.
+
+```{r}
+adelie |>
+  mutate(
+    p = fitted(m_sex_masse),
+    vorhersage = ifelse(p > 0.5, 1, 0)) |>
+  summarise(trefferquote = mean(vorhersage == maennlich)) |>
+  display()
+```
+
+```{r}
+#| include: false
+treffer <- mean((fitted(m_sex_masse) > .5) == (adelie$maennlich == 1))
+```
+
+Das Modell ordnet rund `r dez(treffer * 100, 0)` % der Pinguine richtig zu.
+Ist das gut?
+Wie in @def-r2 lautet die Gegenfrage: *besser als welches Modell?*
+Das Nullmodell rät immer die häufigere Kategorie.
+Hier sind beide Geschlechter gleich häufig, es läge also in 50 % der Fälle richtig.
+
+::: {.callout-caution}
+Eine Trefferquote ohne Vergleichswert ist wertlos.
+Wenn nur 1 % aller Personen eine Krankheit haben, erreicht die Vorhersage "alle gesund" eine Trefferquote von 99 % -- und ist völlig nutzlos.
+Außerdem haben wir das Modell an denselben Daten geprüft, an denen es geschätzt wurde; für neue Pinguine ist die Trefferquote vermutlich etwas niedriger.
+:::
+
+
+### Bayes-R-Quadrat
+
+Auch für die logistische Regression lässt sich ein Bayes-$R^2$ mit Post-Verteilung berechnen:
+
+```{r}
+r2(m_sex_masse)
+```
+
+Es vergleicht, wie stark die vorhergesagten Wahrscheinlichkeiten $p_i$ streuen, mit der Streuung, die bei binären Daten unvermeidlich übrig bleibt.
+Werte aus logistischen Regressionen sollte man nicht direkt mit denen aus linearen Modellen vergleichen.
+
+
+### ROPE
+
+Auch das ROPE-Verfahren (@sec-rope) funktioniert wie gewohnt:
+
+```{r}
+rope(m_sex_masse) |> display()
+```
+
+Für logistische Modelle wählt `rope()` automatisch andere Grenzen, nämlich $\pm 0{,}18$ auf der *Logit-Skala*.
+Das entspricht einem Odds Ratio von etwa 1,2 bzw. 0,83.
+Ob das in Ihrem Fall "praktisch null" ist, müssen wie immer Sie entscheiden, und zwar passend zur Einheit der UV.
+Hier liegt die Post-Verteilung von $\beta_1$ komplett außerhalb des ROPE: Wir verwerfen die Praktisch-Null-Hypothese.
+
+
+
+## Fazit
+
+
+Die logistische Regression ist kein neues Verfahren, sondern das vertraute lineare Modell mit zwei ausgetauschten Bausteinen: Binomialverteilung statt Normalverteilung, Logit statt Identität.
+Beide sind Mitglieder derselben Familie, der *verallgemeinerten linearen Modelle*.
+
+Das Wichtigste in Kürze:
+
+- Für binäre AV nutzt man die Binomialverteilung mit der Logit-Linkfunktion, in R: `family = binomial()`.
+- Die Koeffizienten stehen auf der Logit-Skala. $e^{\beta}$ ergibt ein Odds Ratio (relativer Effekt), `plogis()` führt zurück zur Wahrscheinlichkeit (absoluter Effekt).
+- Flache Prioris auf der Logit-Skala sind auf der Skala der Wahrscheinlichkeit extrem. Prüfen Sie Prioris dort, wo Sie denken.
+- Am besten verstehen Sie ein GLM, indem Sie Vorhersagen berechnen und zeichnen, statt auf Koeffizienten zu starren.
+
+Im nächsten Kapitel wenden wir das gesamte Handwerkszeug auf typische Forschungsfragen an, darunter auch eine mit binärer AV.
+
+
+:::{#exr-ausstieg-logist}
+### Ausstieg: Erklären Sie es Ihrer Großmutter
+Erklären Sie in höchstens drei Sätzen und ohne die Wörter "Logit" und "Odds", was eine logistische Regression macht. $\square$
+:::
+
+
+Eine ausführlichere Darstellung von GLMs finden Sie bei @mcelreath2020, Kap. 10 und 11; dort werden auch Modelle für Zählvariablen und für AV mit mehr als zwei Kategorien besprochen.
+@kurz2021 setzt die Beispiele mit dem Tidyverse um.
+Einen praxisnahen Zugang zur logistischen Regression bieten @gelman2021, Kap. 13 und 14.
+
+
+
+## Aufgaben
+
+
+### Papier-und-Bleistift-Aufgaben
+
+1. [odds1](https://sebastiansauer.github.io/datenwerk/posts/odds1/)
+2. [display-logist1](https://sebastiansauer.github.io/datenwerk/posts/display-logist1/)
+
+
+:::{#exr-logist-mehrfach}
+### Richtig oder falsch?
+Beurteilen Sie die folgenden Aussagen zur logistischen Regression.
+
+a) Ein Koeffizient von $\beta_1 = 0$ entspricht einem Odds Ratio von 0.
+b) Ein Logit von $-2$ bedeutet, dass die Wahrscheinlichkeit negativ ist.
+c) Das allgemeine lineare Modell ist ein Spezialfall des verallgemeinerten linearen Modells.
+d) Steigt die UV um eine Einheit, so ändert sich die Wahrscheinlichkeit immer um denselben Betrag.
+e) Das Modell `m_sex_masse` hat drei Parameter: $\beta_0$, $\beta_1$ und $\sigma$. $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+a) Falsch. $e^0 = 1$; ein Odds Ratio von 1 bedeutet "kein Zusammenhang".
+b) Falsch. `plogis(-2)` ergibt etwa 0,12. Negativ ist nur der Logit.
+c) Richtig, nämlich mit Normalverteilung und Identität als Linkfunktion.
+d) Falsch. Das gilt für den Logit, nicht für die Wahrscheinlichkeit.
+e) Falsch. Es gibt kein $\sigma$, das Modell hat zwei Parameter.
+:::
+
+
+### Aufgaben, für die man einen Computer braucht
+
+
+:::{#exr-logist-chinstrap}
+### Chinstrap: Schnabel statt Waage
+Ihre Waage ist kaputt, aber Sie haben ein Lineal dabei.
+Wie gut lässt sich bei *Chinstrap*-Pinguinen anhand der Schnabellänge (`bill_length_mm`) erkennen, ob es ein Männchen ist?
+
+a) Formulieren Sie das Modell mit sinnvollen Priori-Verteilungen und berechnen Sie es. Zentrieren Sie die UV.
+b) Wie verändern sich die Odds pro Millimeter Schnabellänge?
+c) Wie wahrscheinlich ist ein Chinstrap mit einer Schnabellänge von 50 mm ein Männchen?
+d) Vergleichen Sie die Trefferquote mit der des Nullmodells. $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+```{r}
+chinstrap <-
+  penguins |>
+  filter(species == "Chinstrap") |>
+  drop_na(sex, bill_length_mm) |>
+  mutate(
+    maennlich = ifelse(sex == "male", 1, 0),
+    bill_length_c = bill_length_mm - mean(bill_length_mm))
+
+m_chinstrap <-
+  stan_glm(
+    maennlich ~ bill_length_c,
+    family = binomial(),
+    prior = normal(0, 1),  # pro mm
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = chinstrap)
+
+# b) Odds Ratio pro mm:
+exp(coef(m_chinstrap)["bill_length_c"])
+
+# c) Wahrscheinlichkeit bei 50 mm:
+posterior_epred(
+  m_chinstrap,
+  newdata = tibble(bill_length_c = 50 - mean(chinstrap$bill_length_mm))) |>
+  median()
+
+# d) Trefferquote; das Nullmodell erreicht 0.5:
+mean((fitted(m_chinstrap) > 0.5) == (chinstrap$maennlich == 1))
+```
+:::
+
+
+:::{#exr-logist-priori}
+### Was bewirkt die Priori-Verteilung?
+Berechnen Sie `m_sex_masse` erneut, einmal mit `prior = normal(0, 1)` und einmal mit `prior = normal(0, 50)`.
+Wie verändert sich $\beta_1$? Erklären Sie den Unterschied. $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+```{r}
+m_eng <- update(m_sex_masse, prior = normal(0, 1), refresh = 0)
+m_weit <- update(m_sex_masse, prior = normal(0, 50), refresh = 0)
+
+coef(m_eng)["body_mass_kg_c"]
+coef(m_weit)["body_mass_kg_c"]
+```
+
+Die enge Priori-Verteilung hält Werte über 2 oder 3 für kaum möglich und zieht $\beta_1$ stark in Richtung null.
+Für einen Prädiktor, dessen Einheit ein ganzes Kilogramm ist, ist sie zu streng.
+Die weite Priori-Verteilung lässt die Daten fast allein entscheiden; dadurch fällt $\beta_1$ etwas größer aus als in `m_sex_masse`.
+:::
