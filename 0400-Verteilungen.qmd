@@ -1418,7 +1418,7 @@ gg_exp <- function(r, max_x = NULL, probs = c(0.05, .25, .50, .75, .95)) {
 
 ::: {.content-visible when-format="html"}
 
-Interaktiv (HTML): Verändern Sie $\lambda$ (0,05 bis 10) und beobachten Sie, wie sich Kurve und Quantile verschieben.
+Interaktiv (HTML): Verändern Sie $\lambda$ (0.05 bis 10) und beobachten Sie, wie sich Kurve und Quantile verschieben.
 
 ```{r}
 #| label: exp-ojs-daten
@@ -1443,7 +1443,7 @@ viewof exp_lambda = Inputs.range([0.05, 10], {label: "lambda (Rate)", step: 0.05
   const qs = probs.map(p => ({p, q: -Math.log(1 - p) / r, d: r * Math.exp(-r * (-Math.log(1 - p) / r))}));
   const xmax = qs[4].q * 1.5;
   const kurve = Array.from({length: 201}, (_, i) => {const x = xmax * i / 200; return {x, d: r * Math.exp(-r * x)};});
-  const fmt = (v) => v.toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const fmt = (v) => v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/,/g, "\u202f");
   const plot = Plot.plot({
     width: Math.min(width, 720), height: 360, marginLeft: 20,
     x: {label: "Streuungsparameter (σ)", domain: [0, xmax]},
@@ -1455,7 +1455,7 @@ viewof exp_lambda = Inputs.range([0.05, 10], {label: "lambda (Rate)", step: 0.05
       Plot.ruleY([0])
     ]
   });
-  return html`<div>${plot}<p style="text-align:center"><em>Exp(${r.toLocaleString("de-DE")}): Median (Md) = ${fmt(Math.log(2) / r)}, Mittelwert = ${fmt(1 / r)}</em></p></div>`;
+  return html`<div>${plot}<p style="text-align:center"><em>Exp(${r.toLocaleString("en-US").replace(/,/g, "\u202f")}): Median (Md) = ${fmt(Math.log(2) / r)}, Mittelwert = ${fmt(1 / r)}</em></p></div>`;
 }
 ```
 
@@ -1536,7 +1536,7 @@ Probieren Sie verschiedene Werte für die Rate $\lambda$ aus und beobachten Sie,
 ```{webr}
 lambda <- 1/8
 
-qexp(p = c(0.025, .50, .975), rate = lambda)  # 2,5%-, 50%-, 97,5%-Quantil
+qexp(p = c(0.025, .50, .975), rate = lambda)  # 2.5%-, 50%-, 97.5%-Quantil
 
 curve(dexp(x, rate = lambda), from = 0, to = qexp(.99, rate = lambda),
       xlab = "x", ylab = "Dichte")

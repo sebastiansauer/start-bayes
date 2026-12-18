@@ -1471,8 +1471,8 @@ $`r Pr_nicht_keine_Bohne`$.] $\square$
 ### Test positiv, und jetzt?
 
 Eine Krankheit betrifft 1 % der Bevölkerung (*Prävalenz*).
-Ein Test erkennt Kranke mit 90 % Wahrscheinlichkeit (*Sensitivität*, $Pr(\text{positiv} | \text{krank}) = 0{,}9$)
-und erkennt Gesunde mit 91 % Wahrscheinlichkeit als gesund (*Spezifität*, $Pr(\text{negativ} | \text{gesund}) = 0{,}91$).
+Ein Test erkennt Kranke mit 90 % Wahrscheinlichkeit (*Sensitivität*, $Pr(\text{positiv} | \text{krank}) = 0.9$)
+und erkennt Gesunde mit 91 % Wahrscheinlichkeit als gesund (*Spezifität*, $Pr(\text{negativ} | \text{gesund}) = 0.91$).
 Jemand testet positiv. Wie groß ist die Wahrscheinlichkeit, dass die Person tatsächlich krank ist, also $Pr(\text{krank} | \text{positiv})$?
 
 Das Raster zeigt 1000 Personen. Zählen Sie die positiv Getesteten (farbig): Wie viele davon sind wirklich krank (ausgefüllt)?
@@ -1517,7 +1517,7 @@ viewof ppv_spez = Inputs.range([50, 100], {label: "Spezifität [%]", step: 1, va
     ]
   });
   const pos = tp + fp;
-  const ppv = pos ? (100 * tp / pos).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " %" : "–";
+  const ppv = pos ? (100 * tp / pos).toLocaleString("en-US", {maximumFractionDigits: 1}).replace(/,/g, "\u202f") + " %" : "–";
   return html`<div>${plot}<p style="text-align:center; margin-top:0.5rem"><em>${pos} Personen testen positiv, davon sind ${tp} krank: <b>Pr(krank | positiv) = ${ppv}</b></em></p></div>`;
 }
 ```
@@ -1559,7 +1559,7 @@ options(op)
 Unter den `r tp + fp` positiv Getesteten sind nur `r tp` wirklich krank.
 Also gilt $Pr(\text{krank} | \text{positiv}) = \frac{`r tp`}{`r tp + fp`} \approx `r round(100 * tp / (tp + fp), 1)`\,\%$.
 Obwohl der Test recht genau ist, ist ein positives Ergebnis bei einer seltenen Krankheit meist ein *falscher Alarm*:
-$Pr(\text{positiv} | \text{krank}) = 0{,}9$ ist etwas ganz anderes als $Pr(\text{krank} | \text{positiv})$.
+$Pr(\text{positiv} | \text{krank}) = 0.9$ ist etwas ganz anderes als $Pr(\text{krank} | \text{positiv})$.
 Der Nenner `r tp + fp` entspricht der totalen Wahrscheinlichkeit, positiv zu testen: über Kranke und Gesunde summiert. $\square$
 :::
 
