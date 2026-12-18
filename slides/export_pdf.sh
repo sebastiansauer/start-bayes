@@ -28,6 +28,7 @@ decks=(
   0900-lineare-modelle
   1000-metrische-AV
   1050-Schaetzen-Testen
+  1070-logistische-regression
   1150-konfundierung
   1180-kausalatome
   1200-abschluss
