@@ -81,8 +81,8 @@ adelie <- penguins |>
 
 | Geschlecht | n  | MW (kg) | SD (kg) |
 |:-----------|---:|--------:|--------:|
-| Männchen   | 73 | 4,04    | 0,35    |
-| Weibchen   | 73 | 3,37    | 0,27    |
+| Männchen   | 73 | 4.04    | 0.35    |
+| Weibchen   | 73 | 3.37    | 0.27    |
 
 ::: footer
 Warum nicht einfach eine Gerade?
@@ -93,7 +93,7 @@ Warum nicht einfach eine Gerade?
 ::: {.callout-note}
 Der *Mittelwert* einer Variablen, die nur aus Nullen und Einsen besteht, ist der *Anteil* der Einsen.
 
-73 von 146 Pinguinen sind Männchen $\rightarrow$ Mittelwert von `maennlich` = 0,5.
+73 von 146 Pinguinen sind Männchen $\rightarrow$ Mittelwert von `maennlich` = 0.5.
 :::
 
 ::: {.fragment}
@@ -113,7 +113,7 @@ Warum nicht einfach eine Gerade?
 ::: {.column width="45%"}
 `stan_glm(maennlich ~ body_mass_kg_c, data = adelie)`
 
-1. Vorhersagen von −0,19 bis 1,36 — als **Wahrscheinlichkeit** Unsinn
+1. Vorhersagen von −0.19 bis 1.36 — als **Wahrscheinlichkeit** Unsinn
 2. Annahme: Daten streuen **normalverteilt** mit konstantem $\sigma$ um die Gerade — die Daten sind aber nur 0 oder 1
 
 ::: {.fragment}
@@ -212,7 +212,7 @@ Die *Odds* (Chancen) eines Ereignisses sind das Verhältnis der Wahrscheinlichke
 $$\text{Odds} = \frac{p}{1-p}$$
 :::
 
-- Beispiel: $p = 0{,}8$ $\rightarrow$ Odds $= 0{,}8/0{,}2 = 4$, also "4 zu 1"
+- Beispiel: $p = 0.8$ $\rightarrow$ Odds $= 0.8/0.2 = 4$, also "4 zu 1"
 - Odds sind nie negativ, aber nach oben unbegrenzt
 - Obergrenze weg — Untergrenze (0) noch nicht
 
@@ -260,13 +260,13 @@ Wahrscheinlichkeit, Odds und Logit
 ::: {.column width="35%"}
 | $p$  | Odds  | Logit |
 |-----:|------:|------:|
-| 0,01 | 0,01  | −4,60 |
-| 0,10 | 0,11  | −2,20 |
-| 0,25 | 0,33  | −1,10 |
-| 0,50 | 1,00  | 0,00  |
-| 0,75 | 3,00  | 1,10  |
-| 0,90 | 9,00  | 2,20  |
-| 0,99 | 99,00 | 4,60  |
+| 0.01 | 0.01  | −4.60 |
+| 0.10 | 0.11  | −2.20 |
+| 0.25 | 0.33  | −1.10 |
+| 0.50 | 1.00  | 0.00  |
+| 0.75 | 3.00  | 1.10  |
+| 0.90 | 9.00  | 2.20  |
+| 0.99 | 99.00 | 4.60  |
 :::
 ::: {.column width="65%"}
 ![Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1](../1070-logistische-regression_files/figure-html/fig-logit-kurve-1.png){width="100%"}
@@ -279,12 +279,12 @@ Wahrscheinlichkeit, Odds und Logit
 
 ## Drei Dinge zum Merken
 
-- Logit 0 $\leftrightarrow$ $p = 0{,}5$; negativer Logit: $p < 0{,}5$, positiver: $p > 0{,}5$
-- Logit 4: "fast sicher" ($p \approx 0{,}98$); Logit $-4$: "fast nie" ($p \approx 0{,}02$)
+- Logit 0 $\leftrightarrow$ $p = 0.5$; negativer Logit: $p < 0.5$, positiver: $p > 0.5$
+- Logit 4: "fast sicher" ($p \approx 0.98$); Logit $-4$: "fast nie" ($p \approx 0.02$)
 - Die Kurve ist in der Mitte steil und außen flach: Derselbe Schritt auf der Logit-Skala bewirkt **unterschiedlich große** Schritte in der Wahrscheinlichkeit
 
 ::: {.fragment}
-Kurz nachrechnen: $p = 0{,}75$ $\rightarrow$ Odds $= 3$ $\rightarrow$ Logit $= \log 3 \approx 1{,}10$. Steigt der Logit um 1: `plogis(2.10)` $\approx 0{,}89$.
+Kurz nachrechnen: $p = 0.75$ $\rightarrow$ Odds $= 3$ $\rightarrow$ Logit $= \log 3 \approx 1.10$. Steigt der Logit um 1: `plogis(2.10)` $\approx 0.89$.
 :::
 
 ::: footer
@@ -310,7 +310,7 @@ $$
 \begin{aligned}
 \color{red}{\text{maennlich}_i} & \color{red}\sim \color{red}{\operatorname{Binomial}(1, p_i)} && \color{red}{\text{Likelihood}} \\
 \color[RGB]{0,158,115}{\operatorname{logit}(p_i)} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Linearer Prädiktor mit Link} } \\
-\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 1{,}5)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
+\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 1.5)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
 \color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 5)}  && \color{blue}{\text{Priori Regressionsgewicht}}
 \end{aligned}
 $$
@@ -328,7 +328,7 @@ Modelldefinition
 2. Es gibt **kein $\sigma$** mehr
 
 ::: {.fragment}
-Wie stark binäre Daten streuen, liegt mit $p$ bereits fest: Bei $p = 0{,}5$ ist das Ergebnis maximal ungewiss, bei $p = 0{,}99$ fast immer 1.
+Wie stark binäre Daten streuen, liegt mit $p$ bereits fest: Bei $p = 0.5$ ist das Ergebnis maximal ungewiss, bei $p = 0.99$ fast immer 1.
 
 $\rightarrow$ Nur zwei Parameter, nur zwei Prioris.
 :::
@@ -341,7 +341,7 @@ Modelldefinition
 
 ## Flach ist nicht harmlos {.smaller}
 
-Ist $\operatorname{Normal}(0, 10)$ für $\beta_0$ nicht "bescheidener" als $\operatorname{Normal}(0, 1{,}5)$? Prüfen wir es auf der Skala der Wahrscheinlichkeit:
+Ist $\operatorname{Normal}(0, 10)$ für $\beta_0$ nicht "bescheidener" als $\operatorname{Normal}(0, 1.5)$? Prüfen wir es auf der Skala der Wahrscheinlichkeit:
 
 ```r
 prior_b0 <- tibble(
@@ -351,7 +351,7 @@ prior_b0 <- tibble(
 
 ![Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1](../1070-logistische-regression_files/figure-html/fig-prior-logit-1.png){width="65%"}
 
-Breite Priori: 70 % der Stichproben liegen unter 0,02 oder über 0,98 — moderate Priori: nur 1 %.
+Breite Priori: 70 % der Stichproben liegen unter 0.02 oder über 0.98 — moderate Priori: nur 1 %.
 
 ::: footer
 Prioris auf der Logit-Skala
@@ -404,8 +404,8 @@ parameters(m_sex_masse)
 
 | Parameter        | Median | 95 %-CI        |
 |:-----------------|-------:|:---------------|
-| (Intercept)      | 0,19   | (−0,31; 0,71)  |
-| body_mass_kg_c   | 7,55   | (5,37; 10,12)  |
+| (Intercept)      | 0.19   | (−0.31; 0.71)  |
+| body_mass_kg_c   | 7.55   | (5.37; 10.12)  |
 
 ::: footer
 Modell berechnen und befragen
@@ -414,11 +414,11 @@ Modell berechnen und befragen
 ## Koeffizienten auf der Logit-Skala
 
 - $\beta_1$ ist deutlich positiv: Je schwerer ein Pinguin, desto wahrscheinlicher ist er ein Männchen
-- 95 %-Intervall: etwa 5,4 bis 10,1 — weit von null entfernt
+- 95 %-Intervall: etwa 5.4 bis 10.1 — weit von null entfernt
 
 ::: {.callout-caution}
 Lesen Sie die Koeffizienten *nicht* wie im linearen Modell.
-$\beta_1 = 7{,}55$ heißt nicht, dass die Wahrscheinlichkeit um 7,55 steigt.
+$\beta_1 = 7.55$ heißt nicht, dass die Wahrscheinlichkeit um 7.55 steigt.
 Es ist der *Logit*, der pro Kilogramm um diesen Wert steigt.
 :::
 
@@ -428,7 +428,7 @@ Modell berechnen und befragen
 
 ## Vorhersagen als Wahrscheinlichkeit {.smaller}
 
-Von Hand, für 4,0 kg mit den Punktschätzern:
+Von Hand, für 4.0 kg mit den Punktschätzern:
 
 ```r
 L <- coef(m_sex_masse)[1] +
@@ -455,10 +455,10 @@ Modell berechnen und befragen
 
 | Gewicht (kg) | Pr(Männchen) | untere Grenze | obere Grenze |
 |-------------:|-------------:|--------------:|-------------:|
-| 3,0          | 0,01         | 0,00          | 0,03         |
-| 3,5          | 0,21         | 0,11          | 0,32         |
-| 4,0          | 0,92         | 0,82          | 0,97         |
-| 4,5          | 1,00         | 0,99          | 1,00         |
+| 3.0          | 0.01         | 0.00          | 0.03         |
+| 3.5          | 0.21         | 0.11          | 0.32         |
+| 4.0          | 0.92         | 0.82          | 0.97         |
+| 4.5          | 1.00         | 0.99          | 1.00         |
 
 Median und 95 %-Intervall pro Spalte von `p_post`, z. B. `apply(p_post, 2, median)`.
 
@@ -478,7 +478,7 @@ Modell berechnen und befragen
 
 ## Wo kippt die Vorhersage? {.smaller}
 
-Beide Geschlechter gleich wahrscheinlich: $p = 0{,}5$, also Logit $= 0$:
+Beide Geschlechter gleich wahrscheinlich: $p = 0.5$, also Logit $= 0$:
 
 $$0 = \beta_0 + \beta_1 \cdot \text{mass-c} \quad \Leftrightarrow \quad \text{mass-c} = -\frac{\beta_0}{\beta_1}$$
 
@@ -495,7 +495,7 @@ m_sex_masse_post |>
 #> grenze 3.68, lo 3.61, hi 3.75
 ```
 
-Adelie-Pinguine, die schwerer als etwa 3,68 kg sind, sind laut Modell eher Männchen.
+Adelie-Pinguine, die schwerer als etwa 3.68 kg sind, sind laut Modell eher Männchen.
 
 ::: footer
 Modell berechnen und befragen
@@ -503,12 +503,12 @@ Modell berechnen und befragen
 
 # Koeffizienten deuten {.center footer=false .zentral}
 
-## Drei Arten, $\beta_1 = 7{,}55$ zu deuten {.smaller}
+## Drei Arten, $\beta_1 = 7.55$ zu deuten {.smaller}
 
 | Skala | Berechnung | Deutung (Unterschied von 100 g) | Überall gleich? |
 |:---|:---|:---|:---|
-| Logit | $\beta_1/10$ | Der Logit steigt um 0,75. | ja |
-| Odds Ratio | $e^{\beta_1/10}$ | Die Odds steigen um den Faktor 2,1. | ja |
+| Logit | $\beta_1/10$ | Der Logit steigt um 0.75. | ja |
+| Odds Ratio | $e^{\beta_1/10}$ | Die Odds steigen um den Faktor 2.1. | ja |
 | Wahrscheinlichkeit | Differenz zweier Werte aus `plogis()` | Hängt davon ab, wo man startet! | nein |
 
 - 100 g statt 1 kg: ein realistischer Unterschied zwischen zwei Pinguinen
@@ -532,7 +532,7 @@ $$\text{Odds}(x + 1) = e^{\beta_0 + \beta_1 (x+1)} = e^{\beta_0 + \beta_1 x} \cd
 :::
 
 - OR = 1: kein Zusammenhang; OR > 1: positiver, OR < 1: negativer Zusammenhang
-- Pro 100 g: `exp(body_mass_kg_c / 10)` $\rightarrow$ OR = 2,13 (95 %-Intervall: 1,71 bis 2,75)
+- Pro 100 g: `exp(body_mass_kg_c / 10)` $\rightarrow$ OR = 2.13 (95 %-Intervall: 1.71 bis 2.75)
 - Mit je 100 g mehr verdoppeln sich also etwa die Odds für "Männchen"
 
 ::: footer
@@ -545,9 +545,9 @@ Verdoppelte Odds können viel oder fast nichts bedeuten. Was bewirken 100 g mehr
 
 | von (kg) | bis (kg) | Pr vorher | Pr nachher | Unterschied | Odds Ratio |
 |---------:|---------:|----------:|-----------:|------------:|-----------:|
-| 3,0      | 3,1      | 0,006     | 0,012      | 0,006       | 2,1        |
-| 3,6      | 3,7      | 0,352     | 0,536      | 0,184       | 2,1        |
-| 4,4      | 4,5      | 0,996     | 0,998      | 0,002       | 2,1        |
+| 3.0      | 3.1      | 0.006     | 0.012      | 0.006       | 2.1        |
+| 3.6      | 3.7      | 0.352     | 0.536      | 0.184       | 2.1        |
+| 4.4      | 4.5      | 0.996     | 0.998      | 0.002       | 2.1        |
 
 - In der Mitte der S-Kurve: rund 18 Prozentpunkte mehr; an den Rändern tut sich kaum etwas
 - Sinnvoll: Wo ein Pinguin schon fast sicher ein Weibchen ist, ändern 100 g daran wenig
@@ -567,7 +567,7 @@ Für praktische Entscheidungen zählt meist der absolute Effekt. Berichten Sie a
 :::{.callout-note title="Beispiel: Doppeltes Risiko!"}
 "Medikament verdoppelt Thromboserisiko!" — von 1 auf 2 unter 10 000 Personen ist nur eine Person mehr betroffen; von 20 % auf 40 % sieht es anders aus. Das *relative Risiko* beträgt beide Male 2.
 
-Relatives Risiko: Verhältnis zweier *Wahrscheinlichkeiten*; Odds Ratio: Verhältnis zweier *Odds*. Bei seltenen Ereignissen fast gleich; bei 20 % $\rightarrow$ 40 %: OR $= \frac{0{,}4/0{,}6}{0{,}2/0{,}8} \approx 2{,}7$.
+Relatives Risiko: Verhältnis zweier *Wahrscheinlichkeiten*; Odds Ratio: Verhältnis zweier *Odds*. Bei seltenen Ereignissen fast gleich; bei 20 % $\rightarrow$ 40 %: OR $= \frac{0.4/0.6}{0.2/0.8} \approx 2.7$.
 :::
 
 ::: footer
@@ -580,7 +580,7 @@ Koeffizienten deuten
 Faustregel [@gelman2021]: $\beta_1/4$ ist ungefähr der *größtmögliche* Anstieg der Wahrscheinlichkeit, wenn die UV um eine Einheit steigt.
 :::
 
-- Für 100 g: $0{,}75/4 \approx 0{,}19$, also höchstens etwa 19 Prozentpunkte
+- Für 100 g: $0.75/4 \approx 0.19$, also höchstens etwa 19 Prozentpunkte
 - Passt zur Tabelle: In der Mitte der S-Kurve waren es 18 Prozentpunkte
 - Taugt nur für kleine Effekte: Eine Wahrscheinlichkeit kann nicht um mehr als 1 steigen
 
@@ -627,7 +627,7 @@ coef(m_sex_alle)
 ```
 
 ::: {.fragment}
-Nanu? Der Koeffizient ist von 7,55 auf 1,24 geschrumpft. Über alle Arten hinweg verrät das Gewicht viel weniger über das Geschlecht.
+Nanu? Der Koeffizient ist von 7.55 auf 1.24 geschrumpft. Über alle Arten hinweg verrät das Gewicht viel weniger über das Geschlecht.
 :::
 
 ::: footer
@@ -646,10 +646,10 @@ m_sex_art <- stan_glm(maennlich ~ body_mass_kg_c + species, family = binomial(),
 
 | Parameter        | Median | 95 %-CI          |
 |:-----------------|-------:|:-----------------|
-| (Intercept)      | 0,15   | (−0,34; 0,65)    |
-| body_mass_kg_c   | 7,00   | (5,65; 8,54)     |
-| speciesChinstrap | −0,22  | (−1,06; 0,59)    |
-| speciesGentoo    | −9,59  | (−11,86; −7,61)  |
+| (Intercept)      | 0.15   | (−0.34; 0.65)    |
+| body_mass_kg_c   | 7.00   | (5.65; 8.54)     |
+| speciesChinstrap | −0.22  | (−1.06; 0.59)    |
+| speciesGentoo    | −9.59  | (−11.86; −7.61)  |
 
 Referenzgruppe: Adelie. *Innerhalb* einer Art ist das Gewicht sehr aufschlussreich.
 
@@ -661,14 +661,14 @@ Mehrere Prädiktoren: Gewicht und Art
 
 :::: {.columns}
 ::: {.column width="58%"}
-![4,5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig](../1070-logistische-regression_files/figure-html/fig-sex-art-1.png){width="100%"}
+![4.5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig](../1070-logistische-regression_files/figure-html/fig-sex-art-1.png){width="100%"}
 :::
 ::: {.column width="42%"}
-$\beta_{\text{Gentoo}} = -9{,}6$ heißt **nicht**, dass es unter Gentoo kaum Männchen gibt.
+$\beta_{\text{Gentoo}} = -9.6$ heißt **nicht**, dass es unter Gentoo kaum Männchen gibt.
 
 - Der Koeffizient vergleicht Pinguine *gleichen Gewichts*
-- 4,5 kg: als Adelie $p \approx 0{,}997$, als Gentoo nur etwa 2 %
-- Gentoo eher Männchen ab etwa 5,1 kg
+- 4.5 kg: als Adelie $p \approx 0.997$, als Gentoo nur etwa 2 %
+- Gentoo eher Männchen ab etwa 5.1 kg
 :::
 ::::
 
@@ -722,8 +722,8 @@ Aggregierte Daten: Treffer pro Gruppe
 
 | Daten                    | $\beta_0$ | $\beta_1$ |
 |:-------------------------|----------:|----------:|
-| aggregiert (`m_sex_agg`) | 0,17      | 7,52      |
-| ein Pinguin pro Zeile (`m_sex_masse`) | 0,19 | 7,55 |
+| aggregiert (`m_sex_agg`) | 0.17      | 7.52      |
+| ein Pinguin pro Zeile (`m_sex_masse`) | 0.19 | 7.55 |
 
 Für das Modell zählt nur, wie viele Treffer es bei welchem Gewicht gab — Unterschiede sind Zufall beim Ziehen der Stichproben.
 
@@ -740,7 +740,7 @@ Aggregierte Daten: Treffer pro Gruppe
 
 ## Trefferquote {.smaller}
 
-Kein $\sigma$ — aber wir können zählen, wie oft das Modell richtig liegt (Vorhersage "Männchen", wenn $p > 0{,}5$):
+Kein $\sigma$ — aber wir können zählen, wie oft das Modell richtig liegt (Vorhersage "Männchen", wenn $p > 0.5$):
 
 ```r
 adelie |>
@@ -778,7 +778,7 @@ rope(m_sex_masse)
 #> body_mass_kg_c |    -0.18 |      0.18 |            0.00
 ```
 
-- Für logistische Modelle: ROPE $\pm 0{,}18$ auf der *Logit-Skala* — entspricht OR von etwa 1,2 bzw. 0,83
+- Für logistische Modelle: ROPE $\pm 0.18$ auf der *Logit-Skala* — entspricht OR von etwa 1.2 bzw. 0.83
 - Ob das "praktisch null" ist: Ihre Entscheidung, passend zur Einheit der UV
 - $\beta_1$ liegt komplett außerhalb des ROPE: Praktisch-Null-Hypothese verworfen
 

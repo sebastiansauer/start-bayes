@@ -1628,7 +1628,7 @@ kidiq |>
 Die Sternchen hinter den Korrelationen erinnern an die Signifikanzsterne der frequentistischen Statistik,
 stehen hier aber für die Effektwahrscheinlichkeit `pd` (@def-pd):
 Sie zeigen, wie wahrscheinlich es laut Posteriori-Verteilung ist, dass die Korrelation positiv (bzw. negativ) ist.
-Ein Stern bedeutet $pd > 97\,\%$, zwei Sterne $pd > 99\,\%$, drei Sterne $pd > 99{,}9\,\%$.
+Ein Stern bedeutet $pd > 97\,\%$, zwei Sterne $pd > 99\,\%$, drei Sterne $pd > 99.9\,\%$.
 Über die *Stärke* des Zusammenhangs sagen die Sterne nichts; dafür ist der Wert von $r$ selbst da.
 
 ```{r}
@@ -1641,7 +1641,7 @@ kidiq |>
 ```{r}
 #| echo: false
 #| label: tbl-kidiq-corr
-#| tbl-cap: "Die Korrelationen zwischen den Variablen der Tabelle kidiq. Die Sterne geben die Effektwahrscheinlichkeit pd an (nicht p-Werte): * pd > 97 %, ** pd > 99 %, *** pd > 99,9 %."
+#| tbl-cap: "Die Korrelationen zwischen den Variablen der Tabelle kidiq. Die Sterne geben die Effektwahrscheinlichkeit pd an (nicht p-Werte): * pd > 97 %, ** pd > 99 %, *** pd > 99.9 %."
 kidiq |>
   correlation(bayesian = TRUE) |>
   summary() |> 
@@ -1653,7 +1653,7 @@ Nützlich ist auch die Visualisierung der Korrelationstabelle als Heatmap, @fig-
 
 ```{r echo = TRUE}
 #| label: fig-kidiq-heatmap
-#| fig-cap: "Visualisierung der Korrelationsmatrix als Heatmap; die Sterne geben die Effektwahrscheinlichkeit pd an (* > 97 %, ** > 99 %, *** > 99,9 %)"
+#| fig-cap: "Visualisierung der Korrelationsmatrix als Heatmap; die Sterne geben die Effektwahrscheinlichkeit pd an (* > 97 %, ** > 99 %, *** > 99.9 %)"
 #| fig-alt: "Heatmap der paarweisen Korrelationen der Variablen in kidiq (u. a. kid_score, mom_hs, mom_iq, mom_age) als Dreiecksmatrix mit Werten in den Kacheln; je dunkler das Blau, desto stärker die Korrelation. kid_score hängt deutlich mit dem IQ der Mutter zusammen, kaum mit ihrem Alter."
 kidiq |>
   correlation(bayesian = TRUE) |>
@@ -2168,9 +2168,9 @@ $$
 \begin{aligned}
 \text{kidscore}^z_i  &\sim \mathcal{N}(\mu_i,\sigma)\\
 \mu_i &= \beta_0 + \beta_1\text{momiq}_i^z + \beta_2\text{momage}_i^z \\
-\beta_0 &\sim \mathcal{N}(0,2.5)\\
-\beta_1 &\sim \mathcal{N}(0,2.5)\\
-\beta_2 &\sim \mathcal{N}(0,2.5)\\
+\beta_0 &\sim \mathcal{N}(0, 2.5)\\
+\beta_1 &\sim \mathcal{N}(0, 2.5)\\
+\beta_2 &\sim \mathcal{N}(0, 2.5)\\
 \sigma &\sim \mathcal{E}(1)
 \end{aligned}
 $${#eq-m1012}
@@ -2225,8 +2225,8 @@ Die UV zentrieren wir wieder, so dass sich der Achsenabschnitt auf eine Mutter m
 $$\begin{aligned}
 \text{mom hs}_i &\sim \operatorname{Binomial}(1, p_i) && \text{Likelihood} \\
 \operatorname{logit}(p_i) &= \beta_0 + \beta_1 \cdot \text{mom iq c}_i && \text{Linearer Prädiktor} \\
-\beta_0 &\sim \operatorname{Normal}(0, 1{,}5) && \text{Priori Achsenabschnitt} \\
-\beta_1 &\sim \operatorname{Normal}(0, 0{,}1) && \text{Priori Regressionsgewicht}
+\beta_0 &\sim \operatorname{Normal}(0, 1.5) && \text{Priori Achsenabschnitt} \\
+\beta_1 &\sim \operatorname{Normal}(0, 0.1) && \text{Priori Regressionsgewicht}
 \end{aligned}
 $$ {#eq-m1013}
 
@@ -2280,7 +2280,7 @@ Greifbarer sind zwei andere Darstellungen:
 #| echo: false
 #| label: fig-m1013
 #| fig-cap: "Mit dem IQ der Mutter steigt die Wahrscheinlichkeit, dass sie einen Schulabschluss hat (m10.13, Band: 95-%-Intervall)"
-#| fig-alt: "Streudiagramm: IQ der Mutter von etwa 70 bis 140 gegen Schulabschluss, Punkte in zwei waagrechten Bändern bei 0 und 1. Eine blaue gebogene Kurve mit Band steigt von etwa 0,5 bei niedrigem IQ auf nahe 1 bei hohem IQ; der Anstieg wird nach rechts flacher."
+#| fig-alt: "Streudiagramm: IQ der Mutter von etwa 70 bis 140 gegen Schulabschluss, Punkte in zwei waagrechten Bändern bei 0 und 1. Eine blaue gebogene Kurve mit Band steigt von etwa 0.5 bei niedrigem IQ auf nahe 1 bei hohem IQ; der Anstieg wird nach rechts flacher."
 d_m1013 <-
   tibble(mom_iq = seq(min(kidiq$mom_iq), max(kidiq$mom_iq), length.out = 200)) |>
   mutate(mom_iq_c = mom_iq - mean(kidiq$mom_iq))

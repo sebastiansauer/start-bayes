@@ -40,12 +40,12 @@ library(palmerpenguins)  # Pinguin-Daten
 library(gt)
 library(patchwork)
 
-# Zahl mit Dezimalkomma für den Fließtext; in Formeln mit mathe = TRUE
-# (geschweifte Klammern, sonst setzt LaTeX nach dem Komma einen Abstand)
+# Zahl mit n Nachkommastellen (Dezimalpunkt, wie im R-Code) für den Fließtext;
+# im Fließtext typografisches Minus, in Formeln (mathe = TRUE) das ASCII-Minus,
+# das LaTeX selbst als Minuszeichen setzt
 dez <- function(x, n = 1, mathe = FALSE) {
   x <- sprintf(paste0("%.", n, "f"), x)
-  x <- sub("-", if (mathe) "-" else "−", x, fixed = TRUE)
-  sub(".", if (mathe) "{,}" else ",", x, fixed = TRUE)
+  sub("-", if (mathe) "-" else "−", x, fixed = TRUE)
 }
 ```
 
@@ -136,7 +136,7 @@ adelie |>
 
 ::: {.callout-note}
 Der *Mittelwert* einer Variablen, die nur aus Nullen und Einsen besteht, ist der *Anteil* der Einsen.
-Sind 73 von 146 Pinguinen Männchen, so beträgt der Mittelwert von `maennlich` genau 0,5.
+Sind 73 von 146 Pinguinen Männchen, so beträgt der Mittelwert von `maennlich` genau 0.5.
 Wer also den Mittelwert einer binären Variablen modelliert, modelliert eine *Wahrscheinlichkeit*.
 :::
 
@@ -316,7 +316,7 @@ Die *Odds* (Chancen) eines Ereignisses sind das Verhältnis der Wahrscheinlichke
 $$\text{Odds} = \frac{p}{1-p} \quad \square$$
 :::
 
-Bei $p = 0{,}8$ betragen die Odds $0{,}8/0{,}2 = 4$, also "4 zu 1": Auf vier Treffer kommt im Schnitt eine Niete.
+Bei $p = 0.8$ betragen die Odds $0.8/0.2 = 4$, also "4 zu 1": Auf vier Treffer kommt im Schnitt eine Niete.
 Odds sind nie negativ, aber nach oben unbegrenzt.
 Die Obergrenze sind wir damit los, die Untergrenze noch nicht.
 
@@ -376,7 +376,7 @@ tibble(p = c(.01, .1, .25, .5, .75, .9, .99)) |>
 #| echo: false
 #| label: fig-logit-kurve
 #| fig-cap: "Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1"
-#| fig-alt: "S-förmige Kurve: waagrecht der Logit von minus 6 bis 6, senkrecht die Wahrscheinlichkeit von 0 bis 1. Die Kurve verläuft links flach nahe 0, steigt in der Mitte steil an und nähert sich rechts der 1. Gestrichelte Linien markieren den Mittelpunkt beim Logit 0 und der Wahrscheinlichkeit 0,5."
+#| fig-alt: "S-förmige Kurve: waagrecht der Logit von minus 6 bis 6, senkrecht die Wahrscheinlichkeit von 0 bis 1. Die Kurve verläuft links flach nahe 0, steigt in der Mitte steil an und nähert sich rechts der 1. Gestrichelte Linien markieren den Mittelpunkt beim Logit 0 und der Wahrscheinlichkeit 0.5."
 tibble(L = seq(-6, 6, by = .05), p = plogis(L)) |>
   ggplot(aes(x = L, y = p)) +
   referenzlinie(xintercept = 0) +
@@ -390,8 +390,8 @@ tibble(L = seq(-6, 6, by = .05), p = plogis(L)) |>
 
 Drei Dinge lohnt es sich zu merken:
 
-- Ein Logit von 0 entspricht $p = 0{,}5$. Ein negativer Logit heißt $p < 0{,}5$, ein positiver $p > 0{,}5$.
-- Ein Logit von 4 bedeutet schon "fast sicher" ($p \approx 0{,}98$), ein Logit von $-4$ "fast nie" ($p \approx 0{,}02$).
+- Ein Logit von 0 entspricht $p = 0.5$. Ein negativer Logit heißt $p < 0.5$, ein positiver $p > 0.5$.
+- Ein Logit von 4 bedeutet schon "fast sicher" ($p \approx 0.98$), ein Logit von $-4$ "fast nie" ($p \approx 0.02$).
 - Die Kurve ist in der Mitte steil und außen flach. Derselbe Schritt auf der Logit-Skala bewirkt also *unterschiedlich große* Schritte in der Wahrscheinlichkeit. Das wird uns gleich noch beschäftigen.
 
 
@@ -406,9 +406,9 @@ c) Der Logit steigt um 1. Wie groß ist die Wahrscheinlichkeit jetzt? $\square$
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
-a) $0{,}75/0{,}25 = 3$, also "3 zu 1".
-b) $\log(3) \approx 1{,}10$; in R: `qlogis(0.75)`.
-c) `plogis(1.10 + 1)` ergibt etwa 0,89.
+a) $0.75/0.25 = 3$, also "3 zu 1".
+b) $\log(3) \approx 1.10$; in R: `qlogis(0.75)`.
+c) `plogis(1.10 + 1)` ergibt etwa 0.89.
 :::
 
 
@@ -431,7 +431,7 @@ $$
 \begin{aligned}
 \color{red}{\text{maennlich}_i} & \color{red}\sim \color{red}{\operatorname{Binomial}(1, p_i)} && \color{red}{\text{Likelihood}} \\
 \color[RGB]{0,158,115}{\operatorname{logit}(p_i)} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Linearer Prädiktor mit Link} } \\
-\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 1{,}5)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
+\color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 1.5)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
 \color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 5)}  && \color{blue}{\text{Priori Regressionsgewicht}}
 \end{aligned}\quad \square
 $$
@@ -444,7 +444,7 @@ Lesen Sie etwa so:
 Vergleichen Sie das mit @thm-modm42. Zwei Dinge sind anders:
 
 1. Vor dem linearen Prädiktor steht jetzt $\operatorname{logit}(p_i)$ statt $\mu_i$.
-2. Es gibt *kein* $\sigma$ mehr. Wie stark binäre Daten streuen, liegt mit $p$ bereits fest: Bei $p = 0{,}5$ ist das Ergebnis maximal ungewiss, bei $p = 0{,}99$ ist es fast immer 1. Das Modell hat also nur zwei Parameter und braucht auch nur zwei Prioris.
+2. Es gibt *kein* $\sigma$ mehr. Wie stark binäre Daten streuen, liegt mit $p$ bereits fest: Bei $p = 0.5$ ist das Ergebnis maximal ungewiss, bei $p = 0.99$ ist es fast immer 1. Das Modell hat also nur zwei Parameter und braucht auch nur zwei Prioris.
 
 
 
@@ -453,7 +453,7 @@ Vergleichen Sie das mit @thm-modm42. Zwei Dinge sind anders:
 
 ### Flach ist nicht harmlos
 
-Warum haben wir für $\beta_0$ gerade $\operatorname{Normal}(0, 1{,}5)$ gewählt?
+Warum haben wir für $\beta_0$ gerade $\operatorname{Normal}(0, 1.5)$ gewählt?
 Wäre eine breitere Priori-Verteilung wie $\operatorname{Normal}(0, 10)$ nicht bescheidener, weil sie weniger Vorwissen behauptet?
 
 Auf der Logit-Skala wirkt sie bescheiden. Aber uns interessiert, was die Priori-Verteilung über die *Wahrscheinlichkeit* sagt.
@@ -471,7 +471,7 @@ prior_b0 <-
 #| echo: false
 #| label: fig-prior-logit
 #| fig-cap: "Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1"
-#| fig-alt: "Zwei Histogramme der Wahrscheinlichkeit p von 0 bis 1. Links, bei Normal(0, 10), liegen hohe Säulen ganz am linken und rechten Rand, dazwischen ist fast nichts. Rechts, bei Normal(0, 1,5), verteilen sich die Säulen breit über den ganzen Bereich mit einem flachen Maximum in der Mitte."
+#| fig-alt: "Zwei Histogramme der Wahrscheinlichkeit p von 0 bis 1. Links, bei Normal(0, 10), liegen hohe Säulen ganz am linken und rechten Rand, dazwischen ist fast nichts. Rechts, bei Normal(0, 1.5), verteilen sich die Säulen breit über den ganzen Bereich mit einem flachen Maximum in der Mitte."
 #| fig-asp: 0.5
 prior_b0 |>
   pivot_longer(everything(), names_to = "priori", values_to = "p") |>
@@ -495,7 +495,7 @@ extrem_moderat <- extrem(prior_b0$moderat)
 @fig-prior-logit zeigt eine Überraschung:
 Die breite Priori-Verteilung ist alles andere als bescheiden.
 Sie behauptet, dass ein Pinguin mittleren Gewichts *fast sicher* ein Männchen oder *fast sicher* ein Weibchen ist:
-`r dez(extrem_breit, 0)` % der Stichproben liegen unter 0,02 oder über 0,98.
+`r dez(extrem_breit, 0)` % der Stichproben liegen unter 0.02 oder über 0.98.
 Bei der moderaten Priori-Verteilung sind es nur `r dez(extrem_moderat, 0)` %.
 
 ::: {.callout-important}
@@ -520,7 +520,7 @@ Mit unseren Prioris (rechts) sind sanfte wie steile, steigende wie fallende Kurv
 #| echo: false
 #| label: fig-prior-kurven
 #| fig-cap: "Je 50 Kurven aus den Priori-Verteilungen: Breite Prioris erwarten schlagartige Sprünge, moderate Prioris lassen viele Verläufe zu"
-#| fig-alt: "Zwei Diagramme mit je 50 dünnen grauen Kurven: waagrecht das Gewicht von etwa 2,8 bis 4,8 Kilogramm, senkrecht die Wahrscheinlichkeit für ein Männchen. Links, bei breiten Prioris, sind die meisten Kurven fast senkrechte Stufen zwischen 0 und 1. Rechts, bei moderaten Prioris, verlaufen viele Kurven sanfter, steigend oder fallend."
+#| fig-alt: "Zwei Diagramme mit je 50 dünnen grauen Kurven: waagrecht das Gewicht von etwa 2.8 bis 4.8 Kilogramm, senkrecht die Wahrscheinlichkeit für ein Männchen. Links, bei breiten Prioris, sind die meisten Kurven fast senkrechte Stufen zwischen 0 und 1. Rechts, bei moderaten Prioris, verlaufen viele Kurven sanfter, steigend oder fallend."
 #| fig-asp: 0.5
 set.seed(42)
 kurven <- function(sd_b0, sd_b1, name, n = 50) {
@@ -598,9 +598,9 @@ Es ist der *Logit*, der pro Kilogramm um diesen Wert steigt.
 ### Vorhersagen als Wahrscheinlichkeit
 
 Verständlicher wird das Modell, wenn wir es nach Wahrscheinlichkeiten fragen.
-Wie wahrscheinlich ist es, dass ein Adelie-Pinguin mit 3,0, 3,5, 4,0 bzw. 4,5 kg ein Männchen ist?
+Wie wahrscheinlich ist es, dass ein Adelie-Pinguin mit 3.0, 3.5, 4.0 bzw. 4.5 kg ein Männchen ist?
 
-Von Hand geht das so, hier für 4,0 kg mit den Punktschätzern:
+Von Hand geht das so, hier für 4.0 kg mit den Punktschätzern:
 
 ```{r}
 L <- coef(m_sex_masse)[1] +
@@ -652,7 +652,7 @@ Die Rauten zeigen den tatsächlichen Anteil der Männchen in Gewichtsklassen von
 #| echo: false
 #| label: fig-sex-masse
 #| fig-cap: "Die logistische Regression bleibt zwischen 0 und 1 und passt zu den beobachteten Anteilen (Rauten: Anteil der Männchen pro Gewichtsklasse; Band: 95-%-Intervall)"
-#| fig-alt: "Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht, Punkte in zwei Bändern bei 0 und 1. Eine blaue S-Kurve mit schmalem Band steigt von nahe 0 bei 3 Kilogramm auf nahe 1 bei 4,5 Kilogramm und kreuzt 0,5 bei etwa 3,7 Kilogramm. Orange Rauten mit den beobachteten Anteilen liegen nahe an der Kurve."
+#| fig-alt: "Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht, Punkte in zwei Bändern bei 0 und 1. Eine blaue S-Kurve mit schmalem Band steigt von nahe 0 bei 3 Kilogramm auf nahe 1 bei 4.5 Kilogramm und kreuzt 0.5 bei etwa 3.7 Kilogramm. Orange Rauten mit den beobachteten Anteilen liegen nahe an der Kurve."
 gitter <-
   tibble(body_mass_kg = seq(min(adelie$body_mass_kg), max(adelie$body_mass_kg),
                             length.out = 200)) |>
@@ -687,7 +687,7 @@ Schneller geht es mit `easystats`: `estimate_relation(m_sex_masse) |> plot()` ze
 ### Wo kippt die Vorhersage?
 
 Bei welchem Gewicht sind beide Geschlechter gleich wahrscheinlich?
-Dort ist $p = 0{,}5$, der Logit also 0:
+Dort ist $p = 0.5$, der Logit also 0:
 
 $$0 = \beta_0 + \beta_1 \cdot \text{mass-c} \quad \Leftrightarrow \quad \text{mass-c} = -\frac{\beta_0}{\beta_1}$$
 
@@ -788,7 +788,7 @@ tab_absolut |>
   fmt_number(columns = c(p_von, p_bis, diff), decimals = 3)
 ```
 
-In der Mitte der S-Kurve steigt die Wahrscheinlichkeit um rund `r dez(tab_absolut$diff[2] * 100, 0)` Prozentpunkte (von 3,6 auf 3,7 kg); an den Rändern tut sich kaum etwas.
+In der Mitte der S-Kurve steigt die Wahrscheinlichkeit um rund `r dez(tab_absolut$diff[2] * 100, 0)` Prozentpunkte (von 3.6 auf 3.7 kg); an den Rändern tut sich kaum etwas.
 Das ist kein Fehler des Modells, sondern sinnvoll: Wo schon fast sicher ist, dass ein Pinguin ein Weibchen ist, ändern 100 Gramm daran wenig.
 
 ::: {.callout-important}
@@ -806,7 +806,7 @@ Steigt es von 20 % auf 40 %, sieht die Sache anders aus.
 Das *relative Risiko* beträgt beide Male 2.
 
 Achtung: Ein relatives Risiko ist das Verhältnis zweier *Wahrscheinlichkeiten*, ein Odds Ratio das Verhältnis zweier *Odds*.
-Bei seltenen Ereignissen sind beide fast gleich; beim Anstieg von 20 % auf 40 % beträgt das Odds Ratio dagegen $\frac{0{,}4/0{,}6}{0{,}2/0{,}8} \approx 2{,}7$. $\square$
+Bei seltenen Ereignissen sind beide fast gleich; beim Anstieg von 20 % auf 40 % beträgt das Odds Ratio dagegen $\frac{0.4/0.6}{0.2/0.8} \approx 2.7$. $\square$
 :::
 
 ::: {.callout-tip}
@@ -916,16 +916,16 @@ Jetzt ist der Koeffizient des Gewichts wieder groß, s. @tbl-m-sex-art.
 Der Koeffizient für Gentoo ist mit `r dez(b_art[["speciesGentoo"]])` stark negativ.
 Heißt das, unter den Gentoo-Pinguinen gibt es kaum Männchen?
 Nein! Der Koeffizient vergleicht Pinguine *gleichen Gewichts*.
-Ein Gentoo-Pinguin mit 3,7 kg wäre für seine Art ein Leichtgewicht und daher fast sicher ein Weibchen; ein Adelie-Pinguin mit 3,7 kg liegt genau im Mittelfeld.
+Ein Gentoo-Pinguin mit 3.7 kg wäre für seine Art ein Leichtgewicht und daher fast sicher ein Weibchen; ein Adelie-Pinguin mit 3.7 kg liegt genau im Mittelfeld.
 
 @fig-sex-art macht das anschaulich: Alle drei Kurven haben dieselbe Form, aber die Kurve der Gentoo ist nach rechts verschoben.
-Wiegt ein Pinguin 4,5 kg, so ist er als Adelie fast sicher ein Männchen ($p \approx `r dez(p_art(4.5), 3, mathe = TRUE)`$), als Gentoo nur mit einer Wahrscheinlichkeit von etwa `r dez(p_art(4.5, "Gentoo") * 100, 0)` %.
+Wiegt ein Pinguin 4.5 kg, so ist er als Adelie fast sicher ein Männchen ($p \approx `r dez(p_art(4.5), 3, mathe = TRUE)`$), als Gentoo nur mit einer Wahrscheinlichkeit von etwa `r dez(p_art(4.5, "Gentoo") * 100, 0)` %.
 
 ```{r}
 #| echo: false
 #| label: fig-sex-art
-#| fig-cap: "4,5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig"
-#| fig-alt: "Drei S-Kurven der Wahrscheinlichkeit für ein Männchen in Abhängigkeit vom Gewicht, je eine pro Pinguinart. Die Kurven für Adelie (orange) und Chinstrap (blau) liegen fast übereinander und kreuzen 0,5 bei etwa 3,7 Kilogramm. Die Kurve für Gentoo (grün) liegt weit rechts und kreuzt 0,5 bei etwa 5 Kilogramm. Eine gestrichelte senkrechte Linie bei 4,5 Kilogramm trifft Adelie und Chinstrap nahe 1 und Gentoo nahe 0."
+#| fig-cap: "4.5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig"
+#| fig-alt: "Drei S-Kurven der Wahrscheinlichkeit für ein Männchen in Abhängigkeit vom Gewicht, je eine pro Pinguinart. Die Kurven für Adelie (orange) und Chinstrap (blau) liegen fast übereinander und kreuzen 0.5 bei etwa 3.7 Kilogramm. Die Kurve für Gentoo (grün) liegt weit rechts und kreuzt 0.5 bei etwa 5 Kilogramm. Eine gestrichelte senkrechte Linie bei 4.5 Kilogramm trifft Adelie und Chinstrap nahe 1 und Gentoo nahe 0."
 gitter_art <-
   penguins_sex |>
   group_by(species) |>
@@ -1063,7 +1063,7 @@ So schließt sich der Kreis von den ersten Bayes-Modellen zur Regression.
 
 Ein $\sigma$ als Maß für den typischen Vorhersagefehler gibt es hier nicht.
 Dafür können wir einfach zählen, wie oft das Modell richtig liegt.
-Wir sagen "Männchen" vorher, wenn $p > 0{,}5$ ist.
+Wir sagen "Männchen" vorher, wenn $p > 0.5$ ist.
 
 ```{r}
 adelie |>
@@ -1112,8 +1112,8 @@ Auch das ROPE-Verfahren (@sec-rope) funktioniert wie gewohnt:
 rope(m_sex_masse) |> display()
 ```
 
-Für logistische Modelle wählt `rope()` automatisch andere Grenzen, nämlich $\pm 0{,}18$ auf der *Logit-Skala*.
-Das entspricht einem Odds Ratio von etwa 1,2 bzw. 0,83.
+Für logistische Modelle wählt `rope()` automatisch andere Grenzen, nämlich $\pm 0.18$ auf der *Logit-Skala*.
+Das entspricht einem Odds Ratio von etwa 1.2 bzw. 0.83.
 Ob das in Ihrem Fall "praktisch null" ist, müssen wie immer Sie entscheiden, und zwar passend zur Einheit der UV.
 Hier liegt die Post-Verteilung von $\beta_1$ komplett außerhalb des ROPE: Wir verwerfen die Praktisch-Null-Hypothese.
 
@@ -1206,7 +1206,7 @@ e) Das Modell `m_sex_masse` hat drei Parameter: $\beta_0$, $\beta_1$ und $\sigma
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 a) Falsch. $e^0 = 1$; ein Odds Ratio von 1 bedeutet "kein Zusammenhang".
-b) Falsch. `plogis(-2)` ergibt etwa 0,12. Negativ ist nur der Logit.
+b) Falsch. `plogis(-2)` ergibt etwa 0.12. Negativ ist nur der Logit.
 c) Richtig, nämlich mit Normalverteilung und Identität als Linkfunktion.
 d) Falsch. Das gilt für den Logit, nicht für die Wahrscheinlichkeit.
 e) Falsch. Es gibt kein $\sigma$, das Modell hat zwei Parameter.
