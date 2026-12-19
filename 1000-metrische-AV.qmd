@@ -662,7 +662,7 @@ was man daran erkennt, dass es keine Pfeile zwischen den beiden Variablen gibt.]
 
 ```{r out.width = "75%", fig.asp = .5}
 #| label: fig-yxb
-#| fig-cap: "DAG für `y ~ b`"
+#| fig-cap: "DAG für `y ~ x + b`"
 #| fig-alt: "Kausalgraph (DAG): Pfeile führen von mom_hs, mom_iq und u (unbekannte Einflüsse) jeweils zu kid_score; zwischen diesen drei Ursachen gibt es keine Pfeile."
 #| echo: false
 
@@ -913,24 +913,65 @@ Die Modellformel zur Forschungsfrage lautet: `y ~ x + b + x:b`.
 Der Einfachheit halber übernehmen wir wieder die Prioris wie vom R-Paket `rstanarm` bereitgestellt.
 
 
-Der DAG zur Modellformel ist in @fig-yxbi dargestellt (`momiqmom_hs` bezeichnet den Interaktionseffekt der Intelligenz der Mutter mit ihrem Schlulabschluss auf die Intelligenz des Kindes).
+Der DAG zur Modellformel ist in @fig-yxbi-1 dargestellt.
+Er ist *derselbe* wie beim Modell ohne Interaktion (@fig-yxb):
+Auch hier hängt `kid_score` von `mom_iq`, `mom_hs` und `u` ab.
+Die Interaktion ist keine eigene Variable und bekommt daher keinen eigenen Knoten.
+@fig-yxbi-2 veranschaulicht, was die Interaktion bedeutet:
+`mom_hs` verändert den *Effekt* von `mom_iq` auf `kid_score`,
+also die Stärke des Pfeils.
+
+::: {.callout-note}
+### Ein DAG zeigt, *wer* wirkt, nicht *wie*
+Ein DAG legt nur fest, von welchen Variablen eine Variable abhängt,
+etwa $y = f(x, b, u)$.
+Welche Form die Funktion $f$ hat, also additiv (`y ~ x + b`) oder mit Interaktion (`y ~ x + b + x:b`),
+zeigt der DAG nicht.
+Eine Interaktion steckt in $f$, nicht im Graphen.
+Daher sind die DAGs beider Modelle gleich.
+Ein Diagramm mit einem Pfeil, der auf einen anderen Pfeil zeigt (wie @fig-yxbi-2), ist deshalb kein DAG,
+sondern eine Veranschaulichung der Modellgleichung. $\square$
+:::
 
 
-```{r out.width = "75%", fig.asp = .5}
+```{r out.width = "100%", fig.asp = .6}
 #| label: fig-yxbi
-#| fig-cap: "DAG für `y ~ x + b + x:b`"
-#| fig-alt: "Kausalgraph (DAG): Pfeile führen von mom_iq, mom_hs, dem Interaktionsterm momiqmom_hs und u (unbekannte Einflüsse) jeweils zu kid_score."
+#| fig-cap: "Modell `y ~ x + b + x:b`: Kausalgraph und Veranschaulichung der Interaktion"
+#| fig-subcap:
+#|   - "DAG: identisch zum Modell ohne Interaktion"
+#|   - "Moderationsskizze (kein DAG): mom_hs verändert den Effekt von mom_iq"
+#| fig-alt:
+#|   - "Kausalgraph (DAG): Pfeile führen von mom_iq, mom_hs und u (unbekannte Einflüsse) jeweils zu kid_score; zwischen diesen drei Ursachen gibt es keine Pfeile. Für die Interaktion gibt es keinen eigenen Knoten."
+#|   - "Schemazeichnung: Ein waagerechter Pfeil führt von mom_iq zu kid_score. Von mom_hs, oberhalb in der Mitte, führt ein senkrechter Pfeil auf die Mitte dieses waagerechten Pfeils: mom_hs verändert die Stärke des Effekts von mom_iq auf kid_score."
+#| layout-ncol: 2
 #| echo: false
 
 mein_modell <- "dag{
 u -> kid_score
 mom_iq -> kid_score
 mom_hs -> kid_score
-momiqmom_hs -> kid_score
 }"
 
 par(cex = 1.5)
 plot(graphLayout(mein_modell))
+
+# Moderationsskizze: Pfeil von mom_hs auf den Pfeil mom_iq -> kid_score
+knoten <- tibble::tibble(
+  x = c(0, 2, 1),
+  y = c(0, 0, 1),
+  label = c("mom_iq", "kid_score", "mom_hs")
+)
+ggplot(knoten, aes(x, y)) +
+  annotate("segment", x = 0.35, xend = 1.6, y = 0, yend = 0,
+           arrow = arrow(length = unit(0.1, "inches"), type = "closed"),
+           colour = dunkelgrau) +
+  annotate("segment", x = 1, xend = 1, y = 0.85, yend = 0.04,
+           arrow = arrow(length = unit(0.1, "inches"), type = "closed"),
+           colour = dunkelgrau) +
+  geom_text(aes(label = label), size = 5, colour = dunkelgrau) +
+  scale_x_continuous(limits = c(-0.4, 2.45)) +
+  scale_y_continuous(limits = c(-0.25, 1.15)) +
+  theme_leer()
 ```
 
 
