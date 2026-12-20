@@ -203,15 +203,15 @@ $$
 y_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Wie streuen die Daten?} \\
 \mu_i &= \beta_0 + \beta_1 x_i && \text{Wie hängt der Mittelwert von der UV ab?}
 \end{aligned}
-$$
+$$ {#eq-lm-bausteine}
 
-Darin stecken drei Entscheidungen, von denen uns die dritte bisher gar nicht aufgefallen ist:
+In @eq-lm-bausteine stecken drei Entscheidungen, von denen uns die dritte bisher gar nicht aufgefallen ist:
 
 1. **Verteilung**: Aus welcher Verteilung stammt die AV? Bisher immer: Normalverteilung.
 2. **Linearer Prädiktor**: Wie werden die UV verrechnet? Als gewichtete Summe, $\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots$
 3. **Linkfunktion**: Wie ist der lineare Prädiktor mit dem Parameter der Verteilung verbunden? Bisher: direkt, ohne Umrechnung. Beide sind *gleich*.
 
-Die Idee des GLM ist einfach: Baustein 2 bleibt, aber die Bausteine 1 und 3 darf man *austauschen*, damit sie zur AV passen.
+Die Idee des GLM (@def-glm) ist einfach: Baustein 2 bleibt, aber die Bausteine 1 und 3 darf man *austauschen*, damit sie zur AV passen.
 
 
 ::: {#def-glm}
@@ -253,8 +253,8 @@ Die UV dürfen metrisch oder nominal sein. $\square$
 der t-Test (eine binäre UV), die Varianzanalyse (eine nominale UV mit mehreren Stufen) sowie die einfache und multiple Regression.
 Alle haben dieselbe Struktur; nur die Art der UV unterscheidet sich.
 
-Das *verallgemeinerte* lineare Modell geht einen Schritt weiter: Es erlaubt auch andere Arten von AV.
-Das allgemeine lineare Modell ist darin nur noch ein Spezialfall, und zwar derjenige mit Normalverteilung und ohne Umrechnung ("Identität" als Linkfunktion).
+Das *verallgemeinerte* lineare Modell (@def-glm) geht einen Schritt weiter: Es erlaubt auch andere Arten von AV.
+Das allgemeine lineare Modell (@def-alm) ist darin nur noch ein Spezialfall, und zwar derjenige mit Normalverteilung und ohne Umrechnung ("Identität" als Linkfunktion).
 Die logistische Regression ist ein anderer Spezialfall, s. @tbl-glm.
 
 | AV | Verteilung | Linkfunktion | Modell | `family` in R |
@@ -299,7 +299,7 @@ d) Binomial mit Logit, denn es geht um Treffer bei $n = 20$ Versuchen.
 ## Wahrscheinlichkeit, Odds und Logit {.zentral}
 
 
-Welche Linkfunktion macht aus einer Wahrscheinlichkeit eine beliebige reelle Zahl?
+Welche Linkfunktion (@def-linkfunktion) macht aus einer Wahrscheinlichkeit eine beliebige reelle Zahl?
 Das geht in zwei Schritten.
 
 
@@ -327,7 +327,7 @@ Die Obergrenze sind wir damit los, die Untergrenze noch nicht.
 
 ### Logit
 
-Der *Logit* (auch *Log-Odds*) ist der natürliche Logarithmus der Odds:
+Der *Logit* (auch *Log-Odds*) ist der natürliche Logarithmus der Odds (@def-odds):
 
 $$\operatorname{logit}(p) = \log\left(\frac{p}{1-p}\right) \quad \square$$
 :::
@@ -352,7 +352,7 @@ $$p = \frac{e^L}{1 + e^L} \quad \square$$
 
 Diese Umkehrfunktion des Logits heißt *logistische Funktion*; daher hat die logistische Regression ihren Namen.
 
-In R erledigen das zwei Funktionen: `qlogis()` macht aus $p$ den Logit, `plogis()` macht aus dem Logit wieder $p$.
+In R erledigen das zwei Funktionen: `qlogis()` macht aus $p$ den Logit (@def-logit), `plogis()` macht aus dem Logit wieder $p$ (@thm-inv-logit).
 
 ```{r}
 qlogis(0.8)  # p -> Logit
@@ -548,7 +548,7 @@ bind_rows(
 
 ### `m_sex_masse`
 
-Der Aufruf unterscheidet sich kaum von dem, was Sie kennen.
+Der Aufruf setzt die Modelldefinition aus @thm-m-sex-masse um und unterscheidet sich kaum von dem, was Sie kennen.
 Neu ist nur `family = binomial()`.
 
 ```{r}
@@ -600,7 +600,7 @@ Es ist der *Logit*, der pro Kilogramm um diesen Wert steigt.
 Verständlicher wird das Modell, wenn wir es nach Wahrscheinlichkeiten fragen.
 Wie wahrscheinlich ist es, dass ein Adelie-Pinguin mit 3.0, 3.5, 4.0 bzw. 4.5 kg ein Männchen ist?
 
-Von Hand geht das so, hier für 4.0 kg mit den Punktschätzern:
+Von Hand geht das so, hier für 4.0 kg mit den Punktschätzern: Erst den linearen Prädiktor aus @thm-m-sex-masse berechnen, dann mit der logistischen Funktion (@thm-inv-logit) in eine Wahrscheinlichkeit umrechnen.
 
 ```{r}
 L <- coef(m_sex_masse)[1] +
@@ -687,9 +687,9 @@ Schneller geht es mit `easystats`: `estimate_relation(m_sex_masse) |> plot()` ze
 ### Wo kippt die Vorhersage?
 
 Bei welchem Gewicht sind beide Geschlechter gleich wahrscheinlich?
-Dort ist $p = 0.5$, der Logit also 0:
+Dort ist $p = 0.5$, der Logit also 0. Setzt man das in den linearen Prädiktor von @thm-m-sex-masse ein, folgt @eq-kipppunkt:
 
-$$0 = \beta_0 + \beta_1 \cdot \text{mass-c} \quad \Leftrightarrow \quad \text{mass-c} = -\frac{\beta_0}{\beta_1}$$
+$$0 = \beta_0 + \beta_1 \cdot \text{mass-c} \quad \Leftrightarrow \quad \text{mass-c} = -\frac{\beta_0}{\beta_1}$$ {#eq-kipppunkt}
 
 Auch diese Größe hat eine Post-Verteilung, denn wir können sie für jede Stichprobe ausrechnen:
 
@@ -724,7 +724,7 @@ Es gibt drei Möglichkeiten, s. @tbl-deutung.
 | Skala | Berechnung | Deutung (Unterschied von 100 g) | Überall gleich? |
 |:---|:---|:---|:---|
 | Logit | $\beta_1/10$ | Der Logit steigt um `r dez(b1 / 10, 2)`. | ja |
-| Odds Ratio | $e^{\beta_1/10}$ | Die Odds steigen um den Faktor `r dez(or_100g)`. | ja |
+| Odds Ratio (@def-odds-ratio) | $e^{\beta_1/10}$ | Die Odds steigen um den Faktor `r dez(or_100g)`. | ja |
 | Wahrscheinlichkeit | Differenz zweier Werte aus `plogis()` | Hängt davon ab, wo man startet! | nein |
 
 : Drei Arten, einen Koeffizienten der logistischen Regression zu deuten {#tbl-deutung}
@@ -743,13 +743,13 @@ Das *Odds Ratio* (Chancenverhältnis, OR) ist das Verhältnis zweier Odds.
 In der logistischen Regression gibt $e^{\beta_1}$ an, um welchen *Faktor* sich die Odds verändern, wenn die UV um eine Einheit steigt. $\square$
 :::
 
-Warum $e^{\beta_1}$? Weil eine Addition auf der Log-Skala einer Multiplikation auf der ursprünglichen Skala entspricht:
+Warum $e^{\beta_1}$? Weil eine Addition auf der Log-Skala einer Multiplikation auf der ursprünglichen Skala entspricht, s. @eq-odds-faktor (die Odds sind nach @def-logit die Exponentialfunktion des Logits):
 
-$$\text{Odds}(x + 1) = e^{\beta_0 + \beta_1 (x+1)} = e^{\beta_0 + \beta_1 x} \cdot e^{\beta_1} = \text{Odds}(x) \cdot e^{\beta_1}$$
+$$\text{Odds}(x + 1) = e^{\beta_0 + \beta_1 (x+1)} = e^{\beta_0 + \beta_1 x} \cdot e^{\beta_1} = \text{Odds}(x) \cdot e^{\beta_1}$$ {#eq-odds-faktor}
 
 Ein Odds Ratio von 1 bedeutet: kein Zusammenhang. Werte über 1 stehen für einen positiven, Werte unter 1 für einen negativen Zusammenhang.
 
-Für 100 Gramm mehr Gewicht erhalten wir:
+Für 100 Gramm mehr Gewicht setzen wir in @eq-odds-faktor $\beta_1/10$ statt $\beta_1$ ein und erhalten:
 
 ```{r}
 m_sex_masse_post |>
@@ -875,6 +875,16 @@ Nanu? Der Koeffizient ist von `r dez(b1, 2)` auf `r dez(coef(m_sex_alle)[2], 2)`
 Vielleicht liegt es daran, dass sich die Arten im Gewicht unterscheiden.
 Nehmen wir die Art als zweite UV auf.
 Das geht genauso wie im linearen Modell.^[Im Hintergrund zentriert `stan_glm()` alle UV; `prior_intercept` bezieht sich auf den Achsenabschnitt dieses zentrierten Modells.]
+Die Art geht wie gewohnt über zwei Indikatorvariablen ein (Referenzgruppe: Adelie), s. @eq-m-sex-art.
+
+$$
+\begin{aligned}
+\text{maennlich}_i &\sim \operatorname{Binomial}(1, p_i) \\
+\operatorname{logit}(p_i) &= \beta_0 + \beta_1 \cdot \text{mass-c}_i + \beta_{\text{Chinstrap}} \cdot \text{Chinstrap}_i + \beta_{\text{Gentoo}} \cdot \text{Gentoo}_i \\
+\beta_0 &\sim \operatorname{Normal}(0, 1.5) \\
+\beta_1, \beta_{\text{Chinstrap}}, \beta_{\text{Gentoo}} &\sim \operatorname{Normal}(0, 5)
+\end{aligned}
+$$ {#eq-m-sex-art}
 
 ```{r}
 #| results: hide
@@ -983,8 +993,8 @@ Nutzen Sie die Koeffizienten aus @tbl-m-sex-art; das mittlere Gewicht der Adelie
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
-Gesucht ist das Gewicht, bei dem der Logit 0 beträgt.
-Für Gentoo lautet die Gleichung $0 = \beta_0 + \beta_{\text{Gentoo}} + \beta_1 \cdot \text{mass-c}$, also
+Gesucht ist das Gewicht, bei dem der Logit 0 beträgt (wie in @eq-kipppunkt).
+Für Gentoo ist $\text{Gentoo}_i = 1$ in @eq-m-sex-art; die Gleichung lautet also $0 = \beta_0 + \beta_{\text{Gentoo}} + \beta_1 \cdot \text{mass-c}$, also
 $\text{mass-c} = -(\beta_0 + \beta_{\text{Gentoo}})/\beta_1$.
 
 ```{r}
@@ -1023,9 +1033,10 @@ nrow(adelie_agg)
 Aus `r nrow(adelie)` Zeilen sind `r nrow(adelie_agg)` geworden.
 Im Modell steht jetzt $n_i$ statt 1 in der Binomialverteilung:
 
-$$\text{n}_{\text{m},i} \sim \operatorname{Binomial}(n_i, p_i)$$
+$$\text{n}_{\text{m},i} \sim \operatorname{Binomial}(n_i, p_i)$$ {#eq-binom-agg}
 
-In R gibt man links der Tilde Treffer und Nieten als zwei Spalten an:
+Der Rest der Modelldefinition bleibt wie in @thm-m-sex-masse.
+In R gibt man für @eq-binom-agg links der Tilde Treffer und Nieten als zwei Spalten an:
 
 ```{r}
 #| results: hide
@@ -1113,7 +1124,7 @@ rope(m_sex_masse) |> display()
 ```
 
 Für logistische Modelle wählt `rope()` automatisch andere Grenzen, nämlich $\pm 0.18$ auf der *Logit-Skala*.
-Das entspricht einem Odds Ratio von etwa 1.2 bzw. 0.83.
+Das entspricht einem Odds Ratio (@def-odds-ratio) von etwa 1.2 bzw. 0.83.
 Ob das in Ihrem Fall "praktisch null" ist, müssen wie immer Sie entscheiden, und zwar passend zur Einheit der UV.
 Hier liegt die Post-Verteilung von $\beta_1$ komplett außerhalb des ROPE: Wir verwerfen die Praktisch-Null-Hypothese.
 
