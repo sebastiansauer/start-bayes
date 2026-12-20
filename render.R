@@ -42,11 +42,14 @@
 # Abbildungen neu gezeichnet. Daher: Hat sich der Hash dieser Dateien seit
 # dem letzten erfolgreichen Render geaendert, _freeze/ verwerfen. Teure
 # Modell-Chunks kommen danach weiter aus dem knitr-Cache (*_cache/).
-if (!exists("helper_files_hash")) source("_common.R")
+# Dasselbe gilt fuer die Quizfragen in exr/ (exr_files_hash): Aendert sich eine
+# Aufgabe, muessen die Kapitel neu ausgefuehrt werden, die sie einbinden.
+if (!exists("helper_files_hash") || !exists("exr_files_hash")) source("_common.R")
+freeze_key <- c(helper_files_hash, exr_files_hash)
 freeze_stamp <- "_freeze/.helper-files-hash"
 old_hash <- if (file.exists(freeze_stamp)) readLines(freeze_stamp) else ""
-if (!identical(old_hash, helper_files_hash)) {
-  message("Hilfsdateien geaendert -> _freeze/ wird verworfen, alle Kapitel werden ausgefuehrt.")
+if (!identical(old_hash, freeze_key)) {
+  message("Hilfsdateien oder Quizfragen (exr/) geaendert -> _freeze/ wird verworfen, alle Kapitel werden ausgefuehrt.")
   unlink("_freeze", recursive = TRUE)
 }
 
@@ -69,4 +72,4 @@ if (status_html != 0) stop("quarto render --to html ist fehlgeschlagen")
 
 # Erst nach erfolgreichem Render festhalten, auf welchem Stand _freeze/ ist.
 dir.create("_freeze", showWarnings = FALSE)
-writeLines(helper_files_hash, freeze_stamp)
+writeLines(freeze_key, freeze_stamp)

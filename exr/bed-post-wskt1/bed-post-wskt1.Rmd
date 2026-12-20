@@ -1,11 +1,11 @@
-```{r libs, include = FALSE}
+```{r bed-post-wskt1-libs, include = FALSE}
 library(rstanarm)
 library(tidyverse)
 library(easystats)
 ```
 
 
-```{r global-knitr-options, include=FALSE}
+```{r bed-post-wskt1-global-knitr-options, include=FALSE}
 knitr::opts_chunk$set(fig.pos = 'H',
                       fig.asp = 0.618,
                       fig.width = 4,
@@ -19,7 +19,7 @@ knitr::opts_chunk$set(fig.pos = 'H',
 
 
 
-```{r echo = FALSE, message=FALSE}
+```{r bed-post-wskt1-c1, echo = FALSE, message=FALSE}
 Kung_path <-  
   "https://raw.githubusercontent.com/sebastiansauer/Lehre/main/data/Howell1a.csv"  
 
@@ -49,7 +49,7 @@ Question
 
 Beziehen Sie sich auf das Regressionsmodell, für das die Ausgabe mit `stan_glm()` hier dargestellt ist:
 
-```{r echo=FALSE}
+```{r bed-post-wskt1-c2, echo=FALSE}
 parameters(mod)
 ```
 
@@ -83,7 +83,7 @@ Solution
 Als Prädiktorwert (X-Variable) ist $x=`r x`$ gegeben. 
 Der Achsenabschnitt wird mit `r round(mod$coefficients[1], 2)` angegeben, die Steigung mit `r round(mod$coefficients[2], 2)`. 
 Je weiter ein $y_i$ vom vorhergesagten Wert, $\hat{y}$ entfernt ist, desto geringer ist seine Dichte,
-gegeben dem Prädiktorwert und dem Modell und den Daten.
+gegeben den Prädiktorwert, das Modell und die Daten.
 
 Der vorhergesagte Wert $\hat{y}$ lässt sich aus der Tabelle mit den Parameterwerten berechnen:
 
@@ -97,7 +97,7 @@ $\hat{y} = `r round(mod$coefficients[1], 2)` + `r x` \cdot `r round(mod$coeffici
 
 Das Ergebnis ist:
 
-```{r echo=FALSE}
+```{r bed-post-wskt1-c3, echo=FALSE}
 y_hat <- round(mod$coefficients[1], 2) + x * round(mod$coefficients[2], 2)
 y_hat
 ```
@@ -108,7 +108,7 @@ Im Detail:
 
 Pakete starten:
 
-```{r eval=FALSE}
+```{r bed-post-wskt1-c4, eval=FALSE}
 library(rstanarm)
 library(tidyverse)
 library(easystats)
@@ -117,7 +117,7 @@ library(easystats)
 
 Daten importieren:
 
-```{r}
+```{r bed-post-wskt1-c5}
 Kung_path <-  
   "https://raw.githubusercontent.com/sebastiansauer/Lehre/main/data/Howell1a.csv"  
 
@@ -127,14 +127,14 @@ d <- read.csv(Kung_path)
 
 Daten zentrieren:
 
-```{r}
+```{r bed-post-wskt1-c6}
 d <-
   d |> mutate(weight_c = weight - mean(weight))
 ```
 
 Nur Erwachsene:
 
-```{r}
+```{r bed-post-wskt1-c7}
 d <-
   d |> 
   filter(age >= 18)
@@ -143,26 +143,26 @@ d <-
 
 Modell berechnen:
 
-```{r eval = FALSE}
+```{r bed-post-wskt1-c8, eval = FALSE}
 mod <- stan_glm(height ~ weight_c, data = d, refresh = 0)
 ```
 
 
 Paramter des Modells:
 
-```{r}
+```{r bed-post-wskt1-c9}
 parameters(mod)
 ```
 
 
 Modell visualisieren:
 
-```{r eval = FALSE}
+```{r bed-post-wskt1-c10, eval = FALSE}
 estimate_relation(mod) |> plot()
 ```
 
 
-```{r echo = FALSE, out.width="100%"}
+```{r bed-post-wskt1-c11, echo = FALSE, out.width="100%"}
 p1 <- 
 estimate_relation(mod) |> 
   plot() +

@@ -12,14 +12,18 @@ Answerlist
 
 Solution
 ========
-`flipper_length_mm ~ 1` beschreibt eine Regression, bei der nur die Verteilung der abhängigen Variable (`flipper_length_mm`) geschätzt wird, ohne Prädiktoren (die `1` steht symbolisch für die "fehlende" UV) -- man könnte auch sagen: eine "Regression ohne Regressoren". In diesem Sonderfall entspricht der geschätzte Achsenabschnitt (`(Intercept)`) direkt dem Populationsmittelwert $\mu$ der Zielvariablen. Die erste Option ist korrekt.
+`flipper_length_mm ~ 1` beschreibt eine Regression, bei der nur die Verteilung der abhängigen Variable (`flipper_length_mm`) geschätzt wird, ohne Prädiktoren (die `1` steht symbolisch für die "fehlende" UV) -- man könnte auch sagen: eine "Regression ohne Regressoren". In diesem Sonderfall entspricht der geschätzte Achsenabschnitt (`(Intercept)`) direkt dem Populationsmittelwert $\mu$ der Zielvariablen. Richtig ist also „`flipper_length_mm ~ 1` spezifiziert eine Regression ohne Prädiktor (die `1` symbolisiert die fehlende UV); der geschätzte `(Intercept)` entspricht in diesem Sonderfall direkt dem Populationsmittelwert $\mu$ der Flossenlänge“.
 
 Warum die Distraktoren falsch sind:
 
-* Die zweite Option verwechselt die Notation `~ 1` (Symbol für "kein Prädiktor" in der Formelsprache von R) mit einer tatsächlichen Zuweisung des Zahlenwerts 1 an die Variable `flipper_length_mm` -- die tatsächlichen Flossenlängenwerte aus dem Datensatz bleiben unverändert.
-* Die dritte Option verwechselt `(Intercept)` (Schätzung für $\mu$) mit dem separaten Parameter `sigma` (bzw. `Auxiliary`), der im Modell zusätzlich und getrennt ausgegeben wird.
-* Die vierte Option ist falsch: Der Text zeigt explizit, dass `stan_glm()` auch für Modelle ganz ohne Prädiktor (nur Achsenabschnitt) verwendet werden kann -- genau das ist im Pinguin-Beispiel der Fall.
-* Die fünfte Option verwechselt die Modellformel-Syntax mit einem Argument zur Steuerung der Stichprobenanzahl (dafür gibt es bei `stan_glm()` andere Argumente, nicht die Formel selbst).
+* „`flipper_length_mm ~ 1` bedeutet, dass alle Flossenlängen im Modell auf den Wert 1 gesetzt werden“ verwechselt die Notation `~ 1` (Symbol für "kein Prädiktor" in der Formelsprache von R) mit einer tatsächlichen Zuweisung des Zahlenwerts 1 an die Variable `flipper_length_mm` -- die tatsächlichen Flossenlängenwerte aus dem Datensatz bleiben unverändert.
+* „Der `(Intercept)` gibt in diesem Modell die Streuung $\sigma$ der Flossenlängen an, nicht den Mittelwert“ verwechselt `(Intercept)` (Schätzung für $\mu$) mit dem separaten Parameter `sigma` (bzw. `Auxiliary`), der im Modell zusätzlich und getrennt ausgegeben wird.
+* „`stan_glm()` benötigt zwingend mindestens einen Prädiktor; ein Modell ganz ohne UV wie `flipper_length_mm ~ 1` ist nicht möglich“ ist falsch: Der Text zeigt explizit, dass `stan_glm()` auch für Modelle ganz ohne Prädiktor (nur Achsenabschnitt) verwendet werden kann -- genau das ist im Pinguin-Beispiel der Fall.
+* „Die `1` in `flipper_length_mm ~ 1` steht für die Anzahl der Post-Verteilungs-Stichproben, die gezogen werden sollen“ verwechselt die Modellformel-Syntax mit einem Argument zur Steuerung der Stichprobenanzahl (dafür gibt es bei `stan_glm()` andere Argumente, nicht die Formel selbst).
+
+
+Aufgabenname: `stan-glm-intercept-schoice`
+
 
 Answerlist
 ----------
@@ -33,6 +37,7 @@ Meta-information
 ================
 exname: stan-glm-intercept-schoice
 extype: schoice
+expoints: 1
 exsolution: 10000
 exshuffle: 5
 excategory: bayes

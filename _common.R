@@ -408,6 +408,18 @@ helper_files_hash <- local({
   paste(unname(tools::md5sum(sort(files))), collapse = "")
 })
 
+# Quizfragen: Ein exams2forms()-Chunk wird sonst nur nach seinem eigenen Code
+# gecacht, nicht nach dem Inhalt der eingebundenen Aufgaben in exr/ -- eine
+# geaenderte Aufgabe (z. B. nach sync_start_bayes.R in der Aufgabensammlung)
+# kaeme weiter alt aus dem Cache. Daher geht ein Hash ueber alle exr/*/*.Rmd in
+# den Cache-Schluessel jedes Chunks ein, der exams2forms() aufruft.
+exr_files_hash <- local({
+  files <- sort(Sys.glob("exr/*/*.Rmd"))
+  tmp <- tempfile(); on.exit(unlink(tmp))
+  writeLines(unname(tools::md5sum(files)), tmp)
+  unname(tools::md5sum(tmp))
+})
+
 knitr::opts_hooks$set(label = function(options) {
   code <- paste(options$code, collapse = "\n")
   is_fig_chunk <-
@@ -422,6 +434,9 @@ knitr::opts_hooks$set(label = function(options) {
           code, perl = TRUE)
   if (is_fig_chunk) {
     options$cache.extra <- list(options$cache.extra, helper_files_hash)
+  }
+  if (grepl("\\bexams2forms\\s*\\(", code)) {
+    options$cache.extra <- list(options$cache.extra, exr_files_hash)
   }
   # Teilbilder (Skill Abschnitt 8): Stehen Abbildungen nebeneinander
   # (layout-ncol >= 2), wird das Bild kleiner gerechnet (2/3 der Breite), damit

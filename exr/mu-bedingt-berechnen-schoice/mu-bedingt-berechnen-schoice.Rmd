@@ -1,6 +1,6 @@
 Question
 ========
-Für ein Regressionsmodell für Adelie-Pinguine mit zentrierter Körpermasse als Prädiktor liegen die (medianen) Post-Schätzwerte bei $\beta_0=190$ (Achsenabschnitt, mittlere Flossenlänge in mm bei durchschnittlicher Körpermasse) und $\beta_1=6.5$ (Regressionsgewicht in mm pro kg). Wie groß ist die vorhergesagte mittlere Flossenlänge $\mu$ (in mm) für einen Pinguin mit einer zentrierten Körpermasse von $\text{mass\_c}=0.8$ (also 0.8 kg über dem Stichprobenmittelwert)?
+Für ein Regressionsmodell für Adelie-Pinguine mit zentrierter Körpermasse als Prädiktor liegen die (medianen) Post-Schätzwerte bei $\beta_0=190$ (Achsenabschnitt, mittlere Flossenlänge in mm bei durchschnittlicher Körpermasse) und $\beta_1=6.5$ (Regressionsgewicht in mm pro kg). Wie groß ist die vorhergesagte mittlere Flossenlänge $\mu$ (in mm) für einen Pinguin mit einer zentrierten Körpermasse von $\text{mass\_c}=0.8$ (also 0.8 kg über dem Stichprobenmittelwert)?
 
 Answerlist
 ----------
@@ -16,10 +16,14 @@ Laut der Modellgleichung $\mu_i = \beta_0 + \beta_1\cdot \text{mass-c}_i$ setzt 
 
 Warum die Distraktoren falsch sind:
 
-* Die zweite Option lässt den Achsenabschnitt $\beta_0$ komplett weg -- ohne diesen Term würde man nur den *Unterschied* zur Referenz-Flossenlänge (bei `mass_c = 0`) berechnen, nicht die tatsächlich vorhergesagte Flossenlänge.
-* Die dritte Option verwendet das falsche Vorzeichen (Subtraktion statt Addition) für den Term $\beta_1\cdot\text{mass\_c}$ -- laut Modellgleichung wird dieser Term addiert, nicht subtrahiert.
-* Die vierte Option addiert statt zu multiplizieren ($\beta_1 + \text{mass\_c}$ statt $\beta_1\cdot\text{mass\_c}$) und ignoriert damit die multiplikative Struktur der linearen Modellgleichung.
-* Die fünfte Option vertauscht die Rollen von $\beta_0$ und $\beta_1$ in der Formel und multipliziert fälschlich $\beta_0$ (statt $\beta_1$) mit `mass_c`, was zu einem völlig unplausiblen Ergebnis führt (die Flossenlänge läge mit 158.5 mm weit unterhalb des Achsenabschnitts, obwohl $\text{mass\_c}>0$ und $\beta_1>0$).
+* $\mu = \beta_1\cdot \text{mass\_c} = 6.5\cdot 0.8 = 5.2$ lässt den Achsenabschnitt $\beta_0$ komplett weg -- ohne diesen Term würde man nur den *Unterschied* zur Referenz-Flossenlänge (bei `mass_c = 0`) berechnen, nicht die tatsächlich vorhergesagte Flossenlänge.
+* $\mu = \beta_0 - \beta_1\cdot \text{mass\_c} = 190 - 6.5\cdot 0.8 = 184.8$ verwendet das falsche Vorzeichen (Subtraktion statt Addition) für den Term $\beta_1\cdot\text{mass\_c}$ -- laut Modellgleichung wird dieser Term addiert, nicht subtrahiert.
+* $\mu = \beta_0 + \beta_1 + \text{mass\_c} = 190 + 6.5 + 0.8 = 197.3$ addiert statt zu multiplizieren ($\beta_1 + \text{mass\_c}$ statt $\beta_1\cdot\text{mass\_c}$) und ignoriert damit die multiplikative Struktur der linearen Modellgleichung.
+* $\mu = \beta_1 + \beta_0\cdot \text{mass\_c} = 6.5 + 190\cdot 0.8 = 158.5$ vertauscht die Rollen von $\beta_0$ und $\beta_1$ in der Formel und multipliziert fälschlich $\beta_0$ (statt $\beta_1$) mit `mass_c`, was zu einem völlig unplausiblen Ergebnis führt (die Flossenlänge läge mit 158.5 mm weit unterhalb des Achsenabschnitts, obwohl $\text{mass\_c}>0$ und $\beta_1>0$).
+
+
+Aufgabenname: `mu-bedingt-berechnen-schoice`
+
 
 Answerlist
 ----------
@@ -33,6 +37,7 @@ Meta-information
 ================
 exname: mu-bedingt-berechnen-schoice
 extype: schoice
+expoints: 1
 exsolution: 10000
 exshuffle: 5
 excategory: bayes
