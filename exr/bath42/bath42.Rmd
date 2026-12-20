@@ -1,0 +1,90 @@
+```{r global-knitr-options, include=FALSE, message=FALSE}
+knitr::opts_chunk$set(fig.pos = 'H',
+                      fig.asp = 0.618,
+                      fig.width = 4,
+                      fig.cap = "",
+                      fig.path = "",
+                      echo = FALSE,
+                      message = FALSE,
+                      fig.show = "hold")
+```
+
+
+```{r}
+k <- 6
+n <- 9
+wasser_erde <- .7
+wasser_bath42 <- .9
+
+lik_erde <- dbinom(x = k, size = n, prob = wasser_erde)
+lik_bath42 <- dbinom(x = k, size = n, prob = wasser_bath42)
+
+# gleiche Priori-Wahrscheinlichkeiten kürzen sich heraus
+post_bath42 <- lik_bath42 / (lik_erde + lik_bath42)
+sol <- round(post_bath42, 2)
+```
+
+
+
+Question
+========
+
+Mehrere Proben werden zu einem unbekannten Planeten geschossen. Die Forschungsfrage lautet: Ist es die Erde (Wasseranteil `r wasser_erde`) oder der Planet "Bath42" (Wasseranteil `r wasser_bath42`)?
+
+Wir sind apriori indifferent zwischen den beiden Hypothesen.
+
+Daten: `r k` Treffer (Wasser) bei `r n` Versuchen (Proben).
+
+Behauptung: "Das ist fast sicher Bath42!"
+
+*Wie groß ist die Wahrscheinlichkeit, dass es sich um Bath42 handelt (und nicht um die Erde)?*
+
+Hinweise:
+
+- Geben Sie die Wahrscheinlichkeit als Anteil an (nicht in Prozent).
+- Runden Sie auf zwei Dezimalstellen.
+
+
+
+Solution
+========
+
+Da wir apriori indifferent sind, gilt $Pr(\text{Erde}) = Pr(\text{Bath42}) = 0.5$; die Priori-Werte kürzen sich in Bayes' Theorem heraus.
+
+Die Likelihoods (Binomialverteilung mit $n = `r n`$, $k = `r k`$):
+
+$$L(\text{Erde}) = \binom{`r n`}{`r k`} \cdot `r wasser_erde`^{`r k`} \cdot `r 1 - wasser_erde`^{`r n - k`} \approx `r round(lik_erde, 4)`$$
+
+$$L(\text{Bath42}) = \binom{`r n`}{`r k`} \cdot `r wasser_bath42`^{`r k`} \cdot `r round(1 - wasser_bath42, 1)`^{`r n - k`} \approx `r round(lik_bath42, 4)`$$
+
+Der Binomialkoeffizient $\binom{`r n`}{`r k`} = `r choose(n, k)`$ ist in beiden Likelihoods gleich und kürzt sich ebenfalls heraus.
+
+$$Pr(\text{Bath42} \mid D) = \frac{L(\text{Bath42})}{L(\text{Erde}) + L(\text{Bath42})} \approx \frac{`r round(lik_bath42, 4)`}{`r round(lik_erde, 4)` + `r round(lik_bath42, 4)`} \approx `r sol`$$
+
+Die Behauptung ist also falsch: Die Daten sprechen eher für die Erde. Bei einem Wasseranteil von 0.9 sind drei Nicht-Treffer in neun Versuchen recht unwahrscheinlich.
+
+Die Lösung lautet `r sol`.
+
+
+Aufgabenname: `bath42`
+
+
+
+
+Meta-information
+================
+exname: bath42
+extype: num
+expoints: 1
+exsolution: `r sol`
+extol: 0.02
+
+
+---
+
+Categories:
+
+- probability
+- bayes
+- num
+- paper

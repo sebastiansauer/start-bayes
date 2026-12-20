@@ -1,0 +1,221 @@
+```{r libs, include = FALSE}
+library(rstanarm)
+library(tidyverse)
+library(easystats)
+```
+
+
+```{r global-knitr-options, include=FALSE}
+knitr::opts_chunk$set(fig.pos = 'H',
+                      fig.asp = 0.618,
+                      fig.width = 4,
+                      fig.cap = "", 
+                      fig.path = "",
+                      echo = TRUE,
+                      message = FALSE,
+                      fig.show = "hold")
+```
+
+
+
+
+```{r echo = FALSE, message=FALSE}
+Kung_path <-  
+  "https://raw.githubusercontent.com/sebastiansauer/Lehre/main/data/Howell1a.csv"  
+
+d <- read.csv(Kung_path) 
+
+d <-
+  d |> mutate(weight_c = weight - mean(weight))
+
+d <-
+  d |> 
+  filter(age >= 18)
+
+mod <- stan_glm(height ~ weight_c, data = d, refresh = 0)
+
+d_x0 <-
+  d |> 
+  filter(between(weight_c, 9.5, 10.5))
+
+x <- 10
+```
+
+
+
+
+Question
+========
+
+Beziehen Sie sich auf das Regressionsmodell, für das die Ausgabe mit `stan_glm()` hier dargestellt ist:
+
+```{r echo=FALSE}
+parameters(mod)
+```
+
+Die Daten finden sich hier: `"https://raw.githubusercontent.com/sebastiansauer/Lehre/main/data/Howell1a.csv"`.
+
+
+
+Betrachten Sie folgende Beziehung (Gleichung bzw. Ungleichung):
+
+$$p(\text{h}_i = 155|\text{wc}_i=`r x`, \alpha, \beta, \sigma) \quad \Box \quad p(\text{h}_i = 160|\text{wc}_i=`r x`, \alpha, \beta, \sigma)$$
+
+Dabei bezeichnet $p(\cdot)$ die Wahrscheinlichkeits*dichte* (bei einer stetigen Größe wie der Körpergröße hat ein einzelner Wert die Wahrscheinlichkeit null).
+Die in der obigen Beziehung angegebenen Parameter beziehen sich auf das oben dargestellt Modell. `wc` steht für "weight centered", also für zentrierte Gewichtswerte.
+`h` steht für die zu modellierenden Körpergrößen.
+
+Ergänzen Sie das korrekte Zeichen in das Rechteck $\Box$!
+
+Answerlist
+----------
+* $\lt$
+* $\le$
+* $\gt$
+* $\ge$
+* $=$
+
+
+Solution
+========
+
+
+Als Prädiktorwert (X-Variable) ist $x=`r x`$ gegeben. 
+Der Achsenabschnitt wird mit `r round(mod$coefficients[1], 2)` angegeben, die Steigung mit `r round(mod$coefficients[2], 2)`. 
+Je weiter ein $y_i$ vom vorhergesagten Wert, $\hat{y}$ entfernt ist, desto geringer ist seine Dichte,
+gegeben dem Prädiktorwert und dem Modell und den Daten.
+
+Der vorhergesagte Wert $\hat{y}$ lässt sich aus der Tabelle mit den Parameterwerten berechnen:
+
+$\hat{y} = \beta_0 + x \cdot \beta_1$ 
+
+
+Für das vorliegende Beispiel heißt das:
+
+
+$\hat{y} = `r round(mod$coefficients[1], 2)` + `r x` \cdot `r round(mod$coefficients[2], 2)`$.
+
+Das Ergebnis ist:
+
+```{r echo=FALSE}
+y_hat <- round(mod$coefficients[1], 2) + x * round(mod$coefficients[2], 2)
+y_hat
+```
+
+
+
+Im Detail:
+
+Pakete starten:
+
+```{r eval=FALSE}
+library(rstanarm)
+library(tidyverse)
+library(easystats)
+```
+
+
+Daten importieren:
+
+```{r}
+Kung_path <-  
+  "https://raw.githubusercontent.com/sebastiansauer/Lehre/main/data/Howell1a.csv"  
+
+d <- read.csv(Kung_path) 
+```
+
+
+Daten zentrieren:
+
+```{r}
+d <-
+  d |> mutate(weight_c = weight - mean(weight))
+```
+
+Nur Erwachsene:
+
+```{r}
+d <-
+  d |> 
+  filter(age >= 18)
+```
+
+
+Modell berechnen:
+
+```{r eval = FALSE}
+mod <- stan_glm(height ~ weight_c, data = d, refresh = 0)
+```
+
+
+Paramter des Modells:
+
+```{r}
+parameters(mod)
+```
+
+
+Modell visualisieren:
+
+```{r eval = FALSE}
+estimate_relation(mod) |> plot()
+```
+
+
+```{r echo = FALSE, out.width="100%"}
+p1 <- 
+estimate_relation(mod) |> 
+  plot() +
+  geom_hline(yintercept = 155, linetype = "dashed") +
+  geom_hline(yintercept = 160, linetype = "dashed") +
+  annotate("point", color = "blue", alpha = .7,
+                size = 5, x = 10, y= 155) +
+  geom_violinhalf(data = d_x0, aes(x = weight_c, y = height),
+                  fill = "red")
+
+p1
+```
+
+
+
+
+Wie man im Diagramm sieht, ist die Dichte bei `x = `r x`` für `y=155` größer als für `y=160`, denn 155 liegt näher am vorhergesagten Wert $\hat{y}$.
+
+Die Dichte für einen bestimmten Y-Wert gegeben x = `r x`` ist auf der Regressionsgeraden am größten (blauer Punkt).
+Die Punkte auf der Regressionsgeraden sind die vorhergesagten Y-Wert ($\hat{y}$) für die gegebenen X-Werte.
+
+
+Aufgabenname: `bed-post-wskt1`
+
+
+Answerlist
+----------
+
+
+* Falsch
+* Falsch
+* Wahr
+* Falsch
+* Falsch
+
+
+
+
+
+Meta-information
+================
+exname: bed-post-wskt1
+extype: schoice
+expoints: 1
+exsolution: 00100
+exshuffle: FALSE
+
+
+---
+
+Categories: 
+
+- regression
+- bayes
+- post
+
