@@ -1,23 +1,9 @@
----
-title: logist-regr-logit-vorhersage-num
-date: '2026-12-19'
-categories:
-- regression
-- logistic-regression
-- bayes
-- penguins
-- num
-- dyn
-execute:
-  echo: false
----
-
-```{r logist-regr-logit-vorhersage-num-setup, include = FALSE}
+```{r logist-regr-logit-vorhersage-num-c1, include = FALSE}
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 
-# Zahl mit Dezimalpunkt wie im Buch; dezm() bleibt für Formeln (ersetzt nur ein Dezimalkomma)
-dez <- function(x, digits = 2) formatC(x, format = "f", digits = digits, decimal.mark = ".")
-dezm <- function(x, digits = 2) gsub(",", "{,}", dez(x, digits), fixed = TRUE)
+# Zahl mit fester Anzahl Nachkommastellen (Dezimalpunkt); dezm() für Formeln
+dez <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+dezm <- dez
 
 # zeigt eine R-Zeile mit ihrem Ergebnis als Codeblock
 r_zeile <- function(code) {
@@ -26,7 +12,7 @@ r_zeile <- function(code) {
 }
 ```
 
-```{r logist-regr-logit-vorhersage-num-daten, include = FALSE}
+```{r logist-regr-logit-vorhersage-num-c2, include = FALSE}
 # Koeffizienten von m_sex_masse aus Start:Bayes!, Kapitel "Logistische Regression"
 b0 <- 0.19
 b1 <- 7.55
@@ -58,7 +44,7 @@ Welchen *Logit* für „Männchen“ sagt das Modell für einen Adelie-Pinguin m
 
 *Hinweise*:
 
-- Geben Sie nur eine Zahl ein, z. B. `-1.25` (ein Dezimalkomma wie `-1,25` geht auch).
+- Geben Sie nur eine Zahl ein. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. `-1.25`.
 - Runden Sie erst das Endergebnis auf zwei Dezimalstellen.
 
 
@@ -76,7 +62,7 @@ $$
 
 In R:
 
-```{r logist-regr-logit-vorhersage-num-r-zeile, results = "asis"}
+```{r logist-regr-logit-vorhersage-num-c3, results = "asis"}
 r_zeile(sprintf("%.2f + %.2f * (%.2f - %.2f)", b0, b1, kg, mw))
 ```
 

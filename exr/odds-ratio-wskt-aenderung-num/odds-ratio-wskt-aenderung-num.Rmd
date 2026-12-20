@@ -1,22 +1,9 @@
----
-title: odds-ratio-wskt-aenderung-num
-date: '2026-12-19'
-categories:
-- regression
-- logistic-regression
-- bayes
-- num
-- dyn
-execute:
-  echo: false
----
-
-```{r odds-ratio-wskt-aenderung-num-setup, include = FALSE}
+```{r odds-ratio-wskt-aenderung-num-c1, include = FALSE}
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 
-# Zahl mit Dezimalpunkt wie im Buch; dezm() bleibt für Formeln (ersetzt nur ein Dezimalkomma)
-dez <- function(x, digits = 2) formatC(x, format = "f", digits = digits, decimal.mark = ".")
-dezm <- function(x, digits = 2) gsub(",", "{,}", dez(x, digits), fixed = TRUE)
+# Zahl mit fester Anzahl Nachkommastellen (Dezimalpunkt); dezm() für Formeln
+dez <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+dezm <- dez
 
 # zeigt R-Code mit dem Ergebnis der letzten Zeile als Codeblock
 r_zeile <- function(code) {
@@ -25,7 +12,7 @@ r_zeile <- function(code) {
 }
 ```
 
-```{r odds-ratio-wskt-aenderung-num-daten, include = FALSE}
+```{r odds-ratio-wskt-aenderung-num-c2, include = FALSE}
 nebenwirkungen <- c("Kopfschmerzen", "Übelkeit", "Schwindel", "Müdigkeit", "Hautausschlag")
 nebenwirkung <- sample(nebenwirkungen, 1)
 
@@ -54,7 +41,7 @@ Wie groß ist laut Modell die *Wahrscheinlichkeit* für `r nebenwirkung` mit dem
 
 *Hinweise*:
 
-- Geben Sie die Wahrscheinlichkeit als Dezimalzahl an, z. B. `0.42` (ein Dezimalkomma wie `0,42` geht auch), nicht in Prozent.
+- Geben Sie die Wahrscheinlichkeit als Dezimalzahl an, nicht in Prozent. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. `0.42`.
 - Runden Sie erst das Endergebnis auf zwei Dezimalstellen.
 
 
@@ -74,7 +61,7 @@ $$
 
 In R:
 
-```{r odds-ratio-wskt-aenderung-num-r-zeile, results = "asis"}
+```{r odds-ratio-wskt-aenderung-num-c3, results = "asis"}
 r_zeile(sprintf("odds_1 <- %.1f * %.2f / (1 - %.2f)\nodds_1 / (1 + odds_1)", or, p0, p0))
 ```
 

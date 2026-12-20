@@ -1,23 +1,9 @@
----
-title: logist-regr-grenzgewicht-num
-date: '2026-12-19'
-categories:
-- regression
-- logistic-regression
-- bayes
-- penguins
-- num
-- dyn
-execute:
-  echo: false
----
-
-```{r logist-regr-grenzgewicht-num-setup, include = FALSE}
+```{r logist-regr-grenzgewicht-num-c1, include = FALSE}
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 
-# Zahl mit Dezimalpunkt wie im Buch; dezm() bleibt für Formeln (ersetzt nur ein Dezimalkomma)
-dez <- function(x, digits = 2) formatC(x, format = "f", digits = digits, decimal.mark = ".")
-dezm <- function(x, digits = 2) gsub(",", "{,}", dez(x, digits), fixed = TRUE)
+# Zahl mit fester Anzahl Nachkommastellen (Dezimalpunkt); dezm() für Formeln
+dez <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+dezm <- dez
 
 # zeigt eine R-Zeile mit ihrem Ergebnis als Codeblock
 r_zeile <- function(code) {
@@ -26,7 +12,7 @@ r_zeile <- function(code) {
 }
 ```
 
-```{r logist-regr-grenzgewicht-num-daten, include = FALSE}
+```{r logist-regr-grenzgewicht-num-c2, include = FALSE}
 # Koeffizienten von m_sex_art aus Start:Bayes!, Kapitel "Logistische Regression"
 b0 <- 0.15
 b1 <- 7.00
@@ -64,7 +50,7 @@ Geben Sie das Gewicht in Kilogramm an.
 
 *Hinweise*:
 
-- Geben Sie nur eine Zahl ein, z. B. `4.25` (ein Dezimalkomma wie `4,25` geht auch).
+- Geben Sie nur eine Zahl ein. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. `4.25`.
 - Runden Sie erst das Endergebnis auf zwei Dezimalstellen.
 
 
@@ -86,7 +72,7 @@ $$
 
 In R:
 
-```{r logist-regr-grenzgewicht-num-r-zeile, results = "asis"}
+```{r logist-regr-grenzgewicht-num-c3, results = "asis"}
 if (b_art == 0) {
   r_zeile(sprintf("%.2f - %.2f / %.2f", mw, b0, b1))
 } else {
