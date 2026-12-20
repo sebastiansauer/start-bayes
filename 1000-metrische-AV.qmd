@@ -327,6 +327,13 @@ $$\begin{aligned}
 \end{aligned}
 $$ {#eq-m101}
 
+Achtung: Die Priori des Achsenabschnitts bezieht sich bei `stan_glm()` auf *zentrierte* UV
+(`prior_summary()` schreibt: "Intercept (after predictors centered)").
+Die 87 sind also der erwartete IQ *aller* Kinder (bei mittlerem Wert von `mom_hs`),
+nicht der Kinder von Müttern ohne Schulabschluss (`mom_hs = 0`).
+Im linearen Modell steht $\beta_0$ dagegen für `mom_hs = 0`;
+`stan_glm()` rechnet die Priori intern auf diesen Achsenabschnitt um.
+
 
 
 
@@ -799,7 +806,7 @@ Da `mom_iq` viel stärker streut ($s_x \approx 15$) als `mom_hs` ($s_x \approx 0
 ist die Priori pro IQ-Punkt viel enger (3.4 statt 124).
 Die Priori von $\sigma$ hat den Erwartungswert $1/0.049 \approx 20$, also etwa die Streuung von `kid_score`.
 
-Übrigens: Die Priori des Achsenabschnitts bezieht sich bei Stan auf *zentrierte* UV
+Wie bei `m_kid_hs` bezieht sich die Priori des Achsenabschnitts bei Stan auf *zentrierte* UV
 (`prior_summary()` schreibt: "Intercept (after predictors centered)").
 Die 87 sind also der erwartete IQ eines Kindes, dessen Mutter einen *mittleren* IQ hat -- nicht einen IQ von 0. $\square$
 :::
@@ -1635,10 +1642,12 @@ um Fragen der Inferenz (z. B. Gruppenunterschiede dieser Art) zu beurteilen.
 Unser Modell `m_mass_species` verwendet schwach informierte (weakly informative) Prioris.
 Für Achsenabschnitt und die Regressionskoeffizienten trifft unser Golem Stan folgende Annahmen in der Voreinstellung:
 
-- Achsenabschnitt und Regressionsgewichte werden als normalverteilt angenommen
-- mit Mittelwert entsprechend den Stichprobendaten 
-- und einer Streuung des Mittelwerts, die der 2.5-fachen der Streuung in der Stichprobe entspricht
-- für Sigma wird eine Exponentialverteilung mit Rate $\lambda=1$ angenommen, skaliert mit der Streuung der AV.
+- Achsenabschnitt und Regressionsgewichte werden als normalverteilt angenommen.
+- Der Achsenabschnitt (bei zentrierten UV) hat als Mittelwert den Mittelwert der AV
+  und als Streuung die 2.5-fache Streuung der AV, $2.5 \cdot s_y$.
+- Die Regressionsgewichte haben den Mittelwert 0
+  und die Streuung $2.5 \cdot s_y / s_x$, wobei $s_x$ die Streuung der jeweiligen UV ist.
+- Für Sigma wird eine Exponentialverteilung mit Rate $\lambda=1$ angenommen, skaliert mit der Streuung der AV.
 
 Mehr Infos kann man sich mit `prior_summary(modell)` ausgeben lassen.
 
@@ -1689,7 +1698,7 @@ m_mass_species_zprior <- stan_glm(
   prior = normal(location = c(0, 0),  # betas, Mittelwert
                  scale = c(2.5, 2.5),  # betas, Streuung
                  autoscale = TRUE),  # in z-Einheiten
-  prior_intercept = normal(3000, 2.5,   # Achsenabschnitt, Mittelwert und Streuung
+  prior_intercept = normal(3000, 2.5,   # Achsenabschnitt bei zentrierten UV, Mittelwert und Streuung
                            autoscale = TRUE), 
   prior_aux = exponential(1, autoscale = TRUE)
 )
