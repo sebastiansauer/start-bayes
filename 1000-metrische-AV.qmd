@@ -774,6 +774,38 @@ so findet man 0.6 IQ-Punkte Unterschied bei ihren Kindern *im Durchschnitt*, lau
 Der Achsenabschnitt hilft uns nicht weiter, da es keine Menschen mit einem IQ von 0 gibt.
 
 
+::::{#exr-spez-m102}
+### Modellspezifikation für `m10.2`
+
+Geben Sie die vollständige Modellspezifikation von `m10.2` (`kid_score ~ mom_iq`) in mathematischer Notation an:
+Likelihood, lineares Modell und Priori-Verteilungen.
+Übernehmen Sie die Standard-Prioriwerte von Stan; Sie bekommen sie mit `prior_summary(m10.2)`.
+Orientieren Sie sich an @eq-m101. $\square$
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+$$\begin{aligned}
+\text{kid score}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
+\mu_i &= \beta_0 + \beta_1 \cdot \text{mom iq}_i && \text{Lineares Modell} \\
+\beta_0 &\sim \operatorname{Normal}(87, 51) && \text{Priori Achsenabschnitt} \\
+\beta_1 &\sim \operatorname{Normal}(0, 3.4) && \text{Priori Regressionsgewicht} \\
+\sigma &\sim \operatorname{Exp}(0.049) && \text{Priori Vorhersagegüte}
+\end{aligned}$$
+
+Gegenüber @eq-m101 ändert sich nur die Priori des Regressionsgewichts.
+Stan setzt deren Streuung auf $2.5 \cdot s_y / s_x$.
+Da `mom_iq` viel stärker streut ($s_x \approx 15$) als `mom_hs` ($s_x \approx 0.4$),
+ist die Priori pro IQ-Punkt viel enger (3.4 statt 124).
+Die Priori von $\sigma$ hat den Erwartungswert $1/0.049 \approx 20$, also etwa die Streuung von `kid_score`.
+
+Übrigens: Die Priori des Achsenabschnitts bezieht sich bei Stan auf *zentrierte* UV
+(`prior_summary()` schreibt: "Intercept (after predictors centered)").
+Die 87 sind also der erwartete IQ eines Kindes, dessen Mutter einen *mittleren* IQ hat -- nicht einen IQ von 0. $\square$
+:::
+::::
+
+
 
 
 
@@ -893,6 +925,37 @@ mit bzw. ohne Schulabschluss im Bereich von 1.6 bis 10.1 IQ-Punkten, laut unsere
 Der Effekt des mütterlichen IQs wird auf 0.5 bis 0.7 geschätzt (95 %-ETI). 
 Da für beide UV die Null nicht im Intervall plausibler Werte liegt, 
 kann ein Null-Effekt (die exakte Nullhypothese) abgelehnt werden.
+
+
+::::{#exr-spez-m103}
+### Modellspezifikation für `m10.3`
+
+a) Geben Sie die vollständige Modellspezifikation von `m10.3` (`kid_score ~ mom_iq + mom_hs`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
+b) Wie viele Parameter hat `m10.3`?
+c) Warum hat das Regressionsgewicht von `mom_hs` eine viel breitere Priori-Verteilung als das von `mom_iq`? $\square$
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+a) Die Prioriwerte liefert `prior_summary(m10.3)`:
+
+$$\begin{aligned}
+\text{kid score}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
+\mu_i &= \beta_0 + \beta_1 \cdot \text{mom iq}_i + \beta_2 \cdot \text{mom hs}_i && \text{Lineares Modell} \\
+\beta_0 &\sim \operatorname{Normal}(87, 51) && \text{Priori Achsenabschnitt} \\
+\beta_1 &\sim \operatorname{Normal}(0, 3.4) && \text{Priori Gewicht von mom iq} \\
+\beta_2 &\sim \operatorname{Normal}(0, 124) && \text{Priori Gewicht von mom hs} \\
+\sigma &\sim \operatorname{Exp}(0.049) && \text{Priori Vorhersagegüte}
+\end{aligned}$$
+
+b) Vier: $\beta_0, \beta_1, \beta_2, \sigma$.
+
+c) Stan skaliert die Priori jedes Regressionsgewichts mit der Streuung seiner UV ($2.5 \cdot s_y / s_x$).
+`mom_hs` streut kaum ($s_x \approx 0.4$, nur die Werte 0 und 1), `mom_iq` hingegen stark ($s_x \approx 15$).
+Ein Unterschied von 1 in `mom_hs` ist der ganze Schritt vom fehlenden zum vorhandenen Schulabschluss,
+ein Unterschied von 1 in `mom_iq` nur ein einziger IQ-Punkt. $\square$
+:::
+::::
 
 
 
@@ -1144,6 +1207,44 @@ Wir müssen dringend die unzentrierten Prädiktoren loswerden ...
 
 Wie in @tbl-m104 ersichtlich, kann für alle drei Effekte (mütterliche IQ, mütterlicher Schulabschluss und Interaktion von mütterlichem IQ mit mütterlichem Schulabschluss) ein Nulleffekt ausgeschlossen werden.
 Ob die Effekte stärker als "praktisch null" sind, kann mittels des ROPE-Verfahren untersucht werden.
+
+
+::::{#exr-spez-m104}
+### Modellspezifikation für `m10.4`
+
+a) Geben Sie die vollständige Modellspezifikation von `m10.4` (`kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
+b) Setzen Sie im linearen Modell `mom_hs = 0` bzw. `mom_hs = 1` ein.
+Welcher Parameter (bzw. welche Summe von Parametern) gibt jeweils Achsenabschnitt und Steigung der beiden Geraden an? $\square$
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+a) Die Prioriwerte liefert `prior_summary(m10.4)`:
+
+$$\begin{aligned}
+\text{kid score}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
+\mu_i &= \beta_0 + \beta_1 \cdot \text{mom iq}_i + \beta_2 \cdot \text{mom hs}_i && \text{Lineares Modell} \\
+&\quad + \beta_3 \cdot \text{mom hs}_i \cdot \text{mom iq}_i && \\
+\beta_0 &\sim \operatorname{Normal}(87, 51) && \text{Priori Achsenabschnitt} \\
+\beta_1 &\sim \operatorname{Normal}(0, 3.4) && \text{Priori Gewicht von mom iq} \\
+\beta_2 &\sim \operatorname{Normal}(0, 124) && \text{Priori Gewicht von mom hs} \\
+\beta_3 &\sim \operatorname{Normal}(0, 1.2) && \text{Priori Interaktion} \\
+\sigma &\sim \operatorname{Exp}(0.049) && \text{Priori Vorhersagegüte}
+\end{aligned}$$
+
+Die Interaktion ist für Stan einfach eine weitere UV, nämlich das Produkt $\text{mom hs}_i \cdot \text{mom iq}_i$.
+Dieses Produkt ist 0 (ohne Schulabschluss) oder gleich dem IQ (mit Schulabschluss); es streut also stark,
+daher ist die Priori von $\beta_3$ eng.
+
+b) Für die beiden Gruppen ergibt sich:
+
+   - `mom_hs = 0`: $\mu_i = \beta_0 + \beta_1 \cdot \text{mom iq}_i$, also Achsenabschnitt $\beta_0$, Steigung $\beta_1$.
+   - `mom_hs = 1`: $\mu_i = (\beta_0 + \beta_2) + (\beta_1 + \beta_3) \cdot \text{mom iq}_i$, also Achsenabschnitt $\beta_0 + \beta_2$, Steigung $\beta_1 + \beta_3$.
+
+   $\beta_3$ ist also der Unterschied in der Steigung zwischen den beiden Gruppen.
+   Ist $\beta_3 = 0$, sind die Geraden parallel. $\square$
+:::
+::::
 
 
 ## `y ~ x_c + b + x_c:b`
@@ -1551,7 +1652,15 @@ prior_summary(m10.6)
 
 Wenn man über mehr inhaltliches Wissen verfügt, wird man die Prioris anpassen wollen.
 So könnte man z. B. auf Basis von Fachwissen über das Gewicht von Pinguinen postulieren,
-dass Adelie-Pinguine im Mittel 3000 g wiegen. Und dass die anderen zwei Pinguin-Arten im Mittel sich nicht unterscheiden vom Mittelwert der Adelie-Pinguine.
+dass Pinguine (über alle drei Arten hinweg) im Mittel 3000 g wiegen.
+Und dass sich die Arten Chinstrap und Gentoo im Mittel nicht von den Adelie-Pinguinen unterscheiden.
+
+Achtung: `prior_intercept` bezieht sich bei `stan_glm()` *nicht* auf die Referenzgruppe (Adelie),
+sondern auf den Achsenabschnitt bei *zentrierten* UV, also bei mittleren Werten aller UV
+(`prior_summary()` schreibt dazu "Intercept (after predictors centered)").
+Bei einer nominalen UV sind diese Mittelwerte die Anteile der Arten in der Stichprobe.
+Die Priori von 3000 g gilt also für das mittlere Gewicht *aller* Pinguine.
+Die Ausgabe von `coef()` zeigt dagegen wie gewohnt den Achsenabschnitt der Referenzgruppe.
 
 ```{r echo = TRUE}
 m10.6b <- stan_glm(
@@ -1560,7 +1669,7 @@ m10.6b <- stan_glm(
   refresh = 0,
   prior = normal(location = c(0, 0),  # betas, Mittelwert
                  scale = c(500, 500)),  # betas, Streuung
-  prior_intercept = normal(3000, 500),  # Achsenabschnitt, Mittelwert und Streuung
+  prior_intercept = normal(3000, 500),  # Achsenabschnitt bei zentrierten UV, Mittelwert und Streuung
   prior_aux = exponential(0.001)
 )
 coef(m10.6b)
@@ -1602,6 +1711,48 @@ sigma(m10.6b)
 Implizit bekommt man die Informationen zu $\sigma$ mitgeteilt durch die Größe der Konfidenzintervalle.
 
 Übrigens macht es meistens keinen Sinn, *extrem* weite Prioris zu definieren.^[s. Details unter <https://mc-stan.org/rstanarm/articles/priors.html#how-to-specify-flat-priors-and-why-you-typically-shouldnt>.]
+
+
+::::{#exr-spez-m106}
+### Modellspezifikation für `m10.6` und `m10.6b`
+
+a) Geben Sie die vollständige Modellspezifikation von `m10.6` (`body_mass_g ~ species`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
+Tipp: Stan legt für jede Spezies außer der Referenzkategorie eine Indikatorvariable (Dummy-Variable) an, die 1 ist, wenn der Pinguin zu dieser Spezies gehört, und sonst 0.
+b) Übersetzen Sie die Prioris von `m10.6b` (s. R-Code oben) in mathematische Notation.
+c) Welche Streuung des Körpergewichts innerhalb einer Spezies erwartet die Priori von $\sigma$ in `m10.6b` im Mittel? $\square$
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+a) Sei $\text{chinstrap}_i = 1$, wenn Pinguin $i$ ein Chinstrap ist (sonst 0), und $\text{gentoo}_i$ entsprechend.
+Die Prioriwerte liefert `prior_summary(m10.6)`:
+
+$$\begin{aligned}
+\text{body mass}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
+\mu_i &= \beta_0 + \beta_1 \cdot \text{chinstrap}_i + \beta_2 \cdot \text{gentoo}_i && \text{Lineares Modell} \\
+\beta_0 &\sim \operatorname{Normal}(4\,202, 2\,005) && \text{Priori Achsenabschnitt} \\
+\beta_1 &\sim \operatorname{Normal}(0, 5\,016) && \text{Priori Chinstrap vs. Adelie} \\
+\beta_2 &\sim \operatorname{Normal}(0, 4\,172) && \text{Priori Gentoo vs. Adelie} \\
+\sigma &\sim \operatorname{Exp}(0.0012) && \text{Priori Vorhersagegüte}
+\end{aligned}$$
+
+Für einen Adelie-Pinguin sind beide Indikatoren 0, also $\mu_i = \beta_0$.
+Für einen Gentoo-Pinguin gilt $\mu_i = \beta_0 + \beta_2$.
+Wie bei `kidiq` bezieht sich die Priori des Achsenabschnitts auf zentrierte UV:
+4 202 g ist das mittlere Gewicht *aller* Pinguine, nicht das der Adelie-Pinguine.
+
+b) Likelihood und lineares Modell bleiben gleich, nur die Prioris ändern sich:
+
+$$\begin{aligned}
+\beta_0 &\sim \operatorname{Normal}(3\,000, 500) \\
+\beta_1 &\sim \operatorname{Normal}(0, 500) \\
+\beta_2 &\sim \operatorname{Normal}(0, 500) \\
+\sigma &\sim \operatorname{Exp}(0.001)
+\end{aligned}$$
+
+c) Der Erwartungswert einer Exponentialverteilung ist $1/\lambda$, hier also $1/0.001 = 1\,000$ g. $\square$
+:::
+::::
 
 
 
