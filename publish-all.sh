@@ -28,6 +28,13 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# Quarto braucht Chrome (z. B. fuer Mermaid im PDF), sucht aber nur nach
+# "google-chrome"/"chromium" und findet google-chrome-stable nicht von selbst.
+# Ein bereits gesetztes QUARTO_CHROMIUM hat Vorrang.
+if [[ -z "${QUARTO_CHROMIUM:-}" ]] && command -v google-chrome-stable >/dev/null; then
+  export QUARTO_CHROMIUM="$(command -v google-chrome-stable)"
+fi
+
 skip_slide_pdfs=false
 verbose=false
 for arg in "$@"; do
