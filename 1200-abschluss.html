@@ -1011,230 +1011,262 @@ Abbildung&nbsp;16.7: Ein DAG zu den Symptomen der Schizophrenie
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Das Kapitel nennt das Verwechseln von Post-Verteilung und Posterior-Prädiktiv-Verteilung (PPV) als einen “Lieblingsfehler”. Für das Modell <code>m1: mpg ~ hp</code> liefert <code>m1 %&gt;% as_tibble()</code> eine Tabelle mit Spalten wie <code>(Intercept)</code>, <code>hp</code> und <code>sigma</code>; <code>posterior_predict(m1)</code> liefert hingegen eine Tabelle mit vorhergesagten <code>mpg</code>-Werten. Welche Aussage zum Unterschied ist korrekt?</p>
-<div id="webex-0e506541f3a3d1d8cc853e1325054110" class="webex-radiogroup" data-answer="a1UZABoFGAFKAjw=">
-<label><input type="radio" autocomplete="off" name="0e506541f3a3d1d8cc853e1325054110"><span>Der Unterschied zwischen beiden Tabellen ist rein kosmetisch und für die Interpretation der Ergebnisse folgenlos.</span></label><label><input type="radio" autocomplete="off" name="0e506541f3a3d1d8cc853e1325054110"><span><code>as_tibble(m1)</code> liefert vorhergesagte <code>mpg</code>-Werte, <code>posterior_predict(m1)</code> liefert die Parameterwerte.</span></label><label><input type="radio" autocomplete="off" name="0e506541f3a3d1d8cc853e1325054110"><span>Die PPV enthält ausschließlich Parameterwerte, niemals Beobachtungswerte.</span></label><label><input type="radio" autocomplete="off" name="0e506541f3a3d1d8cc853e1325054110"><span>Beide Befehle liefern exakt dieselbe Information, nur mit unterschiedlichen Spaltennamen.</span></label><label><input type="radio" autocomplete="off" name="0e506541f3a3d1d8cc853e1325054110"><span><code>as_tibble(m1)</code> liefert Stichproben der <em>Post-Verteilung</em> (Werte der Modell<em>parameter</em> wie Achsenabschnitt, Steigung, Sigma); <code>posterior_predict(m1)</code> liefert Stichproben der <em>PPV</em> (vorhergesagte <em>Beobachtungswerte</em> der AV <code>mpg</code>) – beide Tabellen enthalten unterschiedliche Größen und dürfen nicht gleichgesetzt werden.</span></label>
+<div id="webex-3df90fb27f391ad3035131ae0cf68065" class="webex-radiogroup" data-answer="aFRKCRxWTgIbV24=">
+<label><input type="radio" autocomplete="off" name="3df90fb27f391ad3035131ae0cf68065"><span>Der Unterschied zwischen beiden Tabellen ist rein kosmetisch und für die Interpretation der Ergebnisse folgenlos.</span></label><label><input type="radio" autocomplete="off" name="3df90fb27f391ad3035131ae0cf68065"><span><code>as_tibble(m1)</code> liefert vorhergesagte <code>mpg</code>-Werte, <code>posterior_predict(m1)</code> liefert die Parameterwerte.</span></label><label><input type="radio" autocomplete="off" name="3df90fb27f391ad3035131ae0cf68065"><span>Die PPV enthält ausschließlich Parameterwerte, niemals Beobachtungswerte.</span></label><label><input type="radio" autocomplete="off" name="3df90fb27f391ad3035131ae0cf68065"><span>Beide Befehle liefern exakt dieselbe Information, nur mit unterschiedlichen Spaltennamen.</span></label><label><input type="radio" autocomplete="off" name="3df90fb27f391ad3035131ae0cf68065"><span><code>as_tibble(m1)</code> liefert Stichproben der <em>Post-Verteilung</em> (Werte der Modell<em>parameter</em> wie Achsenabschnitt, Steigung, Sigma); <code>posterior_predict(m1)</code> liefert Stichproben der <em>PPV</em> (vorhergesagte <em>Beobachtungswerte</em> der AV <code>mpg</code>) – beide Tabellen enthalten unterschiedliche Größen und dürfen nicht gleichgesetzt werden.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p><code>as_tibble(m1)</code> gibt die Stichproben der <em>Post-Verteilung</em> zurück – also Werte für die <em>Modellparameter</em> (<span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span>, <span class="math inline">\(\sigma\)</span>). <code>posterior_predict(m1)</code> (bzw. die PPV allgemein) gibt hingegen vorhergesagte <em>Beobachtungswerte</em> der AV zurück, unter Berücksichtigung sowohl der Parameterungewissheit als auch der intrinsischen Streuung (<span class="math inline">\(\sigma\)</span>). Diese beiden Konzepte – Wahrscheinlichkeit von Parameterwerten vs.&nbsp;Wahrscheinlichkeit von Beobachtungen – zu verwechseln, ist laut Kapitel ein häufiger Fehler. Die erste Option ist korrekt.</p>
+<p><code>as_tibble(m1)</code> gibt die Stichproben der <em>Post-Verteilung</em> zurück – also Werte für die <em>Modellparameter</em> (<span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span>, <span class="math inline">\(\sigma\)</span>). <code>posterior_predict(m1)</code> (bzw. die PPV allgemein) gibt hingegen vorhergesagte <em>Beobachtungswerte</em> der AV zurück, unter Berücksichtigung sowohl der Parameterungewissheit als auch der intrinsischen Streuung (<span class="math inline">\(\sigma\)</span>). Diese beiden Konzepte – Wahrscheinlichkeit von Parameterwerten vs.&nbsp;Wahrscheinlichkeit von Beobachtungen – zu verwechseln, ist laut Kapitel ein häufiger Fehler. Richtig ist also: <code>as_tibble(m1)</code> liefert die Post-Verteilung, <code>posterior_predict(m1)</code> die PPV.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option ignoriert den inhaltlichen Unterschied: Parameterwerte (z. B. eine Steigung in “mpg pro PS”) und vorhergesagte Beobachtungen (konkrete <code>mpg</code>-Werte für Autos) sind unterschiedliche Größen, keine bloß unterschiedlich benannten Spalten derselben Information.</p></li>
-<li><p>Die dritte Option vertauscht die beiden Funktionen genau umgekehrt zur richtigen Zuordnung.</p></li>
-<li><p>Die vierte Option ist falsch: Die PPV enthält gerade <em>keine</em> Parameterwerte, sondern vorhergesagte <em>Beobachtungswerte</em> der AV – das ist ja genau der definierende Unterschied zur Post-Verteilung.</p></li>
-<li><p>Die fünfte Option widerspricht der zentralen Warnung des Kapitels: Die Verwechslung beider Konzepte wird explizit als “Lieblingsfehler” bezeichnet, der zu falschen Interpretationen führen kann (z. B. Verwechslung von Parameterungewissheit und Vorhersageungewissheit für Einzelbeobachtungen).</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
+<li>“Beide Befehle liefern exakt dieselbe Information” ignoriert den inhaltlichen Unterschied: Parameterwerte (z. B. eine Steigung in “mpg pro PS”) und vorhergesagte Beobachtungen (konkrete <code>mpg</code>-Werte für Autos) sind unterschiedliche Größen, keine bloß unterschiedlich benannten Spalten derselben Information.</li>
+<li>“<code>as_tibble(m1)</code> liefert vorhergesagte <code>mpg</code>-Werte, <code>posterior_predict(m1)</code> die Parameterwerte” vertauscht die beiden Funktionen genau umgekehrt zur richtigen Zuordnung.</li>
+<li>“Die PPV enthält ausschließlich Parameterwerte” ist falsch: Die PPV enthält gerade <em>keine</em> Parameterwerte, sondern vorhergesagte <em>Beobachtungswerte</em> der AV – das ist ja genau der definierende Unterschied zur Post-Verteilung.</li>
+<li>“Der Unterschied ist rein kosmetisch” widerspricht der zentralen Warnung des Kapitels: Die Verwechslung beider Konzepte wird explizit als “Lieblingsfehler” bezeichnet, der zu falschen Interpretationen führen kann (z. B. Verwechslung von Parameterungewissheit und Vorhersageungewissheit für Einzelbeobachtungen).</li>
+</ul>
+<p>Aufgabenname: <code>ppv-post-verwechslung-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Für eine Standardnormalverteilung gilt sowohl: das 50 %-Quantil beträgt <span class="math inline">\(x=0\)</span>, als auch: die Verteilungsfunktion an der Stelle <span class="math inline">\(x=0\)</span> beträgt <span class="math inline">\(F(0)=0.5\)</span>. Beide Aussagen liefern hier scheinbar “die gleiche Information”. Welche Aussage zum konzeptionellen Unterschied zwischen Quantil und Verteilungsfunktion ist dennoch korrekt?</p>
-<div id="webex-c55d30270ecf830a61a07e81fd5f169f" class="webex-radiogroup" data-answer="OAUZVB8BHgccVT4=">
-<label><input type="radio" autocomplete="off" name="c55d30270ecf830a61a07e81fd5f169f"><span>Quantile sind nur für diskrete, die Verteilungsfunktion nur für stetige Verteilungen definiert.</span></label><label><input type="radio" autocomplete="off" name="c55d30270ecf830a61a07e81fd5f169f"><span>Ein Quantil liefert immer eine Wahrscheinlichkeit, niemals einen Wert auf der X-Achse.</span></label><label><input type="radio" autocomplete="off" name="c55d30270ecf830a61a07e81fd5f169f"><span>Ein <span class="math inline">\(p\)</span>-Quantil ist ein <em>Wert auf der X-Achse</em> (gegeben eine Wahrscheinlichkeit <span class="math inline">\(p\)</span>, gesucht ist der zugehörige Wert), während die Verteilungsfunktion <span class="math inline">\(F(x)\)</span> eine <em>Wahrscheinlichkeit</em> liefert (gegeben ein Wert <span class="math inline">\(x\)</span>, gesucht ist die zugehörige kumulierte Wahrscheinlichkeit) – beide sind Umkehrfunktionen zueinander.</span></label><label><input type="radio" autocomplete="off" name="c55d30270ecf830a61a07e81fd5f169f"><span>Quantil und Verteilungsfunktion sind in jedem Fall identisch und können beliebig gegeneinander ausgetauscht werden.</span></label><label><input type="radio" autocomplete="off" name="c55d30270ecf830a61a07e81fd5f169f"><span>Die Verteilungsfunktion <span class="math inline">\(F(x)\)</span> liefert immer einen Wert auf der X-Achse, niemals eine Wahrscheinlichkeit.</span></label>
+<div id="webex-de398b9c4f41428239b919202c3ea0d3" class="webex-radiogroup" data-answer="P1UfCRRTFVMYVmk=">
+<label><input type="radio" autocomplete="off" name="de398b9c4f41428239b919202c3ea0d3"><span>Quantile sind nur für diskrete, die Verteilungsfunktion nur für stetige Verteilungen definiert.</span></label><label><input type="radio" autocomplete="off" name="de398b9c4f41428239b919202c3ea0d3"><span>Ein Quantil liefert immer eine Wahrscheinlichkeit, niemals einen Wert auf der X-Achse.</span></label><label><input type="radio" autocomplete="off" name="de398b9c4f41428239b919202c3ea0d3"><span>Ein <span class="math inline">\(p\)</span>-Quantil ist ein <em>Wert auf der X-Achse</em> (gegeben eine Wahrscheinlichkeit <span class="math inline">\(p\)</span>, gesucht ist der zugehörige Wert), während die Verteilungsfunktion <span class="math inline">\(F(x)\)</span> eine <em>Wahrscheinlichkeit</em> liefert (gegeben ein Wert <span class="math inline">\(x\)</span>, gesucht ist die zugehörige kumulierte Wahrscheinlichkeit) – beide sind Umkehrfunktionen zueinander.</span></label><label><input type="radio" autocomplete="off" name="de398b9c4f41428239b919202c3ea0d3"><span>Quantil und Verteilungsfunktion sind in jedem Fall identisch und können beliebig gegeneinander ausgetauscht werden.</span></label><label><input type="radio" autocomplete="off" name="de398b9c4f41428239b919202c3ea0d3"><span>Die Verteilungsfunktion <span class="math inline">\(F(x)\)</span> liefert immer einen Wert auf der X-Achse, niemals eine Wahrscheinlichkeit.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Ein <span class="math inline">\(p\)</span>-Quantil beantwortet die Frage “Welcher Wert <span class="math inline">\(x\)</span> gehört zu einer gegebenen (kumulierten) Wahrscheinlichkeit <span class="math inline">\(p\)</span>?” – man geht also von der Wahrscheinlichkeit aus und sucht einen Wert. Die Verteilungsfunktion <span class="math inline">\(F(x)\)</span> beantwortet die umgekehrte Frage: “Welche (kumulierte) Wahrscheinlichkeit gehört zu einem gegebenen Wert <span class="math inline">\(x\)</span>?” – man geht vom Wert aus und sucht eine Wahrscheinlichkeit. Beide Funktionen sind zueinander invers, weshalb sie im symmetrischen Beispiel (<span class="math inline">\(p=0.5 \leftrightarrow x=0\)</span>) zur “gleichen” Zahlenkombination führen – inhaltlich bleibt aber die Blickrichtung (von <span class="math inline">\(p\)</span> zu <span class="math inline">\(x\)</span> vs.&nbsp;von <span class="math inline">\(x\)</span> zu <span class="math inline">\(p\)</span>) unterschiedlich. Die erste Option ist korrekt.</p>
+<p>Ein <span class="math inline">\(p\)</span>-Quantil beantwortet die Frage “Welcher Wert <span class="math inline">\(x\)</span> gehört zu einer gegebenen (kumulierten) Wahrscheinlichkeit <span class="math inline">\(p\)</span>?” – man geht also von der Wahrscheinlichkeit aus und sucht einen Wert. Die Verteilungsfunktion <span class="math inline">\(F(x)\)</span> beantwortet die umgekehrte Frage: “Welche (kumulierte) Wahrscheinlichkeit gehört zu einem gegebenen Wert <span class="math inline">\(x\)</span>?” – man geht vom Wert aus und sucht eine Wahrscheinlichkeit. Beide Funktionen sind zueinander invers, weshalb sie im symmetrischen Beispiel (<span class="math inline">\(p=0.5 \leftrightarrow x=0\)</span>) zur “gleichen” Zahlenkombination führen – inhaltlich bleibt aber die Blickrichtung (von <span class="math inline">\(p\)</span> zu <span class="math inline">\(x\)</span> vs.&nbsp;von <span class="math inline">\(x\)</span> zu <span class="math inline">\(p\)</span>) unterschiedlich. Richtig ist also: Ein Quantil ist ein Wert auf der X-Achse, <span class="math inline">\(F(x)\)</span> eine Wahrscheinlichkeit; beide sind Umkehrfunktionen zueinander.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option übergeneralisiert die zufällige Übereinstimmung im Symmetriefall: Bei einer schiefen Verteilung liefern Quantil und Verteilungsfunktion an vergleichbaren Stellen im Allgemeinen <em>unterschiedliche</em> Zahlenwerte, da sie unterschiedliche Fragen beantworten.</p></li>
-<li><p>Die dritte Option verwechselt Quantil mit Verteilungsfunktion: Ein Quantil ist gerade ein <em>Wert auf der X-Achse</em> (die Skala der Zufallsvariable), keine Wahrscheinlichkeit.</p></li>
-<li><p>Die vierte Option verwechselt ebenfalls beide Konzepte genau umgekehrt: <span class="math inline">\(F(x)\)</span> liefert eine <em>Wahrscheinlichkeit</em> (zwischen 0 und 1), keinen Wert auf der X-Achse.</p></li>
-<li><p>Die fünfte Option ist falsch: Sowohl Quantile als auch Verteilungsfunktionen sind für diskrete <em>und</em> stetige Verteilungen definiert (wenn auch mit leicht unterschiedlichen technischen Details bei diskreten Verteilungen).</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
+<li>“Quantil und Verteilungsfunktion sind in jedem Fall identisch” übergeneralisiert die zufällige Übereinstimmung im Symmetriefall: Bei einer schiefen Verteilung liefern Quantil und Verteilungsfunktion an vergleichbaren Stellen im Allgemeinen <em>unterschiedliche</em> Zahlenwerte, da sie unterschiedliche Fragen beantworten.</li>
+<li>“Ein Quantil liefert immer eine Wahrscheinlichkeit” verwechselt Quantil mit Verteilungsfunktion: Ein Quantil ist gerade ein <em>Wert auf der X-Achse</em> (die Skala der Zufallsvariable), keine Wahrscheinlichkeit.</li>
+<li>“<span class="math inline">\(F(x)\)</span> liefert immer einen Wert auf der X-Achse” verwechselt ebenfalls beide Konzepte genau umgekehrt: <span class="math inline">\(F(x)\)</span> liefert eine <em>Wahrscheinlichkeit</em> (zwischen 0 und 1), keinen Wert auf der X-Achse.</li>
+<li>“Quantile nur für diskrete, die Verteilungsfunktion nur für stetige Verteilungen” ist falsch: Sowohl Quantile als auch Verteilungsfunktionen sind für diskrete <em>und</em> stetige Verteilungen definiert (wenn auch mit leicht unterschiedlichen technischen Details bei diskreten Verteilungen).</li>
+</ul>
+<p>Aufgabenname: <code>quantil-verteilungsfunktion-unterschied-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
+<li>Falsch</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Für das Interaktionsmodell <code>m2: mpg ~ hp*vs</code> (unzentrierte Prädiktoren) wird der Koeffizient für <code>vs</code> auf ca. <span class="math inline">\(-0.11\)</span> geschätzt. Welche Interpretation dieses Werts ist laut Kapitel korrekt?</p>
-<div id="webex-88d3de6e0d4def9a2b7a9ce3f0f8dcbd" class="webex-radiogroup" data-answer="YwhIA0hVGlUcVWk=">
-<label><input type="radio" autocomplete="off" name="88d3de6e0d4def9a2b7a9ce3f0f8dcbd"><span>Der Unterschied im Verbrauch zwischen <code>vs=0</code> und <code>vs=1</code> beträgt ca. <span class="math inline">\(-0.11\)</span>, und zwar unabhängig vom Wert von <code>hp</code>.</span></label><label><input type="radio" autocomplete="off" name="88d3de6e0d4def9a2b7a9ce3f0f8dcbd"><span>Da <code>hp=0</code> ein realistischer, häufig vorkommender Wert im Datensatz <code>mtcars</code> ist, ist die Interpretation unproblematisch.</span></label><label><input type="radio" autocomplete="off" name="88d3de6e0d4def9a2b7a9ce3f0f8dcbd"><span>Der Koeffizient <span class="math inline">\(-0.11\)</span> gibt den Interaktionseffekt selbst an, nicht den Haupteffekt von <code>vs</code>.</span></label><label><input type="radio" autocomplete="off" name="88d3de6e0d4def9a2b7a9ce3f0f8dcbd"><span>Der Koeffizient für <code>vs</code> ist bei einem Interaktionsmodell immer bedeutungslos und sollte grundsätzlich ignoriert werden.</span></label><label><input type="radio" autocomplete="off" name="88d3de6e0d4def9a2b7a9ce3f0f8dcbd"><span>Der Unterschied im Verbrauch zwischen <code>vs=0</code> und <code>vs=1</code> beträgt ca. <span class="math inline">\(-0.11\)</span> – aber nur unter der (meist unrealistischen) Bedingung, dass <code>hp=0</code> ist; bei unzentrierten Prädiktoren mit Interaktion bezieht sich der Haupteffekt-Koeffizient immer auf diesen Sonderfall.</span></label>
+<div id="webex-1d880362ed1dee4b24d1ef6870535f6e" class="webex-radiogroup" data-answer="alQUCBwDGgJJVWw=">
+<label><input type="radio" autocomplete="off" name="1d880362ed1dee4b24d1ef6870535f6e"><span>Der Unterschied im Verbrauch zwischen <code>vs=0</code> und <code>vs=1</code> beträgt ca. <span class="math inline">\(-0.11\)</span>, und zwar unabhängig vom Wert von <code>hp</code>.</span></label><label><input type="radio" autocomplete="off" name="1d880362ed1dee4b24d1ef6870535f6e"><span>Da <code>hp=0</code> ein realistischer, häufig vorkommender Wert im Datensatz <code>mtcars</code> ist, ist die Interpretation unproblematisch.</span></label><label><input type="radio" autocomplete="off" name="1d880362ed1dee4b24d1ef6870535f6e"><span>Der Koeffizient <span class="math inline">\(-0.11\)</span> gibt den Interaktionseffekt selbst an, nicht den Haupteffekt von <code>vs</code>.</span></label><label><input type="radio" autocomplete="off" name="1d880362ed1dee4b24d1ef6870535f6e"><span>Der Koeffizient für <code>vs</code> ist bei einem Interaktionsmodell immer bedeutungslos und sollte grundsätzlich ignoriert werden.</span></label><label><input type="radio" autocomplete="off" name="1d880362ed1dee4b24d1ef6870535f6e"><span>Der Unterschied im Verbrauch zwischen <code>vs=0</code> und <code>vs=1</code> beträgt ca. <span class="math inline">\(-0.11\)</span> – aber nur unter der (meist unrealistischen) Bedingung, dass <code>hp=0</code> ist; bei unzentrierten Prädiktoren mit Interaktion bezieht sich der Haupteffekt-Koeffizient immer auf diesen Sonderfall.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Das Kapitel stellt die Interpretation als “Falsch 😈” vs.&nbsp;“Richtig 👼” gegenüber: Falsch wäre zu sagen, der Unterschied zwischen <code>vs=0</code> und <code>vs=1</code> betrage generell <span class="math inline">\(-0.11\)</span>. Richtig ist: Dieser Unterschied gilt nur <em>für den Fall</em> <code>hp=0</code> – bei einem Interaktionsmodell mit unzentrierten Prädiktoren bezieht sich der Haupteffekt-Koeffizient einer Variablen immer auf den Zustand, in dem die andere (interagierende) Variable gleich Null ist. Die erste Option ist korrekt.</p>
+<p>Das Kapitel stellt die Interpretation als “Falsch 😈” vs.&nbsp;“Richtig 👼” gegenüber: Falsch wäre zu sagen, der Unterschied zwischen <code>vs=0</code> und <code>vs=1</code> betrage generell <span class="math inline">\(-0.11\)</span>. Richtig ist: Dieser Unterschied gilt nur <em>für den Fall</em> <code>hp=0</code> – bei einem Interaktionsmodell mit unzentrierten Prädiktoren bezieht sich der Haupteffekt-Koeffizient einer Variablen immer auf den Zustand, in dem die andere (interagierende) Variable gleich null ist. Richtig ist also die Option, nach der der Unterschied von ca. <span class="math inline">\(-0.11\)</span> nur für <code>hp=0</code> gilt.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option beschreibt genau die im Kapitel als “Falsch 😈” markierte Fehlinterpretation: Bei vorhandener Interaktion hängt der Effekt von <code>vs</code> gerade <em>vom Wert von <code>hp</code></em> ab, ist also nicht über alle <code>hp</code>-Werte hinweg konstant.</p></li>
-<li><p>Die dritte Option verwechselt den Haupteffekt-Koeffizienten von <code>vs</code> mit dem separaten Interaktionskoeffizienten (<code>hp:vs</code>), der einen anderen (dritten) Zahlenwert in der Modellausgabe hat.</p></li>
-<li><p>Die vierte Option übertreibt: Der Koeffizient ist nicht bedeutungslos, sondern hat eine <em>spezifische, bedingte</em> Bedeutung (nämlich bei <code>hp=0</code>) – man muss nur wissen, wie man ihn korrekt interpretiert.</p></li>
-<li><p>Die fünfte Option widerspricht dem Kapitel direkt: “Da <code>hp=0</code> kein realistischer Wert ist, ist das Modell schwer zu interpretieren.” – kein Auto im Datensatz hat 0 PS, weshalb genau dieser Interpretationsfehler besonders tückisch ist.</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
+<li>“Der Unterschied beträgt ca. <span class="math inline">\(-0.11\)</span>, und zwar unabhängig vom Wert von <code>hp</code>” beschreibt genau die im Kapitel als “Falsch 😈” markierte Fehlinterpretation: Bei vorhandener Interaktion hängt der Effekt von <code>vs</code> gerade <em>vom Wert von <code>hp</code></em> ab, ist also nicht über alle <code>hp</code>-Werte hinweg konstant.</li>
+<li>“Der Koeffizient <span class="math inline">\(-0.11\)</span> gibt den Interaktionseffekt selbst an” verwechselt den Haupteffekt-Koeffizienten von <code>vs</code> mit dem separaten Interaktionskoeffizienten (<code>hp:vs</code>), der einen anderen (dritten) Zahlenwert in der Modellausgabe hat.</li>
+<li>“Der Koeffizient für <code>vs</code> ist bei einem Interaktionsmodell immer bedeutungslos” übertreibt: Der Koeffizient ist nicht bedeutungslos, sondern hat eine <em>spezifische, bedingte</em> Bedeutung (nämlich bei <code>hp=0</code>) – man muss nur wissen, wie man ihn korrekt interpretiert.</li>
+<li>“<code>hp=0</code> ist ein realistischer, häufig vorkommender Wert” widerspricht dem Kapitel direkt: “Da <code>hp=0</code> kein realistischer Wert ist, ist das Modell schwer zu interpretieren.” – kein Auto im Datensatz hat 0 PS, weshalb genau dieser Interpretationsfehler besonders tückisch ist.</li>
+</ul>
+<p>Aufgabenname: <code>interaktion-falsch-interpretiert-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Einer der “Lieblingsfehler” im Kapitel lautet: “Prädiktoren nicht zentrieren, wenn es einen Interaktionsterm gibt”. Warum ist das Fehlen der Zentrierung bei einem Interaktionsmodell besonders problematisch?</p>
-<div id="webex-5a8c09c539c7574c1d55566c7393fc3e" class="webex-radiogroup" data-answer="blEUUxwITwUfCT4=">
-<label><input type="radio" autocomplete="off" name="5a8c09c539c7574c1d55566c7393fc3e"><span>Zentrieren ist nur bei Interaktionsmodellen mit ausschließlich nominalen Prädiktoren notwendig.</span></label><label><input type="radio" autocomplete="off" name="5a8c09c539c7574c1d55566c7393fc3e"><span>Zentrieren ist bei Interaktionsmodellen zwar üblich, hat aber überhaupt keinen Effekt auf die Interpretierbarkeit der Koeffizienten.</span></label><label><input type="radio" autocomplete="off" name="5a8c09c539c7574c1d55566c7393fc3e"><span>Ohne Zentrierung beziehen sich die Haupteffekt-Koeffizienten der beteiligten Prädiktoren jeweils auf den (oft unrealistischen) Fall, dass der jeweils andere Prädiktor den Wert 0 annimmt – das erschwert die Interpretation erheblich und lädt zu Fehlinterpretationen ein (wie bei <code>mpg ~ hp*vs</code>).</span></label><label><input type="radio" autocomplete="off" name="5a8c09c539c7574c1d55566c7393fc3e"><span>Nicht-zentrierte Prädiktoren führen bei Interaktionsmodellen automatisch zu falschen Vorhersagen des Modells.</span></label><label><input type="radio" autocomplete="off" name="5a8c09c539c7574c1d55566c7393fc3e"><span>Ohne Zentrierung lässt sich ein Interaktionsmodell technisch überhaupt nicht mit <code><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html">stan_glm()</a></code> berechnen.</span></label>
+<div id="webex-56391db9d6339e532fb5d97d8e5629d5" class="webex-radiogroup" data-answer="bgYfCR1VTglIBm4=">
+<label><input type="radio" autocomplete="off" name="56391db9d6339e532fb5d97d8e5629d5"><span>Zentrieren ist nur bei Interaktionsmodellen mit ausschließlich nominalen Prädiktoren notwendig.</span></label><label><input type="radio" autocomplete="off" name="56391db9d6339e532fb5d97d8e5629d5"><span>Zentrieren ist bei Interaktionsmodellen zwar üblich, hat aber überhaupt keinen Effekt auf die Interpretierbarkeit der Koeffizienten.</span></label><label><input type="radio" autocomplete="off" name="56391db9d6339e532fb5d97d8e5629d5"><span>Ohne Zentrierung beziehen sich die Haupteffekt-Koeffizienten der beteiligten Prädiktoren jeweils auf den (oft unrealistischen) Fall, dass der jeweils andere Prädiktor den Wert 0 annimmt – das erschwert die Interpretation erheblich und lädt zu Fehlinterpretationen ein (wie bei <code>mpg ~ hp*vs</code>).</span></label><label><input type="radio" autocomplete="off" name="56391db9d6339e532fb5d97d8e5629d5"><span>Nicht-zentrierte Prädiktoren führen bei Interaktionsmodellen automatisch zu falschen Vorhersagen des Modells.</span></label><label><input type="radio" autocomplete="off" name="56391db9d6339e532fb5d97d8e5629d5"><span>Ohne Zentrierung lässt sich ein Interaktionsmodell technisch überhaupt nicht mit <code><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html">stan_glm()</a></code> berechnen.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Wie am Beispiel <code>mpg ~ hp*vs</code> gezeigt: Ohne Zentrierung bezieht sich der Koeffizient von <code>vs</code> auf den (unrealistischen) Fall <code>hp=0</code>, was leicht zu Fehlinterpretationen führt (siehe “Lieblingsfehler” Interaktion falsch interpretieren). Zentriert man hingegen die metrischen Prädiktoren, beziehen sich die Haupteffekte auf den <em>durchschnittlichen</em> Wert des jeweils anderen Prädiktors – eine deutlich sinnvollere Referenzgröße. Die erste Option ist korrekt.</p>
+<p>Wie am Beispiel <code>mpg ~ hp*vs</code> gezeigt: Ohne Zentrierung bezieht sich der Koeffizient von <code>vs</code> auf den (unrealistischen) Fall <code>hp=0</code>, was leicht zu Fehlinterpretationen führt (siehe “Lieblingsfehler” Interaktion falsch interpretieren). Zentriert man hingegen die metrischen Prädiktoren, beziehen sich die Haupteffekte auf den <em>durchschnittlichen</em> Wert des jeweils anderen Prädiktors – eine deutlich sinnvollere Referenzgröße. Richtig ist also: Ohne Zentrierung beziehen sich die Haupteffekte auf den Wert 0 des jeweils anderen Prädiktors.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option ist falsch: <code><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html">stan_glm()</a></code> berechnet Interaktionsmodelle problemlos auch mit unzentrierten Prädiktoren (wie im Kapitel explizit am Modell <code>m2</code> gezeigt) – das Problem betrifft die <em>Interpretierbarkeit</em>, nicht die technische Berechenbarkeit.</p></li>
-<li><p>Die dritte Option widerspricht der zentralen Botschaft dieses und früherer Kapitel: Zentrieren ändert zwar nicht die Vorhersagen des Modells, wohl aber ganz erheblich, worauf sich die Haupteffekt-Koeffizienten beziehen und wie leicht (oder schwer) sie zu interpretieren sind.</p></li>
-<li><p>Die vierte Option ist falsch: Zentrieren ändert – wie in einem früheren Kapitel gezeigt – nichts an den vorhergesagten Werten des Modells, nur an der Interpretierbarkeit der Koeffizienten.</p></li>
-<li><p>Die fünfte Option ist eine unzutreffende Einschränkung: Der im Kapitel gezeigte Problemfall (<code>hp</code>) betrifft gerade einen <em>metrischen</em> Prädiktor – die Zentrierungsempfehlung gilt in erster Linie für metrische, nicht für rein nominale Prädiktoren.</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
+<li>“Ohne Zentrierung lässt sich das Modell technisch nicht berechnen” ist falsch: <code><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html">stan_glm()</a></code> berechnet Interaktionsmodelle problemlos auch mit unzentrierten Prädiktoren (wie im Kapitel explizit am Modell <code>m2</code> gezeigt) – das Problem betrifft die <em>Interpretierbarkeit</em>, nicht die technische Berechenbarkeit.</li>
+<li>“Zentrieren hat keinen Effekt auf die Interpretierbarkeit” widerspricht der zentralen Botschaft dieses und früherer Kapitel: Zentrieren ändert zwar nicht die Vorhersagen des Modells, wohl aber ganz erheblich, worauf sich die Haupteffekt-Koeffizienten beziehen und wie leicht (oder schwer) sie zu interpretieren sind.</li>
+<li>“Nicht-zentrierte Prädiktoren führen automatisch zu falschen Vorhersagen” ist falsch: Zentrieren ändert – wie in einem früheren Kapitel gezeigt – nichts an den vorhergesagten Werten des Modells, nur an der Interpretierbarkeit der Koeffizienten.</li>
+<li>“Zentrieren ist nur bei ausschließlich nominalen Prädiktoren notwendig” ist eine unzutreffende Einschränkung: Der im Kapitel gezeigte Problemfall (<code>hp</code>) betrifft gerade einen <em>metrischen</em> Prädiktor – die Zentrierungsempfehlung gilt in erster Linie für metrische, nicht für rein nominale Prädiktoren.</li>
+</ul>
+<p>Aufgabenname: <code>prioris-nicht-zentrieren-interaktion-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
+<li>Falsch</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Ein weiterer im Kapitel genannter “Lieblingsfehler” lautet: “Regressionskoeffizienten kausal interpretieren, wenn es keine kausale Fundierung gibt”. Was genau ist mit “kausaler Fundierung” hier gemeint, und wann ist eine kausale Interpretation eines Regressionskoeffizienten gerechtfertigt?</p>
-<div id="webex-2f29610340390989bc8c63572a1014dd" class="webex-radiogroup" data-answer="aVYeCRoAHAMYAG4=">
-<label><input type="radio" autocomplete="off" name="2f29610340390989bc8c63572a1014dd"><span>Ein Regressionskoeffizient darf immer kausal interpretiert werden, sobald er statistisch (mit hoher Wahrscheinlichkeit) von Null verschieden ist.</span></label><label><input type="radio" autocomplete="off" name="2f29610340390989bc8c63572a1014dd"><span>Eine kausale Interpretation ist immer dann gerechtfertigt, wenn möglichst viele Kontrollvariablen ins Modell aufgenommen wurden.</span></label><label><input type="radio" autocomplete="off" name="2f29610340390989bc8c63572a1014dd"><span>Eine kausale Interpretation ist nur gerechtfertigt, wenn entweder ein sauber begründetes Kausalmodell (DAG) vorliegt, das die relevanten Konfundierer korrekt berücksichtigt, oder wenn die Daten aus einem gut durchgeführten (randomisierten) Experiment stammen.</span></label><label><input type="radio" autocomplete="off" name="2f29610340390989bc8c63572a1014dd"><span>Kausale Fundierung bedeutet, dass die Stichprobe besonders groß sein muss (<span class="math inline">\(n&gt;1000\)</span>).</span></label><label><input type="radio" autocomplete="off" name="2f29610340390989bc8c63572a1014dd"><span>Ein Regressionskoeffizient ist automatisch kausal interpretierbar, sobald das zugehörige Modell einen hohen <span class="math inline">\(R^2\)</span>-Wert aufweist.</span></label>
+<div id="webex-bac72b949b631cfdab6bd6b89c47d566" class="webex-radiogroup" data-answer="OVFPBx5TFQQVUms=">
+<label><input type="radio" autocomplete="off" name="bac72b949b631cfdab6bd6b89c47d566"><span>Ein Regressionskoeffizient darf immer kausal interpretiert werden, sobald er statistisch (mit hoher Wahrscheinlichkeit) von null verschieden ist.</span></label><label><input type="radio" autocomplete="off" name="bac72b949b631cfdab6bd6b89c47d566"><span>Eine kausale Interpretation ist immer dann gerechtfertigt, wenn möglichst viele Kontrollvariablen ins Modell aufgenommen wurden.</span></label><label><input type="radio" autocomplete="off" name="bac72b949b631cfdab6bd6b89c47d566"><span>Eine kausale Interpretation ist nur gerechtfertigt, wenn entweder ein sauber begründetes Kausalmodell (DAG) vorliegt, das die relevanten Konfundierer korrekt berücksichtigt, oder wenn die Daten aus einem gut durchgeführten (randomisierten) Experiment stammen.</span></label><label><input type="radio" autocomplete="off" name="bac72b949b631cfdab6bd6b89c47d566"><span>Kausale Fundierung bedeutet, dass die Stichprobe besonders groß sein muss (<span class="math inline">\(n&gt;1000\)</span>).</span></label><label><input type="radio" autocomplete="off" name="bac72b949b631cfdab6bd6b89c47d566"><span>Ein Regressionskoeffizient ist automatisch kausal interpretierbar, sobald das zugehörige Modell einen hohen <span class="math inline">\(R^2\)</span>-Wert aufweist.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Wie in den vorherigen Kapiteln zur Kausalinferenz ausführlich behandelt: Ein Regressionskoeffizient darf nur dann kausal interpretiert werden, wenn man entweder ein korrektes Kausalmodell (DAG) kennt, das anzeigt, welche Variablen kontrolliert werden müssen (und welche nicht), oder wenn die Daten durch ein handwerklich gutes, randomisiertes Experiment gewonnen wurden, das Konfundierung von vornherein ausschließt. Ohne eines von beidem bleibt ein Regressionskoeffizient zunächst nur ein statistischer (assoziativer) Befund. Die erste Option ist korrekt.</p>
+<p>Wie in den vorherigen Kapiteln zur Kausalinferenz ausführlich behandelt: Ein Regressionskoeffizient darf nur dann kausal interpretiert werden, wenn man entweder ein korrektes Kausalmodell (DAG) kennt, das anzeigt, welche Variablen kontrolliert werden müssen (und welche nicht), oder wenn die Daten durch ein handwerklich gutes, randomisiertes Experiment gewonnen wurden, das Konfundierung von vornherein ausschließt. Ohne eines von beidem bleibt ein Regressionskoeffizient zunächst nur ein statistischer (assoziativer) Befund. Richtig ist also die Option, die ein begründetes Kausalmodell (DAG) oder ein gut durchgeführtes Experiment verlangt.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option verwechselt statistische Signifikanz (bzw. eine hohe Post-Wahrscheinlichkeit ungleich Null) mit kausaler Fundierung – ein Effekt kann statistisch robust von Null verschieden und dennoch eine reine Scheinkorrelation sein (z. B. durch Konfundierung), wie die Kapitel zur Kausalinferenz ausführlich zeigen.</p></li>
-<li><p>Die dritte Option widerspricht dem in den Kausalitäts-Kapiteln vermittelten Wissen direkt: Das “wilde” Aufnehmen möglichst vieler Prädiktoren kann genauso schaden wie nützen (z. B. durch Kontrolle von Kollisionsvariablen oder Mediatoren) – nur die <em>richtigen</em> Kontrollvariablen (laut korrektem DAG) sollten aufgenommen werden.</p></li>
-<li><p>Die vierte Option nennt ein sachlich unbegründetes Kriterium: Eine große Stichprobe reduziert die Ungewissheit der <em>Schätzung</em>, sagt aber nichts darüber aus, ob der geschätzte Zusammenhang auch <em>kausal</em> ist – eine Scheinkorrelation bleibt auch bei riesigen Stichproben eine Scheinkorrelation.</p></li>
-<li><p>Die fünfte Option verwechselt Modellgüte (Vorhersagegenauigkeit, <span class="math inline">\(R^2\)</span>) mit kausaler Interpretierbarkeit – ein Modell kann sehr gut vorhersagen und trotzdem keine kausalen Aussagen erlauben (rein deskriptive/prognostische Zielrichtung).</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
+<li>“Ein Regressionskoeffizient darf immer kausal interpretiert werden, sobald er statistisch von null verschieden ist” verwechselt statistische Signifikanz (bzw. eine hohe Post-Wahrscheinlichkeit ungleich null) mit kausaler Fundierung – ein Effekt kann statistisch robust von null verschieden und dennoch eine reine Scheinkorrelation sein (z. B. durch Konfundierung), wie die Kapitel zur Kausalinferenz ausführlich zeigen.</li>
+<li>“Eine kausale Interpretation ist immer dann gerechtfertigt, wenn möglichst viele Kontrollvariablen ins Modell aufgenommen wurden” widerspricht dem in den Kausalitäts-Kapiteln vermittelten Wissen direkt: Das “wilde” Aufnehmen möglichst vieler Prädiktoren kann genauso schaden wie nützen (z. B. durch Kontrolle von Kollisionsvariablen oder Mediatoren) – nur die <em>richtigen</em> Kontrollvariablen (laut korrektem DAG) sollten aufgenommen werden.</li>
+<li>“Kausale Fundierung bedeutet, dass die Stichprobe besonders groß sein muss (<span class="math inline">\(n&gt;1000\)</span>)” nennt ein sachlich unbegründetes Kriterium: Eine große Stichprobe reduziert die Ungewissheit der <em>Schätzung</em>, sagt aber nichts darüber aus, ob der geschätzte Zusammenhang auch <em>kausal</em> ist – eine Scheinkorrelation bleibt auch bei riesigen Stichproben eine Scheinkorrelation.</li>
+<li>“Ein Regressionskoeffizient ist automatisch kausal interpretierbar, sobald das Modell einen hohen <span class="math inline">\(R^2\)</span>-Wert aufweist” verwechselt Modellgüte (Vorhersagegenauigkeit, <span class="math inline">\(R^2\)</span>) mit kausaler Interpretierbarkeit – ein Modell kann sehr gut vorhersagen und trotzdem keine kausalen Aussagen erlauben (rein deskriptive/prognostische Zielrichtung).</li>
+</ul>
+<p>Aufgabenname: <code>koeffizienten-kausal-ohne-fundierung-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
+<li>Falsch</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Ein DAG mit “doppelter Konfundierung” enthält folgende Pfeile: <span class="math inline">\(A\rightarrow E\)</span>, <span class="math inline">\(A\rightarrow Z\)</span>, <span class="math inline">\(B\rightarrow D\)</span>, <span class="math inline">\(B\rightarrow Z\)</span>, <span class="math inline">\(E\rightarrow D\)</span>, <span class="math inline">\(Z\rightarrow D\)</span>, <span class="math inline">\(Z\rightarrow E\)</span>. Dabei ist <span class="math inline">\(E\)</span> die UV (Exposure) und <span class="math inline">\(D\)</span> die AV (Outcome). Welche der folgenden Mengen ist laut Kapitel eine korrekte <em>minimale Adjustierungsmenge</em>, um den totalen kausalen Effekt von <span class="math inline">\(E\)</span> auf <span class="math inline">\(D\)</span> zu bestimmen?</p>
-<div id="webex-c4589be1738a1f2282557349f8c8d3da" class="webex-radiogroup" data-answer="OAQZCBVTSQEbA2U=">
-<label><input type="radio" autocomplete="off" name="c4589be1738a1f2282557349f8c8d3da"><span><span class="math inline">\(\{D\}\)</span> – man muss die AV selbst kontrollieren.</span></label><label><input type="radio" autocomplete="off" name="c4589be1738a1f2282557349f8c8d3da"><span>Die leere Menge <span class="math inline">\(\{\}\)</span> – man muss überhaupt nichts kontrollieren.</span></label><label><input type="radio" autocomplete="off" name="c4589be1738a1f2282557349f8c8d3da"><span><span class="math inline">\(\{A, Z\}\)</span> (oder alternativ <span class="math inline">\(\{B, Z\}\)</span>)</span></label><label><input type="radio" autocomplete="off" name="c4589be1738a1f2282557349f8c8d3da"><span><span class="math inline">\(\{A, B, Z\}\)</span> – man muss immer alle Variablen des DAGs kontrollieren.</span></label><label><input type="radio" autocomplete="off" name="c4589be1738a1f2282557349f8c8d3da"><span><span class="math inline">\(\{A, B\}\)</span>, ohne <span class="math inline">\(Z\)</span> zu berücksichtigen.</span></label>
+<div id="webex-ba7f56ce5e9ffad55892d8f3e343f48f" class="webex-radiogroup" data-answer="OVEbVhkHT1UZVWQ=">
+<label><input type="radio" autocomplete="off" name="ba7f56ce5e9ffad55892d8f3e343f48f"><span><span class="math inline">\(\{D\}\)</span> – man muss die AV selbst kontrollieren.</span></label><label><input type="radio" autocomplete="off" name="ba7f56ce5e9ffad55892d8f3e343f48f"><span>Die leere Menge <span class="math inline">\(\{\}\)</span> – man muss überhaupt nichts kontrollieren.</span></label><label><input type="radio" autocomplete="off" name="ba7f56ce5e9ffad55892d8f3e343f48f"><span><span class="math inline">\(\{A, Z\}\)</span> (oder alternativ <span class="math inline">\(\{B, Z\}\)</span>)</span></label><label><input type="radio" autocomplete="off" name="ba7f56ce5e9ffad55892d8f3e343f48f"><span><span class="math inline">\(\{A, B, Z\}\)</span> – man muss immer alle Variablen des DAGs kontrollieren.</span></label><label><input type="radio" autocomplete="off" name="ba7f56ce5e9ffad55892d8f3e343f48f"><span><span class="math inline">\(\{A, B\}\)</span>, ohne <span class="math inline">\(Z\)</span> zu berücksichtigen.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Laut Kapitel ist entweder die Menge <span class="math inline">\(\{A, Z\}\)</span> oder alternativ die Menge <span class="math inline">\(\{B, Z\}\)</span> zu adjustieren, um den totalen Effekt von <span class="math inline">\(E\)</span> auf <span class="math inline">\(D\)</span> korrekt zu identifizieren. Beide Mengen blockieren alle nicht-kausalen (“Hintertür-”)Pfade zwischen <span class="math inline">\(E\)</span> und <span class="math inline">\(D\)</span>, ohne dabei den eigentlichen kausalen Pfad <span class="math inline">\(E\rightarrow D\)</span> selbst zu blockieren. Die erste Option ist korrekt.</p>
+<p>Laut Kapitel ist entweder die Menge <span class="math inline">\(\{A, Z\}\)</span> oder alternativ die Menge <span class="math inline">\(\{B, Z\}\)</span> zu adjustieren, um den totalen Effekt von <span class="math inline">\(E\)</span> auf <span class="math inline">\(D\)</span> korrekt zu identifizieren. Beide Mengen blockieren alle nicht-kausalen (“Hintertür-”)Pfade zwischen <span class="math inline">\(E\)</span> und <span class="math inline">\(D\)</span>, ohne dabei den eigentlichen kausalen Pfad <span class="math inline">\(E\rightarrow D\)</span> selbst zu blockieren. Richtig ist also <span class="math inline">\(\{A, Z\}\)</span> (oder alternativ <span class="math inline">\(\{B, Z\}\)</span>).</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option ist falsch: <span class="math inline">\(Z\)</span> wirkt sowohl auf <span class="math inline">\(E\)</span> (<span class="math inline">\(Z\rightarrow E\)</span>) als auch auf <span class="math inline">\(D\)</span> (<span class="math inline">\(Z\rightarrow D\)</span>) und ist damit ein Konfundierer – ohne jegliche Kontrolle bliebe der Effekt von <span class="math inline">\(E\)</span> auf <span class="math inline">\(D\)</span> verzerrt.</p></li>
-<li><p>Die dritte Option lässt gerade den zentralen Konfundierer <span class="math inline">\(Z\)</span> aus, dessen direkter Pfeil sowohl zu <span class="math inline">\(E\)</span> als auch zu <span class="math inline">\(D\)</span> führt – ohne Kontrolle von <span class="math inline">\(Z\)</span> (oder einer geeigneten Alternative über <span class="math inline">\(A\)</span> bzw. <span class="math inline">\(B\)</span>) bleibt eine offene Hintertür bestehen.</p></li>
-<li><p>Die vierte Option widerspricht dem Konzept der <em>minimalen</em> Adjustierungsmenge: Es reicht (und ist oft vorzuziehen), eine möglichst <em>kleine</em> Menge zu kontrollieren, die alle Hintertüren schließt – nicht zwangsläufig alle im DAG vorkommenden Variablen (mehr zu kontrollieren als nötig kann sogar neue Probleme wie Kollisionsverzerrung erzeugen).</p></li>
-<li><p>Die fünfte Option ergibt keinen Sinn im Rahmen der Hintertür-Logik: Man kontrolliert Drittvariablen, um Verzerrungen des Effekts der UV auf die AV zu vermeiden – die AV selbst zu “kontrollieren” widerspricht dem Ziel, gerade ihren Zusammenhang mit der UV zu schätzen.</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
+<li>Die leere Menge <span class="math inline">\(\{\}\)</span> ist falsch: <span class="math inline">\(Z\)</span> wirkt sowohl auf <span class="math inline">\(E\)</span> (<span class="math inline">\(Z\rightarrow E\)</span>) als auch auf <span class="math inline">\(D\)</span> (<span class="math inline">\(Z\rightarrow D\)</span>) und ist damit ein Konfundierer – ohne jegliche Kontrolle bliebe der Effekt von <span class="math inline">\(E\)</span> auf <span class="math inline">\(D\)</span> verzerrt.</li>
+<li>
+<span class="math inline">\(\{A, B\}\)</span> lässt gerade den zentralen Konfundierer <span class="math inline">\(Z\)</span> aus, dessen direkter Pfeil sowohl zu <span class="math inline">\(E\)</span> als auch zu <span class="math inline">\(D\)</span> führt: Die Hintertür <span class="math inline">\(E\leftarrow Z\rightarrow D\)</span> läuft weder über <span class="math inline">\(A\)</span> noch über <span class="math inline">\(B\)</span> und bleibt daher offen. Sie lässt sich nur schließen, indem man <span class="math inline">\(Z\)</span> selbst kontrolliert; <span class="math inline">\(A\)</span> oder <span class="math inline">\(B\)</span> braucht man nur <em>zusätzlich</em>, um den Pfad <span class="math inline">\(E\leftarrow A\rightarrow Z\leftarrow B\rightarrow D\)</span> zu schließen, den das Kontrollieren des Kolliders <span class="math inline">\(Z\)</span> öffnet.</li>
+<li>“<span class="math inline">\(\{A, B, Z\}\)</span> – man muss immer alle Variablen des DAGs kontrollieren” widerspricht dem Konzept der <em>minimalen</em> Adjustierungsmenge: Es reicht (und ist oft vorzuziehen), eine möglichst <em>kleine</em> Menge zu kontrollieren, die alle Hintertüren schließt – nicht zwangsläufig alle im DAG vorkommenden Variablen (mehr zu kontrollieren als nötig kann sogar neue Probleme wie Kollisionsverzerrung erzeugen).</li>
+<li>
+<span class="math inline">\(\{D\}\)</span> ergibt keinen Sinn im Rahmen der Hintertür-Logik: Man kontrolliert Drittvariablen, um Verzerrungen des Effekts der UV auf die AV zu vermeiden – die AV selbst zu “kontrollieren” widerspricht dem Ziel, gerade ihren Zusammenhang mit der UV zu schätzen.</li>
+</ul>
+<p>Aufgabenname: <code>doppelte-konfundierung-adjustment-set-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
+<li>Falsch</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Was ist laut Kapitel eine “minimale Adjustierungsmenge” (minimal adjustment set)?</p>
-<div id="webex-964aa5e4e795de2293c5ca787c6d2063" class="webex-radiogroup" data-answer="YgcYUU0FSQRJB2Q=">
-<label><input type="radio" autocomplete="off" name="964aa5e4e795de2293c5ca787c6d2063"><span>Die kleinstmögliche Menge an Knoten (Variablen) eines DAGs, die kontrolliert (adjustiert) werden müssen, um den kausalen Effekt der UV auf die AV zu identifizieren.</span></label><label><input type="radio" autocomplete="off" name="964aa5e4e795de2293c5ca787c6d2063"><span>Die Menge aller Variablen, die niemals kontrolliert werden dürfen, unabhängig vom DAG.</span></label><label><input type="radio" autocomplete="off" name="964aa5e4e795de2293c5ca787c6d2063"><span>Die minimale Anzahl an Beobachtungen (Stichprobengröße), die für eine verlässliche Kausalanalyse nötig ist.</span></label><label><input type="radio" autocomplete="off" name="964aa5e4e795de2293c5ca787c6d2063"><span>Eine beliebige, zufällig ausgewählte Teilmenge der im DAG enthaltenen Variablen.</span></label><label><input type="radio" autocomplete="off" name="964aa5e4e795de2293c5ca787c6d2063"><span>Die größtmögliche Menge an Variablen, die man in ein Regressionsmodell aufnehmen sollte, um möglichst viel Varianz zu erklären.</span></label>
+<div id="webex-78bba1167267fa402b99797841e7d404" class="webex-radiogroup" data-answer="bAlOUk0BHQYbAms=">
+<label><input type="radio" autocomplete="off" name="78bba1167267fa402b99797841e7d404"><span>Die kleinstmögliche Menge an Knoten (Variablen) eines DAGs, die kontrolliert (adjustiert) werden müssen, um den kausalen Effekt der UV auf die AV zu identifizieren.</span></label><label><input type="radio" autocomplete="off" name="78bba1167267fa402b99797841e7d404"><span>Die Menge aller Variablen, die niemals kontrolliert werden dürfen, unabhängig vom DAG.</span></label><label><input type="radio" autocomplete="off" name="78bba1167267fa402b99797841e7d404"><span>Die minimale Anzahl an Beobachtungen (Stichprobengröße), die für eine verlässliche Kausalanalyse nötig ist.</span></label><label><input type="radio" autocomplete="off" name="78bba1167267fa402b99797841e7d404"><span>Eine beliebige, zufällig ausgewählte Teilmenge der im DAG enthaltenen Variablen.</span></label><label><input type="radio" autocomplete="off" name="78bba1167267fa402b99797841e7d404"><span>Die größtmögliche Menge an Variablen, die man in ein Regressionsmodell aufnehmen sollte, um möglichst viel Varianz zu erklären.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Die Definition im Kapitel lautet: “Die minimale Adjustierungsmenge für <code>x</code> und <code>y</code> gibt eine kleinstmögliche Menge an Knoten eines DAGs an, die zu adjustieren sind, um den kausalen Effekt von <code>x</code> auf <code>y</code> zu bestimmen (zu ‘identifizieren’).” Die erste Option ist korrekt.</p>
+<p>Die Definition im Kapitel lautet: “Die minimale Adjustierungsmenge für <code>x</code> und <code>y</code> gibt eine kleinstmögliche Menge an Knoten eines DAGs an, die zu adjustieren sind, um den kausalen Effekt von <code>x</code> auf <code>y</code> zu bestimmen (zu ‘identifizieren’).” Korrekt ist also die kleinstmögliche Menge an Knoten, die adjustiert werden müssen, um den kausalen Effekt der UV auf die AV zu identifizieren.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option verwechselt die minimale Adjustierungsmenge mit einem Kriterium der Modellgüte (erklärte Varianz) – das Ziel der Adjustierungsmenge ist die <em>unverzerrte Schätzung eines Kausaleffekts</em>, nicht die Maximierung von <span class="math inline">\(R^2\)</span>; mehr Prädiktoren als nötig können sogar schaden (z. B. bei Kollisionsvariablen).</p></li>
-<li><p>Die dritte Option ignoriert, dass die Wahl der Adjustierungsmenge einer <em>systematischen</em> Analyse des DAGs (welche Pfade sind Hintertüren, welche sind bereits blockiert) folgt, keine zufällige Auswahl ist.</p></li>
-<li><p>Die vierte Option verwechselt die minimale Adjustierungsmenge (eine Menge von <em>Variablen</em>) mit einer Frage der Stichprobengröße (einer Anzahl von <em>Beobachtungen</em>) – beide Konzepte sind unabhängig voneinander.</p></li>
-<li><p>Die fünfte Option kehrt die Definition ins Gegenteil um: Die minimale Adjustierungsmenge benennt gerade die Variablen, die kontrolliert werden <em>sollen</em> (um Hintertüren zu schließen), nicht solche, die niemals kontrolliert werden dürfen.</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
+<li>“Die größtmögliche Menge an Variablen …, um möglichst viel Varianz zu erklären” verwechselt die minimale Adjustierungsmenge mit einem Kriterium der Modellgüte (erklärte Varianz) – das Ziel der Adjustierungsmenge ist die <em>unverzerrte Schätzung eines Kausaleffekts</em>, nicht die Maximierung von <span class="math inline">\(R^2\)</span>; mehr Prädiktoren als nötig können sogar schaden (z. B. bei Kollisionsvariablen).</li>
+<li>“Eine beliebige, zufällig ausgewählte Teilmenge” ignoriert, dass die Wahl der Adjustierungsmenge einer <em>systematischen</em> Analyse des DAGs (welche Pfade sind Hintertüren, welche sind bereits blockiert) folgt, keine zufällige Auswahl ist.</li>
+<li>“Die minimale Anzahl an Beobachtungen (Stichprobengröße)” verwechselt die minimale Adjustierungsmenge (eine Menge von <em>Variablen</em>) mit einer Frage der Stichprobengröße (einer Anzahl von <em>Beobachtungen</em>) – beide Konzepte sind unabhängig voneinander.</li>
+<li>“Die Menge aller Variablen, die niemals kontrolliert werden dürfen” kehrt die Definition ins Gegenteil um: Die minimale Adjustierungsmenge benennt gerade die Variablen, die kontrolliert werden <em>sollen</em> (um Hintertüren zu schließen), nicht solche, die niemals kontrolliert werden dürfen.</li>
+</ul>
+<p>Aufgabenname: <code>minimale-adjustierungsmenge-definition-schoice</code></p>
+<ul>
+<li>Wahr</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Das Kapitel vergleicht eine “stark ausgereifte” Hypothese (“Die nächste totale Sonnenfinsternis in Deutschland wird am 27.7.2082 um 14:47 Uhr stattfinden”) mit einer “gering ausgereiften” Hypothese (“Lernen bringt mehr als Nicht-Lernen für den Klausurerfolg”). Welche Aussage zum Zusammenhang zwischen Reifegrad eines Forschungsfeldes und der “Kühnheit” von Hypothesen ist korrekt?</p>
-<div id="webex-e0c5182e25e75ed0920c2929620ec92d" class="webex-radiogroup" data-answer="PgFPBR0IHlUeBTg=">
-<label><input type="radio" autocomplete="off" name="e0c5182e25e75ed0920c2929620ec92d"><span>Je ausgereifter ein Forschungsfeld ist (je mehr gesichertes, präzises Wissen vorliegt), desto kühnere – d. h. präzisere und riskantere, leichter falsifizierbare – Hypothesen lassen sich formulieren.</span></label><label><input type="radio" autocomplete="off" name="e0c5182e25e75ed0920c2929620ec92d"><span>Eine “gering ausgereifte” Hypothese ist automatisch präziser als eine “stark ausgereifte”, weil in neuen Feldern mehr Unsicherheit herrscht, die durch präzisere Aussagen kompensiert werden muss.</span></label><label><input type="radio" autocomplete="off" name="e0c5182e25e75ed0920c2929620ec92d"><span>Die Präzision einer Hypothese hat nichts mit dem Reifegrad des zugrundeliegenden Forschungsfeldes zu tun.</span></label><label><input type="radio" autocomplete="off" name="e0c5182e25e75ed0920c2929620ec92d"><span>Kühne Hypothesen sind grundsätzlich unwissenschaftlich und sollten vermieden werden.</span></label><label><input type="radio" autocomplete="off" name="e0c5182e25e75ed0920c2929620ec92d"><span>Je weniger ausgereift ein Forschungsfeld ist, desto präzisere Hypothesen kann man formulieren, da noch wenig bekannt ist.</span></label>
+<div id="webex-3c009a5e20113137a151e1e4e8fc505e" class="webex-radiogroup" data-answer="aFIcABVRGVUeAGw=">
+<label><input type="radio" autocomplete="off" name="3c009a5e20113137a151e1e4e8fc505e"><span>Je ausgereifter ein Forschungsfeld ist (je mehr gesichertes, präzises Wissen vorliegt), desto kühnere – d. h. präzisere und riskantere, leichter falsifizierbare – Hypothesen lassen sich formulieren.</span></label><label><input type="radio" autocomplete="off" name="3c009a5e20113137a151e1e4e8fc505e"><span>Eine “gering ausgereifte” Hypothese ist automatisch präziser als eine “stark ausgereifte”, weil in neuen Feldern mehr Unsicherheit herrscht, die durch präzisere Aussagen kompensiert werden muss.</span></label><label><input type="radio" autocomplete="off" name="3c009a5e20113137a151e1e4e8fc505e"><span>Die Präzision einer Hypothese hat nichts mit dem Reifegrad des zugrundeliegenden Forschungsfeldes zu tun.</span></label><label><input type="radio" autocomplete="off" name="3c009a5e20113137a151e1e4e8fc505e"><span>Kühne Hypothesen sind grundsätzlich unwissenschaftlich und sollten vermieden werden.</span></label><label><input type="radio" autocomplete="off" name="3c009a5e20113137a151e1e4e8fc505e"><span>Je weniger ausgereift ein Forschungsfeld ist, desto präzisere Hypothesen kann man formulieren, da noch wenig bekannt ist.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Das Beispiel zeigt: In der (sehr weit entwickelten) Astronomie lässt sich eine Sonnenfinsternis auf die Minute genau vorhersagen – eine sehr kühne, leicht falsifizierbare Aussage. In einem weniger ausgereiften Feld (z. B. der Frage, ob Lernen den Klausurerfolg verbessert) sind hingegen nur vagere, weniger präzise Hypothesen möglich. Je mehr gesichertes Wissen (Theorie, Daten) in einem Feld vorliegt, desto kühnere (präzisere, riskantere) Hypothesen lassen sich formulieren und testen. Die erste Option ist korrekt.</p>
+<p>Das Beispiel zeigt: In der (sehr weit entwickelten) Astronomie lässt sich eine Sonnenfinsternis auf die Minute genau vorhersagen – eine sehr kühne, leicht falsifizierbare Aussage. In einem weniger ausgereiften Feld (z. B. der Frage, ob Lernen den Klausurerfolg verbessert) sind hingegen nur vagere, weniger präzise Hypothesen möglich. Je mehr gesichertes Wissen (Theorie, Daten) in einem Feld vorliegt, desto kühnere (präzisere, riskantere) Hypothesen lassen sich formulieren und testen. Korrekt ist also: Je ausgereifter ein Forschungsfeld ist, desto kühnere Hypothesen lassen sich formulieren.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option kehrt den beschriebenen Zusammenhang um: Gerade in wenig erforschten Feldern sind nur vage, wenig präzise Hypothesen möglich, da belastbares Vorwissen fehlt.</p></li>
-<li><p>Die dritte Option widerspricht dem Kapitel direkt: “Kühne Hypothesen sind wünschenswert 🦹” – sie gelten als Zeichen eines gut verstandenen, ausgereiften Forschungsfeldes, nicht als unwissenschaftlich.</p></li>
-<li><p>Die vierte Option ignoriert genau die im Kapitel gezogene Verbindung zwischen Reifegrad des Feldes und möglicher Präzision der Hypothesen.</p></li>
-<li><p>Die fünfte Option ist unbegründet und widerspricht dem Beispiel: Die “gering ausgereifte” Hypothese im Beispiel (“Lernen bringt mehr…”) ist gerade <em>vager</em> (weniger präzise), nicht präziser, als die “stark ausgereifte” (exakte Sonnenfinsternis-Vorhersage).</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
+<li>“Je weniger ausgereift ein Forschungsfeld ist, desto präzisere Hypothesen …” kehrt den beschriebenen Zusammenhang um: Gerade in wenig erforschten Feldern sind nur vage, wenig präzise Hypothesen möglich, da belastbares Vorwissen fehlt.</li>
+<li>“Kühne Hypothesen sind grundsätzlich unwissenschaftlich” widerspricht dem Kapitel direkt: “Kühne Hypothesen sind wünschenswert 🦹” – sie gelten als Zeichen eines gut verstandenen, ausgereiften Forschungsfeldes, nicht als unwissenschaftlich.</li>
+<li>Die Aussage, die Präzision einer Hypothese habe nichts mit dem Reifegrad des Forschungsfeldes zu tun, ignoriert genau die im Kapitel gezogene Verbindung zwischen Reifegrad des Feldes und möglicher Präzision der Hypothesen.</li>
+<li>Die Aussage, eine “gering ausgereifte” Hypothese sei automatisch präziser, ist unbegründet und widerspricht dem Beispiel: Die “gering ausgereifte” Hypothese im Beispiel (“Lernen bringt mehr…”) ist gerade <em>vager</em> (weniger präzise), nicht präziser, als die “stark ausgereifte” (exakte Sonnenfinsternis-Vorhersage).</li>
+</ul>
+<p>Aufgabenname: <code>kuehne-hypothesen-forschungsfeld-schoice</code></p>
+<ul>
+<li>Wahr</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Das “Kochrezept” zur Untersuchung einer Forschungsfrage gliedert sich laut Kapitel in drei Phasen: theoretisch, empirisch, analytisch. Welche Zuordnung von Schritten zu Phasen ist korrekt?</p>
-<div id="webex-991ef8c2acd651fe4692fbb699fb9dc3" class="webex-radiogroup" data-answer="YgkdVUoITwNNUzk=">
-<label><input type="radio" autocomplete="off" name="991ef8c2acd651fe4692fbb699fb9dc3"><span>Die Datenerhebung gehört in die theoretische Phase, das Festlegen von Prioris in die analytische Phase.</span></label><label><input type="radio" autocomplete="off" name="991ef8c2acd651fe4692fbb699fb9dc3"><span>Alle Schritte (Literaturrecherche, Datenerhebung, Modellberechnung) gehören in ein und dieselbe Phase, eine Unterteilung in drei Phasen ist im Kapitel nicht vorgesehen.</span></label><label><input type="radio" autocomplete="off" name="991ef8c2acd651fe4692fbb699fb9dc3"><span>Modellkritik (Schritt “Modell prüfen/kritisieren”) ist laut Kapitel kein notwendiger Bestandteil des Forschungsprozesses.</span></label><label><input type="radio" autocomplete="off" name="991ef8c2acd651fe4692fbb699fb9dc3"><span>Theoretische Phase: Phänomen entdecken, Literatur wälzen, Forschungsfrage präzisieren, Modell (DAG, Prioris) festlegen. Empirische Phase: Versuch planen, Daten erheben. Analytische Phase: Daten aufbereiten, Modell berechnen, Modell prüfen, Forschungsfrage beantworten.</span></label><label><input type="radio" autocomplete="off" name="991ef8c2acd651fe4692fbb699fb9dc3"><span>Die analytische Phase kommt laut Kapitel vor der empirischen Phase: Man berechnet zuerst das Modell und erhebt danach erst die Daten.</span></label>
+<div id="webex-ac4a3443b2398ac7b68faee8587f693d" class="webex-radiogroup" data-answer="OlMYUR8EGAJOAm4=">
+<label><input type="radio" autocomplete="off" name="ac4a3443b2398ac7b68faee8587f693d"><span>Die Datenerhebung gehört in die theoretische Phase, das Festlegen von Prioris in die analytische Phase.</span></label><label><input type="radio" autocomplete="off" name="ac4a3443b2398ac7b68faee8587f693d"><span>Alle Schritte (Literaturrecherche, Datenerhebung, Modellberechnung) gehören in ein und dieselbe Phase, eine Unterteilung in drei Phasen ist im Kapitel nicht vorgesehen.</span></label><label><input type="radio" autocomplete="off" name="ac4a3443b2398ac7b68faee8587f693d"><span>Modellkritik (Schritt “Modell prüfen/kritisieren”) ist laut Kapitel kein notwendiger Bestandteil des Forschungsprozesses.</span></label><label><input type="radio" autocomplete="off" name="ac4a3443b2398ac7b68faee8587f693d"><span>Theoretische Phase: Phänomen entdecken, Literatur wälzen, Forschungsfrage präzisieren, Modell (DAG, Prioris) festlegen. Empirische Phase: Versuch planen, Daten erheben. Analytische Phase: Daten aufbereiten, Modell berechnen, Modell prüfen, Forschungsfrage beantworten.</span></label><label><input type="radio" autocomplete="off" name="ac4a3443b2398ac7b68faee8587f693d"><span>Die analytische Phase kommt laut Kapitel vor der empirischen Phase: Man berechnet zuerst das Modell und erhebt danach erst die Daten.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Das Kapitel listet explizit: <em>Theoretische Phase</em> (1. Staunen über ein Phänomen <span class="math inline">\(y\)</span>, Kausalfrage finden; 2. Literatur wälzen; 3. Forschungsfrage/Hypothese präzisieren; 4. Modell präzisieren – DAG(s), Prioris); <em>Empirische Phase</em> (5. Versuch planen; 6. Daten erheben); <em>Analytische Phase</em> (7. Daten aufbereiten; 8. Modell berechnen; 9. Modell prüfen/kritisieren; 10. Forschungsfrage beantworten). Die erste Option ist korrekt.</p>
+<p>Das Kapitel listet explizit: <em>Theoretische Phase</em> (1. Staunen über ein Phänomen <span class="math inline">\(y\)</span>, Kausalfrage finden; 2. Literatur wälzen; 3. Forschungsfrage/Hypothese präzisieren; 4. Modell präzisieren – DAG(s), Prioris); <em>Empirische Phase</em> (5. Versuch planen; 6. Daten erheben); <em>Analytische Phase</em> (7. Daten aufbereiten; 8. Modell berechnen; 9. Modell prüfen/kritisieren; 10. Forschungsfrage beantworten). Richtig ist also die Option mit genau dieser Zuordnung der Schritte zu den drei Phasen.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option vertauscht die Phasenzuordnung genau umgekehrt: Datenerhebung gehört zur <em>empirischen</em>, das Festlegen von Prioris (Teil der Modellpräzisierung) zur <em>theoretischen</em> Phase.</p></li>
-<li><p>Die dritte Option ignoriert die im Kapitel explizit vorgenommene Dreiteilung des Forschungsprozesses in aufeinanderfolgende, inhaltlich unterschiedliche Phasen.</p></li>
-<li><p>Die vierte Option widerspricht der logischen und im Kapitel dargestellten Reihenfolge: Man plant und erhebt zunächst Daten (empirische Phase, Schritte 5-6), bevor man diese Daten analysiert und das Modell darauf berechnet (analytische Phase, Schritte 7-10) – nicht umgekehrt.</p></li>
-<li><p>Die fünfte Option widerspricht dem Kapitel direkt: “Modell prüfen/kritisieren” ist explizit als Schritt 9 der analytischen Phase aufgeführt, ein notwendiger Teil des Forschungsprozesses.</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
+<li>“Die Datenerhebung gehört in die theoretische Phase, das Festlegen von Prioris in die analytische Phase” vertauscht die Phasenzuordnung genau umgekehrt: Datenerhebung gehört zur <em>empirischen</em>, das Festlegen von Prioris (Teil der Modellpräzisierung) zur <em>theoretischen</em> Phase.</li>
+<li>“Alle Schritte gehören in ein und dieselbe Phase” ignoriert die im Kapitel explizit vorgenommene Dreiteilung des Forschungsprozesses in aufeinanderfolgende, inhaltlich unterschiedliche Phasen.</li>
+<li>“Die analytische Phase kommt vor der empirischen Phase” widerspricht der logischen und im Kapitel dargestellten Reihenfolge: Man plant und erhebt zunächst Daten (empirische Phase, Schritte 5-6), bevor man diese Daten analysiert und das Modell darauf berechnet (analytische Phase, Schritte 7-10) – nicht umgekehrt.</li>
+<li>“Modellkritik ist kein notwendiger Bestandteil des Forschungsprozesses” widerspricht dem Kapitel direkt: “Modell prüfen/kritisieren” ist explizit als Schritt 9 der analytischen Phase aufgeführt, ein notwendiger Teil des Forschungsprozesses.</li>
+</ul>
+<p>Aufgabenname: <code>kochrezept-forschungsfrage-phasen-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Das Kapitel betont im Abschnitt zu den “Kerngedanken Bayes”, dass man eine Post-Verteilung zwar zu einzelnen Kennzahlen (z. B. Mittelwert, SD oder einem HD-Intervall) zusammenfassen kann, dies aber mit einem gewissen Informationsverlust einhergeht. Welche Aussage dazu ist korrekt?</p>
-<div id="webex-a4a90935a6d60a224617fcd3ef763d1a" class="webex-radiogroup" data-answer="OgRNCRwJHwRNBjk=">
-<label><input type="radio" autocomplete="off" name="a4a90935a6d60a224617fcd3ef763d1a"><span>Mittelwert und Standardabweichung der Post-Verteilung sind grundsätzlich nutzlose Kennzahlen und sollten nie berichtet werden.</span></label><label><input type="radio" autocomplete="off" name="a4a90935a6d60a224617fcd3ef763d1a"><span>Die Visualisierung der Post-Verteilung ist laut Kapitel überflüssig, sobald man ein Schätzintervall berechnet hat.</span></label><label><input type="radio" autocomplete="off" name="a4a90935a6d60a224617fcd3ef763d1a"><span>Eine zusammengefasste Kennzahl (wie ein Intervall) enthält grundsätzlich mehr Information als die vollständige Post-Verteilung selbst.</span></label><label><input type="radio" autocomplete="off" name="a4a90935a6d60a224617fcd3ef763d1a"><span>Nur die <em>gesamte</em> Post-Verteilung übermittelt alle verfügbaren Informationen über die Ungewissheit eines Parameters; jede Zusammenfassung (z. B. ein einzelnes Intervall) reduziert diese Information notwendigerweise – deshalb ist es oft sinnvoll, die Post-Verteilung zusätzlich zu visualisieren.</span></label><label><input type="radio" autocomplete="off" name="a4a90935a6d60a224617fcd3ef763d1a"><span>Ein 95 %-HDI enthält immer exakt dieselbe Information wie die vollständige Post-Verteilung, ohne jeglichen Informationsverlust.</span></label>
+<div id="webex-81957b8ed823e310a66e743a2f87d8da" class="webex-radiogroup" data-answer="YwEVBRtSFFRICG8=">
+<label><input type="radio" autocomplete="off" name="81957b8ed823e310a66e743a2f87d8da"><span>Mittelwert und Standardabweichung der Post-Verteilung sind grundsätzlich nutzlose Kennzahlen und sollten nie berichtet werden.</span></label><label><input type="radio" autocomplete="off" name="81957b8ed823e310a66e743a2f87d8da"><span>Die Visualisierung der Post-Verteilung ist laut Kapitel überflüssig, sobald man ein Schätzintervall berechnet hat.</span></label><label><input type="radio" autocomplete="off" name="81957b8ed823e310a66e743a2f87d8da"><span>Eine zusammengefasste Kennzahl (wie ein Intervall) enthält grundsätzlich mehr Information als die vollständige Post-Verteilung selbst.</span></label><label><input type="radio" autocomplete="off" name="81957b8ed823e310a66e743a2f87d8da"><span>Nur die <em>gesamte</em> Post-Verteilung übermittelt alle verfügbaren Informationen über die Ungewissheit eines Parameters; jede Zusammenfassung (z. B. ein einzelnes Intervall) reduziert diese Information notwendigerweise – deshalb ist es oft sinnvoll, die Post-Verteilung zusätzlich zu visualisieren.</span></label><label><input type="radio" autocomplete="off" name="81957b8ed823e310a66e743a2f87d8da"><span>Ein 95 %-HDI enthält immer exakt dieselbe Information wie die vollständige Post-Verteilung, ohne jeglichen Informationsverlust.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Das Kapitel stellt fest: “Allerdings übermittelt nur die gesamte Post-Verteilung alle Informationen. Daher empfiehlt es sich (oft), die Post-Verteilung zu visualisieren.” Eine Zusammenfassung (Punktschätzer, Intervall) ist praktisch und oft sinnvoll, verdichtet aber zwangsläufig Information, die in der vollständigen Verteilung (z. B. Form, Schiefe, mögliche Mehrgipfligkeit) steckt. Die erste Option ist korrekt.</p>
+<p>Das Kapitel stellt fest: “Allerdings übermittelt nur die gesamte Post-Verteilung alle Informationen. Daher empfiehlt es sich (oft), die Post-Verteilung zu visualisieren.” Eine Zusammenfassung (Punktschätzer, Intervall) ist praktisch und oft sinnvoll, verdichtet aber zwangsläufig Information, die in der vollständigen Verteilung (z. B. Form, Schiefe, mögliche Mehrgipfligkeit) steckt.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
-<li><p>Die zweite Option widerspricht der Kernaussage: Ein Intervall wie das 95 %-HDI fasst die Verteilung auf zwei Grenzwerte zusammen und verliert dabei Information über die genaue <em>Form</em> der Verteilung innerhalb (und außerhalb) dieses Intervalls.</p></li>
-<li><p>Die dritte Option übertreibt: Das Kapitel bezeichnet zusammenfassende Kennzahlen nicht als “nutzlos”, sondern weist nur darauf hin, dass sie weniger Information enthalten als die vollständige Verteilung – sie bleiben dennoch praktisch und oft sinnvoll berichtete Kennzahlen.</p></li>
-<li><p>Die vierte Option widerspricht dem Kapitel direkt, das die Visualisierung der Post-Verteilung ausdrücklich <em>empfiehlt</em>, gerade weil zusammenfassende Kennzahlen allein nicht alle Information transportieren.</p></li>
-<li><p>Die fünfte Option kehrt die logische Beziehung um: Eine Zusammenfassung kann per Definition nicht mehr Information enthalten als das Original, aus dem sie berechnet wurde – höchstens gleich viel (im Idealfall) oder (praktisch immer) weniger.</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Falsch</p></li>
-<li><p>Wahr</p></li>
-<li><p>Falsch</p></li>
+<li>Die Aussage, ein 95 %-HDI enthalte dieselbe Information wie die vollständige Post-Verteilung, widerspricht der Kernaussage: Ein Intervall wie das 95 %-HDI fasst die Verteilung auf zwei Grenzwerte zusammen und verliert dabei Information über die genaue <em>Form</em> der Verteilung innerhalb (und außerhalb) dieses Intervalls.</li>
+<li>Mittelwert und Standardabweichung als grundsätzlich nutzlos zu bezeichnen, übertreibt: Das Kapitel bezeichnet zusammenfassende Kennzahlen nicht als “nutzlos”, sondern weist nur darauf hin, dass sie weniger Information enthalten als die vollständige Verteilung – sie bleiben dennoch praktisch und oft sinnvoll berichtete Kennzahlen.</li>
+<li>Die Aussage, die Visualisierung sei nach Berechnung eines Schätzintervalls überflüssig, widerspricht dem Kapitel direkt, das die Visualisierung der Post-Verteilung ausdrücklich <em>empfiehlt</em>, gerade weil zusammenfassende Kennzahlen allein nicht alle Information transportieren.</li>
+<li>Die Aussage, eine zusammengefasste Kennzahl enthalte mehr Information als die vollständige Post-Verteilung, kehrt die logische Beziehung um: Eine Zusammenfassung kann per Definition nicht mehr Information enthalten als das Original, aus dem sie berechnet wurde – höchstens gleich viel (im Idealfall) oder (praktisch immer) weniger.</li>
+</ul>
+<p>Aufgabenname: <code>post-verteilung-vollstaendig-zusammenfassen-schoice</code></p>
+<ul>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Falsch</li>
+<li>Wahr</li>
+<li>Falsch</li>
 </ul>
 </div>
 </div>
