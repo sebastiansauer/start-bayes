@@ -1,6 +1,7 @@
 library(rstanarm)   # Bayes-Modelle
-library(tidyverse)
-library(easystats)
+library(tidyverse)  # Datenjudo
+library(easystats)  # Statistik-Komfort
+library(palmerpenguins)  # Datensatz "penguins"
 
 #library(icons)
 library(gt)
@@ -10,90 +11,97 @@ library(patchwork)
 library(plotly)
 library(dagitty)
 
-theme_set(theme_modern())
-
-
 data("kidiq", package = "rstanarm")
-
-## penguins_url <- "https://vincentarelbundock.github.io/Rdatasets/csv/palmerpenguins/penguins.csv"
-## 
-## penguins <- read.csv(penguins_url)
-
-data("penguins", package = "palmerpenguins")
 
 mein_modell <- "dag{
 mom_hs -> kid_score
 u -> kid_score
 }"
 
+par(cex = 1.5)
 plot(graphLayout(mein_modell))
 
-data("kidiq")  # Paket rstanarm
-m10.1 <- stan_glm(
+m_kid_hs <- stan_glm(
   kid_score ~ mom_hs, 
-  seed = 42,
   data = kidiq)
 
-display(parameters(m10.1))
+prior_summary(m_kid_hs)
 
-## estimate_expectation(m10.1) %>% plot()
+parameters(m_kid_hs) |>
+  select(1,2,4,5) |>
+  print_md()
 
-ggplot(kidiq) +
-  aes(x = mom_hs, y = kid_score) +
-  geom_jitter(width = 0.1, alpha = .5) +
-  geom_abline(slope = coef(m10.1)[2],
-              intercept = coef(m10.1)[1])  +
-  scale_x_continuous(breaks = c(0, 1))
+# kidiq |>
+#   group_by(mom_hs) |>
+#   summarise(kid_score_avg =
+#               mean(kid_score))
 
-## kidiq %>%
-##   group_by(mom_hs) %>%
-##   summarise(kid_score_avg =
-##               mean(kid_score))
-
-kidiq %>% 
-  group_by(mom_hs) %>% 
+kidiq |> 
+  group_by(mom_hs) |> 
   summarise(kid_score_avg = 
               mean(kid_score)) |> 
   display()
 
-rope(m10.1)
+# estimate_relation(m_kid_hs) |> plot()
 
-rope(m10.1) %>% plot()
-parameters(m10.1) %>% 
+m_kid_hs_g1_mean <- as.numeric(coef(m_kid_hs)[1]) |> round(0)
+m_kid_hs_g2_mean <- as.numeric(coef(m_kid_hs)[1] + coef(m_kid_hs)[2]) |> round(0)
+
+farben_mk <- c("0" = blue, "1" = orange)
+formen_mk <- c("0" = 16, "1" = 17)  # Kreis, Dreieck
+mittel_mk <- data.frame(mom_hs = c(0, 1),
+                        kid_score = as.numeric(tapply(kidiq$kid_score, kidiq$mom_hs, mean)),
+                        fuell = unname(farben_mk),
+                        form = c(21, 24))  # gefüllte Formen mit Rand
+
+ggplot(kidiq) +
+  aes(x = mom_hs, y = kid_score) +
+  geom_violin(aes(group = mom_hs), width = 0.6, color = NA, alpha = .35) +
+  geom_jitter(aes(color = factor(mom_hs), shape = factor(mom_hs)),
+              width = 0.1, size = 1.5, alpha = .5) +
+  geom_abline(slope = coef(m_kid_hs)[2],
+              intercept = coef(m_kid_hs)[1],
+              color = dunkelgrau, linewidth = trend_linienbreite) +
+  scale_x_continuous(breaks = c(0, 1)) +
+  geom_point(data = mittel_mk, aes(fill = I(fuell), shape = I(form)),
+             color = fast_schwarz, size = 7, stroke = 1) +  # Mittelwerte mit dunklem Rand
+  referenzlinie(yintercept = tapply(kidiq$kid_score, kidiq$mom_hs, mean)) +
+  scale_y_continuous(breaks = c(m_kid_hs_g1_mean, m_kid_hs_g2_mean)) +
+  scale_color_manual(values = farben_mk, guide = "none") +
+  scale_shape_manual(values = formen_mk, guide = "none") +
+  labs(x = "Schulabschluss der Mutter (mom_hs)",
+       # Schlüssel (Symbol + Farbe je Gruppe) im y-Titel, s. _common.R
+       y = paste0("IQ des Kindes (kid_score); Mutter ",
+                  gruppen_schluessel(c("ohne", "mit"), farben_mk, formen_mk),
+                  " Schulabschluss"))
+
+
+# rope(m_kid_hs, range = c(-5, 5))
+
+rope(m_kid_hs, range = c(-5, 5)) |> plot() +
+  scale_fill_intervall()
+parameters(m_kid_hs) |> 
   plot() +
-  geom_rect(aes(xmin = 0-2, xmax = 0+2, ymin = -Inf, ymax = Inf), 
-              fill = "blue", alpha = 0.2, color = NA)
+  geom_rect(aes(xmin = 0-2, xmax = 0+2, ymin = -Inf, ymax = Inf),
+              fill = blue, alpha = 0.2, color = NA)
 
-m10.1_post <-
-  m10.1 %>% 
+m_kid_hs_post <-
+  m_kid_hs |> 
   as_tibble() 
 
-names(m10.1_post) <- c("Achsenabschnitt", "momhs", "sigma")  # schönere Namen
+names(m_kid_hs_post) <- c("Achsenabschnitt", "momhs", "sigma")  # schönere Namen
 
-m10.1_post %>% 
- # rename(momhs = mom_hs) %>% 
-  slice_sample(n=5) %>% 
-  gt() %>% 
-  fmt_number(1:3, decimals = 1) %>% 
-  tab_header("Stichprobe aus der Post-Verteilung")
+m_kid_hs_post |> 
+ # rename(momhs = mom_hs) |> 
+  slice_sample(n=5) |> 
+  gt() |> 
+  fmt_number(1:3, decimals = 1)
 
 pi_mom_hs <-
-  m10.1_post %>% 
-  summarise(pi_95 = quantile(momhs, c(.025, .975)))
+  m_kid_hs_post |>
+  reframe(pi_95 = quantile(momhs, c(.025, .975)))
 
 pi_mom_hs
-
-plot(eti(m10.1))
-
-## pak::pak("sebastiansauer/prada")  # `pak` können Sie mit `install.packages("pak")` installieren
-
-library(prada)
-
-is_in_tolerance(asis = 77.56,  # Ihr Wert
-                tobe = 77,   # Referenzwert
-                tol_rel = .05,   # relative Toleranz
-                tol_abs = .05 * sd(kidiq$kid_score)  # absolute Toleranz
-                )
 
 mein_modell <- "dag{
 mom_hs -> kid_score
@@ -101,282 +109,364 @@ u -> kid_score
 mom_iq -> kid_score
 }"
 
+par(cex = 1.5)
 plot(graphLayout(mein_modell))
 
-data("kidiq")  # Paket rstanarm, alternativ über CSV einlesen
 describe_distribution(kidiq)
 
-describe_distribution(kidiq) %>% 
-  display()
+describe_distribution(kidiq) |> 
+  as.data.frame() |>
+  select(-Skewness, -Kurtosis, -n_Missing) |> 
+  knitr::kable() 
 
-m10.2 <-
-  stan_glm(kid_score ~ mom_iq, data = kidiq, seed = 42)
+m_kid_iq <-
+  stan_glm(kid_score ~ mom_iq, data = kidiq)
 
-m10.2 %>% 
+m_kid_iq |> 
   parameters()
 
-m10.2 %>% 
-  parameters() %>% 
-  display()
+m_kid_iq |>
+  parameters() |>
+  select(1,2,4,5) |>
+  print_md()
 
-kidiq %>% 
+kidiq |> 
   ggplot(aes(x = mom_iq, y = kid_score)) +
-  geom_point(alpha = .7) +
-  geom_abline(slope = coef(m10.2)[2],
-              intercept = coef(m10.2)[1],
-              color = "blue")
+  geom_point() +
+  geom_abline(slope = coef(m_kid_iq)[2],
+              intercept = coef(m_kid_iq)[1],
+              color = beta1col, linewidth = trend_linienbreite) +
+  labs(x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 
-plot(estimate_expectation(m10.2))
+plot(estimate_relation(m_kid_iq)) +
+  geom_point(data = kidiq, aes(x = mom_iq, y = kid_score)) +
+  labs(x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 
-m10.3 <- 
+m_kid_iq_hs <- 
   stan_glm(
     kid_score ~ mom_iq + mom_hs, 
     refresh = 0,
-    seed = 42,
     data = kidiq)
 
-parameters(m10.3) %>% 
-  display()
+parameters(m_kid_iq_hs) |>
+  select(1,2,4,5) |>
+  print_md()
 
-coef(m10.3)
+coef(m_kid_iq_hs)
 
-coef(m10.3)[3]
+coef(m_kid_iq_hs)[3]
 
 kidiq2 <-
-  kidiq %>% 
+  kidiq |> 
   mutate(mom_hs = as.factor(mom_hs))
 
-m10.3a <- 
+m_kid_iq_hs_f <- 
   stan_glm(
     kid_score ~ mom_iq + mom_hs, 
     refresh = 0,
-    seed = 42,
     data = kidiq2)
 
-plot(estimate_expectation(m10.3a))
+pred <- estimate_relation(m_kid_iq_hs_f)
 
-m10.4 <- 
-  stan_glm(kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq, 
-           seed = 42,
-           data = kidiq, 
-           refresh = 0)
+# Gruppen per Farbe UND Symbol; Blau/Orange statt Orange/Hellblau, da
+# Letztere im Graustufendruck fast identisch hell sind.
+# Legende entfällt: Labels direkt an den Geraden, Schlüssel im y-Titel.
+farben_hs <- c("0" = blue, "1" = orange)
+formen_hs <- c("0" = 16, "1" = 17)  # Kreis, Dreieck
+namen_hs  <- c("0" = "ohne", "1" = "mit")
 
-parameters(m10.4) %>% 
-  display()
+labels_hs <-
+  as.data.frame(pred) |>
+  group_by(mom_hs) |>
+  filter(mom_iq == max(mom_iq)) |>
+  ungroup() |>
+  mutate(label = paste(namen_hs[as.character(mom_hs)], "Abschluss"),
+         textfarbe = textfarbe(farben_hs[as.character(mom_hs)]))
 
-kidiq %>% 
-  mutate(mom_hs = factor(mom_hs)) %>%  
-  ggplot(aes(x = mom_iq, y = kid_score, color = mom_hs)) +
-  geom_point(alpha = .7) +
-  geom_abline(slope = coef(m10.4)[2],
-              intercept = coef(m10.4)[1],
-              linewidth = 1,
-              color =  "#56B4E9E6" ) +
-  geom_abline(slope = coef(m10.4)[2]+coef(m10.4)[4],
-              intercept = coef(m10.4)[1] + coef(m10.4)[3],
-              linewidth = 2,
-              color = "#009E73E6") +
-  scale_color_manual(values = c( "#56B4E9E6" , "#009E73E6")) +
-  scale_x_continuous(limits = c(0, 140))
+ggplot(as.data.frame(pred), aes(x = mom_iq)) +
+  geom_ribbon(aes(ymin = CI_low, ymax = CI_high, fill = mom_hs), alpha = .2) +
+  geom_point(data = kidiq2,
+             aes(y = kid_score, color = mom_hs, shape = mom_hs),
+             alpha = .4, size = 1.3) +  # gegen Overplotting
+  geom_line(aes(y = Predicted, color = mom_hs), linewidth = trend_linienbreite) +
+  geom_label(data = labels_hs,  # weißer Grund: lesbar über den Punkten
+             aes(y = Predicted, label = label, color = I(textfarbe)),
+             hjust = 0, nudge_x = 1.5, fontface = "bold", size = 3.8) +
+  scale_color_manual(values = farben_hs, guide = "none") +
+  scale_fill_manual(values = farben_hs, guide = "none") +
+  scale_shape_manual(values = formen_hs, guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0.02, 0.25))) +
+  labs(x = "IQ der Mutter (mom_iq)",
+       # Schlüssel (Symbol + Farbe je Gruppe) im y-Titel, s. _common.R
+       y = paste0("IQ des Kindes (kid_score); Mutter ",
+                  gruppen_schluessel(namen_hs, farben_hs, formen_hs),
+                  " Schulabschluss (mom_hs)"))
 
 mein_modell <- "dag{
 u -> kid_score
 mom_iq -> kid_score
-momiqmom_hs -> kid_score
+mom_hs -> kid_score
 }"
 
+par(cex = 1.5)
 plot(graphLayout(mein_modell))
 
+# Moderationsskizze: Pfeil von mom_hs auf den Pfeil mom_iq -> kid_score
+knoten <- tibble::tibble(
+  x = c(0, 2, 1),
+  y = c(0, 0, 1),
+  label = c("mom_iq", "kid_score", "mom_hs")
+)
+ggplot(knoten, aes(x, y)) +
+  annotate("segment", x = 0.35, xend = 1.6, y = 0, yend = 0,
+           arrow = arrow(length = unit(0.1, "inches"), type = "closed"),
+           colour = dunkelgrau) +
+  annotate("segment", x = 1, xend = 1, y = 0.85, yend = 0.04,
+           arrow = arrow(length = unit(0.1, "inches"), type = "closed"),
+           colour = dunkelgrau) +
+  geom_text(aes(label = label), size = 5, colour = dunkelgrau) +
+  scale_x_continuous(limits = c(-0.4, 2.45)) +
+  scale_y_continuous(limits = c(-0.25, 1.15)) +
+  theme_leer()
+
+m_kid_iq_x_hs <- 
+  stan_glm(kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq, 
+           data = kidiq, 
+           refresh = 0)
+
+model_parameters(m_kid_iq_x_hs) |>
+  select(1,2,4,5) |>
+  print_md()
+
+# Streudiagramm mit je einer Regressionsgeraden pro Schulabschluss-Gruppe:
+# Gruppen per Farbe und Symbol, Label am Geradenende, Schlüssel im y-Titel.
+# Die Geraden kommen aus model.matrix() %*% coef(), damit die Koeffizienten
+# per Name statt per Position zugeordnet werden (die Reihenfolge der
+# Koeffizienten hängt von der Formel ab).
+plot_hs_geraden <- function(modell, daten, xvar, xbereich, xlab) {
+  daten <- mutate(daten, mom_hs = factor(mom_hs))
+  linien <-
+    expand_grid(mom_hs = c(0, 1), x = xbereich) |>
+    rename("{xvar}" := x)
+  linien$kid_score <-
+    drop(model.matrix(delete.response(terms(modell)), linien) %*% coef(modell))
+  linien <- mutate(linien, mom_hs = factor(mom_hs))
+  enden <-
+    linien |>
+    filter(.data[[xvar]] == max(.data[[xvar]])) |>
+    mutate(label = paste(namen_hs[as.character(mom_hs)], "Abschluss"),
+           textfarbe = textfarbe(farben_hs[as.character(mom_hs)]))
+
+  ggplot(daten, aes(x = .data[[xvar]], y = kid_score)) +
+    geom_point(aes(color = mom_hs, shape = mom_hs), alpha = .5, size = 1.5) +
+    geom_line(data = linien, aes(color = mom_hs), linewidth = trend_linienbreite) +
+    geom_label(data = enden,
+               aes(label = label, color = I(textfarbe)),
+               hjust = 0, nudge_x = diff(xbereich) * .015,
+               fontface = "bold", size = 3.8) +
+    scale_color_manual(values = farben_hs, guide = "none") +
+    scale_shape_manual(values = formen_hs, guide = "none") +
+    scale_x_continuous(expand = expansion(mult = c(0.02, 0.25))) +
+    labs(x = xlab,
+         y = paste0("IQ des Kindes (kid_score); Mutter ",
+                    gruppen_schluessel(namen_hs, farben_hs, formen_hs),
+                    " Schulabschluss (mom_hs)"))
+}
+
+plot_hs_geraden(m_kid_iq_x_hs, kidiq, "mom_iq", c(0, 140),
+                xlab = "IQ der Mutter (mom_iq)")
+
 kidiq <-
-  kidiq %>% 
+  kidiq |> 
   mutate(mom_iq_c = mom_iq - mean(mom_iq))
 
-m10.5 <- stan_glm(kid_score ~ mom_hs + mom_iq_c + mom_hs:mom_iq_c, 
+m_kid_hs_x_iqc <- stan_glm(kid_score ~ mom_hs + mom_iq_c + mom_hs:mom_iq_c, 
                   data = kidiq, 
-                  seed = 42,
                   refresh = 0)
-coef(m10.5)
 
-parameters(m10.5) %>% 
-  select(1,2) %>% 
-  display()
+coef(m_kid_hs_x_iqc)  # nur die Punktschätzer für die Koeffizienten ausgeben
 
-kidiq %>% 
-  mutate(mom_hs = factor(mom_hs)) %>%  
-  ggplot(aes(x = mom_iq_c, y = kid_score, color = mom_hs)) +
-  geom_point(alpha = .7) +
-  geom_abline(slope = coef(m10.5)[3],
-              intercept = coef(m10.5)[1],
-              size = 1,
-              color = "#56B4E9E6") +
-  geom_abline(slope = coef(m10.5)[3]+coef(m10.5)[3]*coef(m10.5)[4],
-              intercept = coef(m10.5)[1] + coef(m10.5)[2],
-              size = 2,
-              color = "#009E73E6") +
-  scale_color_manual(values = c("#56B4E9E6", "#009E73E6")) +
-  theme(legend.position = "bottom",
-        axis.title = element_text(size = 8),
-        legend.title = element_text(size = 6)) +
-  geom_vline(xintercept = 0, linetype = "dashed", color = "grey40")
+parameters(m_kid_hs_x_iqc) |>
+  select(1,2,4,5) |>
+  print_md()
+
+plot_hs_geraden(m_kid_hs_x_iqc, kidiq, "mom_iq_c", range(kidiq$mom_iq_c),
+                xlab = "Zentrierter IQ der Mutter (mom_iq_c)") +
+  referenzlinie(xintercept = 0)
 
 new <- tibble(mom_hs = 0, mom_iq = mean(kidiq$mom_iq))
-pred_new <- predict(m10.4, newdata = new)
+pred_new <- predict(m_kid_iq_x_hs, newdata = new)
 mean(pred_new)
 
 new <- tibble(mom_hs = 0, mom_iq_c = 0)
-pred_new <- predict(m10.5, newdata = new)
+pred_new <- predict(m_kid_hs_x_iqc, newdata = new)
 mean(pred_new)
 
-parameters(m10.5) %>% 
-  display()
+parameters(m_kid_hs_x_iqc) |>
+  select(1,2,4,5) |>
+  print_md()
 
-parameters(m10.5, ci_method = "hdi") %>% 
-  display()
+parameters(m_kid_hs_x_iqc, ci_method = "hdi") |>
+  select(1,2,4,5) |>
+  print_md()
 
 mein_modell <- "dag{
 g -> y
 u -> y
 }"
 
+par(cex = 1.5)
 plot(graphLayout(mein_modell))
 
-penguins %>% 
-  select(body_mass_g, species) %>% 
-  group_by(species) %>% 
+penguins |> 
+  select(body_mass_g, species) |> 
+  group_by(species) |> 
   describe_distribution(range = FALSE, iqr = FALSE)
 
-penguins %>% 
-  select(body_mass_g, species) %>% 
-  group_by(species) %>% 
-  describe_distribution(range = FALSE, iqr = FALSE)
+# Artnamen in den Farben der Violinen aus @fig-penguines1 (lesbare Textvariante)
+species_linie <- c(Adelie = blue, Chinstrap = rotviolett, Gentoo = orange)
+species_farben <- setNames(textfarbe(species_linie), names(species_linie))
+faerbe_species <- function(x) {
+  farbe <- species_farben[as.character(x)]
+  if (knitr::is_latex_output()) {
+    paste0("\\textcolor[HTML]{", sub("#", "", farbe), "}{\\textbf{", x, "}}")
+  } else {
+    paste0('<span style="color:', farbe, '; font-weight:bold;">', x, "</span>")
+  }
+}
 
-library(ggpubr)
-ggviolin(penguins,
-          x = "species",
-         fill = "species",  # Füllfarbe nach `species`
-          y = "body_mass_g") +
-  scale_fill_okabeito()  #  Farbpalette nach Okabe & Ito
+penguins |>
+  select(body_mass_g, species) |>
+  group_by(species) |>
+  describe_distribution() |>
+  as.data.frame() |>
+  select(-Skewness, -Kurtosis, -n_Missing, -Variable) |>
+  mutate(species = faerbe_species(species)) |>
+  knitr::kable()
+
+# Raincloud: halbe Dichte ("Wolke"), Box, Einzelwerte ("Regen")
+ggplot(penguins, aes(x = species, y = body_mass_g, fill = species)) +
+  ggdist::stat_halfeye(adjust = 0.8, width = 0.6, justification = -0.2,
+                         .width = 0, point_colour = NA) +  # Wolke
+  geom_boxplot(width = 0.12, outlier.shape = NA, alpha = 0.6) +
+  ggdist::stat_dots(aes(colour = species), side = "left", justification = 1.15,
+                    width = 0.5, binwidth = 60, show.legend = FALSE) +  # Regen
+  scale_fill_manual(values = species_linie) +  # wie in @tbl-penguins
+  scale_colour_manual(values = species_linie) +
+  labs(x = "Pinguinart (species)",
+       y = "Körpergewicht [g] (body_mass_g)") +
+  theme(legend.position = "none")  # Legende überflüssig: Arten stehen auf der x-Achse
 
 options(mc.cores = parallel::detectCores())  # Turbo einschalten
 
-m10.6 <- stan_glm(body_mass_g ~ species, 
+m_mass_species <- stan_glm(body_mass_g ~ species, 
                   data = penguins, 
-                  refresh = 0,  # unterdrückt Ausgabe der Posteriori-Stichproben
-                  seed = 42  # zur Reproduzierbarkeit
+refresh = 0,  # unterdrückt Ausgabe der Posteriori-Stichproben
                   )
 
-m10.6 %>% parameters()
+m_mass_species |> parameters() 
 
-m10.6 %>% 
-  parameters() %>% 
-  display()
+m_mass_species |>
+  parameters() |>
+  select(1,2,4,5) |>
+  print_md()
 
-plot(hdi(m10.6)) + scale_fill_okabeito()
+plot(bayestestR::hdi(m_mass_species)) +
+  scale_fill_intervall()
 
-prior_summary(m10.6)
+prior_summary(m_mass_species)
 
-m10.6b <- stan_glm(
+m_mass_species_prior <- stan_glm(
   body_mass_g ~ species, 
   data = penguins, 
   refresh = 0,
-  seed = 42,
   prior = normal(location = c(0, 0),  # betas, Mittelwert
                  scale = c(500, 500)),  # betas, Streuung
-  prior_intercept = normal(3000, 500),  # Achsenabschnitt, Mittelwert und Streuung
+  prior_intercept = normal(3000, 500),  # Achsenabschnitt bei zentrierten UV, Mittelwert und Streuung
   prior_aux = exponential(0.001)
 )
-coef(m10.6b)
+coef(m_mass_species_prior)
 
-m10.6c <- stan_glm(
+m_mass_species_zprior <- stan_glm(
   body_mass_g ~ species, 
   data = penguins, 
   refresh = 0,
-  seed = 42,
   prior = normal(location = c(0, 0),  # betas, Mittelwert
                  scale = c(2.5, 2.5),  # betas, Streuung
                  autoscale = TRUE),  # in z-Einheiten
-  prior_intercept = normal(4200, 2.5,   # Achsenabschnitt, Mittelwert und Streuung
+  prior_intercept = normal(3000, 2.5,   # Achsenabschnitt, Mittelwert und Streuung
                            autoscale = TRUE), 
   prior_aux = exponential(1, autoscale = TRUE)
 )
-coef(m10.6c)
+coef(m_mass_species_zprior)
 
-sigma(m10.6b)
+sigma(m_mass_species_prior)
 
-penguins <- penguins %>% 
-  mutate(species = factor(species))
+# kidiq |>
+#   correlation(bayesian = TRUE)
 
-levels(penguins$species)
-
-library(forcats)
-penguins <- penguins %>% 
-  mutate(species = factor(species),
-    species = fct_relevel(species, "Gentoo"))
-
-levels(penguins$species)
-
-m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-hdi(m10.6a)
-
-m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-hdi(m10.6a) |> display()
-
-## kidiq %>%
-##   correlation()
-
-kidiq %>% 
-  correlation() %>% 
+kidiq |> 
+  correlation(bayesian = TRUE) |> 
+  select(1,2,3,5,6) |> 
   display()
 
-## kidiq %>%
-##   correlation() %>%
-##   summary()
+# kidiq |>
+#   correlation(bayesian = TRUE) |>
+#   summary()
 
-kidiq %>% 
-  correlation() %>% 
+kidiq |>
+  correlation(bayesian = TRUE) |>
   summary() |> 
   display()
 
-kidiq %>% 
-  correlation() %>% 
-  summary() %>% 
+kidiq |>
+  correlation(bayesian = TRUE) |>
+  summary() |>
   plot()
 
-m10.7 <- stan_glm(kid_score ~ mom_iq, data = kidiq, refresh = 0)
-m10.8 <- stan_glm(kid_score ~ mom_age, data = kidiq, refresh = 0)
+m_kid_iq <- stan_glm(kid_score ~ mom_iq, data = kidiq, refresh = 0)
+m_kid_age <- stan_glm(kid_score ~ mom_age, data = kidiq, refresh = 0)
 
-coef(m10.7)
+parameters(m_kid_iq) |> 
+  select(1,2,4,5) |> 
+  print_md()
 
-coef(m10.8)
+parameters(m_kid_age) |> 
+  select(1,2,4,5) |> 
+  print_md()
 
 p1 <- 
-  kidiq %>% 
+  kidiq |> 
   ggplot(aes(x = mom_iq, y = kid_score)) +
   geom_point() +
-  geom_abline(intercept = coef(m10.7)[1],
-              slope = coef(m10.7)[2],
-              color = "blue") 
+  geom_abline(intercept = coef(m_kid_iq)[1],
+              slope = coef(m_kid_iq)[2],
+              color = beta1col, linewidth = trend_linienbreite) +
+  labs(title = "m_kid_iq: IQ der Mutter",
+       x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 
-p2 <- 
-kidiq %>% 
+p2 <-
+kidiq |> 
   ggplot(aes(x = mom_age, y = kid_score)) +
   geom_point() +
-  geom_abline(intercept = coef(m10.8)[1],
-              slope = coef(m10.8)[2],
-              color = "blue")
+  geom_abline(intercept = coef(m_kid_age)[1],
+              slope = coef(m_kid_age)[2],
+              color = beta1col, linewidth = trend_linienbreite) +
+  labs(title = "m_kid_age: Alter der Mutter",
+       x = "Alter der Mutter [Jahre] (mom_age)", y = "IQ des Kindes (kid_score)")
 
-plots(p1, p2,
-      title = c("m10.7: Die univariate Regression mit dem Alter der Mutter als Prädiktor",
-        "m10.8: Die univariate Regression mit dem IQ der Mutter als Prädiktor"))
+plots(p1, p2)
 
-m10.9 <- stan_glm(kid_score ~ mom_iq + mom_age, 
+m_kid_iq_age <- stan_glm(kid_score ~ mom_iq + mom_age, 
                   data = kidiq, 
                   refresh = 0)
-coef(m10.9)
+parameters(m_kid_iq_age)
 
-coef(m10.9)
+parameters(m_kid_iq_age) |> 
+  select(1,2,4,5) |> 
+  print_md()
 
-lm1_coef <- coef(m10.9)
+lm1_coef <- coef(m_kid_iq_age)
 x1_seq <- seq(min(kidiq$mom_iq), max(kidiq$mom_iq), length.out = 25)
 x2_seq <- seq(min(kidiq$mom_age), max(kidiq$mom_age), length.out = 25)
 
@@ -385,15 +475,15 @@ z <- t(outer(x1_seq, x2_seq,
 
 if (knitr:::is_html_output()) {
 plot_ly(width = 800, height = 500,
-  x=~x1_seq, y=~x2_seq, z=~z,type="surface") %>%
+  x=~x1_seq, y=~x2_seq, z=~z,type="surface") |>
   add_trace(data=kidiq, 
             x=~mom_iq, y=~mom_age, z=~kid_score, 
             mode="markers", 
             type="scatter3d",
-            marker = list(color="#00998a", 
+            marker = list(color = green, 
                           opacity=0.7, 
                           size = 1,
-                          symbol=105)) %>% 
+                          symbol=105)) |> 
   layout(scene = list(
     aspectmode = "manual", 
     aspectratio = list(x=1, y=1, z=1),
@@ -407,286 +497,380 @@ if (knitr:::is_latex_output()) {
 }
 
 kidiq <-
-  kidiq %>%
-  mutate(pred_m10.9 = predict(m10.9))
+  kidiq |>
+  mutate(pred_m_kid_iq_age = predict(m_kid_iq_age))
 
-grid1 <- expand_grid(mom_iq = x1_seq, mom_age =  x2_seq) %>% 
-  mutate(pred_m10.9 = predict(m10.9, newdata = data.frame(mom_iq,
+grid1 <- expand_grid(mom_iq = x1_seq, mom_age =  x2_seq) |> 
+  mutate(pred_m_kid_iq_age = predict(m_kid_iq_age, newdata = data.frame(mom_iq,
                                                               mom_age)))
 
 ggplot(aes(x = mom_iq, y = mom_age), data = grid1) +
-  geom_raster(aes(fill = pred_m10.9)) +
+  geom_raster(aes(fill = pred_m_kid_iq_age)) +
  # geom_point(aes(color = kid_score_pred)) +
-  scale_fill_viridis_c() +
-  scale_color_viridis_c() +
-  geom_point(data = kidiq,  alpha = .3, size = .7)
+  # Ausnahme: blaue statt graue Sequenzskala, damit die grauen Datenpunkte
+  # auch auf den dunklen Kacheln sichtbar bleiben
+  scale_fill_distiller(palette = "Blues", direction = 1) +
+  geom_point(data = kidiq) +
+  labs(x = "IQ der Mutter (mom_iq)",
+       y = "Alter der Mutter [Jahre] (mom_age)",
+       fill = "Vorhergesagter IQ des Kindes (pred_m_kid_iq_age)")
 
 ggplot(data.frame(x=NA, y=NA)) +
-  theme(panel.background = element_rect(fill = 'lightblue'))
+  theme(panel.background = element_rect(fill = himmelblau, colour = NA))
 
 kidiq2 <- 
-  kidiq %>% 
-  mutate(mom_iq_z = ((mom_iq - mean(mom_iq)) / sd(mom_iq)))  %>% 
-  select(mom_iq, mom_iq_z) %>% 
+  kidiq |> 
+  mutate(mom_iq_z = ((mom_iq - mean(mom_iq)) / sd(mom_iq)))  |>  # z-Transformation
+  select(mom_iq, mom_iq_z) 
+
+kidiq2 |> 
   head()
 
 kidiq_z <- 
   standardize(kidiq, append = TRUE)  # z-transformiert alle numerischen Werte
 
 standardize(kidiq, append = TRUE) |> 
+  select(1,2,3,4) |> 
   head() |> 
   display()
 
-## kidiq %>%
-##   standardize(select = c("mom_iq", "mom_age", "kid_score"))
+# kidiq |>
+#   standardize(select = c("mom_iq", "mom_age", "kid_score"))
 
-## kidiq %>%
-##   mutate(mom_iq_z2 = scale(mom_iq),
-##          mom_age_z2 = scale(mom_age),
-##          kid_score_z2 = scale(kid_score))
+# kidiq |>
+#   mutate(mom_iq_z2 = scale(mom_iq),
+#          mom_age_z2 = scale(mom_age),
+#          kid_score_z2 = scale(kid_score))
 
-kidiq %>% 
+kidiq |> 
   mutate(mom_iq_z2 = scale(mom_iq),
          mom_age_z2 = scale(mom_age),
-         kid_score_z2 = scale(kid_score)) %>% 
+         kid_score_z2 = scale(kid_score)) |> 
+  select(mom_iq, mom_iq_z2) |> 
   head()
 
-m10.10 <- stan_glm(kid_score_z ~ mom_iq_z + mom_age_z, 
+m_kid_iqz_agez <- stan_glm(kid_score ~ mom_iq_z + mom_age_z, 
                    data = kidiq_z, 
                    refresh = 0)
-coef(m10.10)
+parameters(m_kid_iqz_agez)
 
-## parameters(m10.10)
+parameters(m_kid_iqz_agez) |> 
+  select(1,2,4,5) |> 
+  print_md()
 
-parameters(m10.10) %>% display()
+m_kidz_iqz_agez <- stan_glm(kid_score_z ~ mom_iq_z + mom_age_z, 
+                   data = kidiq_z, 
+                   refresh = 0)
+coef(m_kidz_iqz_agez)
 
-plot(eti(m10.10)) + scale_fill_okabeito()
+# parameters(m_kidz_iqz_agez)
 
-r2(m10.10)
+parameters(m_kidz_iqz_agez) |>
+  select(1,2,4,5) |>
+  print_md()
+
+plot(eti(m_kidz_iqz_agez)) +
+  scale_fill_intervall()
+
+r2(m_kidz_iqz_agez)
 
 interpret_r2(0.2)  # aus `easystats`
 
-prior_summary(m10.10)  # aus rstanarm
+prior_summary(m_kidz_iqz_agez)  # aus rstanarm
 
-m10.11 <- 
+kidiq <-
+  kidiq |>
+  mutate(mom_iq_c = mom_iq - mean(mom_iq))
+
+m_hs_iqc <-
+  stan_glm(
+    mom_hs ~ mom_iq_c,
+    family = binomial(),  # logistische Regression
+    prior = normal(0, 0.1),
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = kidiq)
+
+parameters(m_hs_iqc)
+
+parameters(m_hs_iqc) |>
+  select(1, 2, 4, 5) |>
+  print_md()
+
+m_hs_iqc_b <- coef(m_hs_iqc)
+m_hs_iqc_or <- exp(10 * quantile(as_tibble(m_hs_iqc)$mom_iq_c, c(.5, .025, .975)))
+m_hs_iqc_p <- apply(
+  posterior_epred(m_hs_iqc, newdata = tibble(mom_iq_c = c(80, 100, 120) - mean(kidiq$mom_iq))),
+  2, median)
+
+d_m_hs_iqc <-
+  tibble(mom_iq = seq(min(kidiq$mom_iq), max(kidiq$mom_iq), length.out = 200)) |>
+  mutate(mom_iq_c = mom_iq - mean(kidiq$mom_iq))
+p_m_hs_iqc <- posterior_epred(m_hs_iqc, newdata = d_m_hs_iqc)
+d_m_hs_iqc |>
+  mutate(p = apply(p_m_hs_iqc, 2, median),
+         lo = apply(p_m_hs_iqc, 2, quantile, probs = .025),
+         hi = apply(p_m_hs_iqc, 2, quantile, probs = .975)) |>
+  ggplot(aes(x = mom_iq)) +
+  geom_jitter(data = kidiq, aes(y = mom_hs), height = .03, width = 0, alpha = .25) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = trendfarbe, alpha = .2) +
+  geom_line(aes(y = p), color = trendfarbe, linewidth = trend_linienbreite) +
+  scale_y_continuous(breaks = seq(0, 1, by = .25)) +
+  labs(x = "IQ der Mutter (mom_iq)", y = "Pr(Schulabschluss)") +
+  tufte_aus()
+
+# pak::pak("sebastiansauer/prada")  # `pak` können Sie mit `install.packages("pak")` installieren
+# library(prada)
+
+library(prada)
+
+is_in_tolerance(asis = 77.56,  # Ihr Wert
+                tobe = 77,   # Referenzwert
+                tol_rel = .05,   # relative Toleranz
+                tol_abs = .10 * sd(kidiq$kid_score)  # absolute Toleranz
+                )
+
+m_kidz_iqz <- 
   stan_glm(kid_score_z ~ mom_iq_z , data = kidiq_z, refresh = 0)
-coef(m10.11)
+coef(m_kidz_iqz)
 
-kidiq_z %>% 
-  select(kid_score, mom_iq, kid_score_z, mom_iq_z) %>% 
+kidiq_z |> 
+  select(kid_score, mom_iq, kid_score_z, mom_iq_z) |> 
   correlation() |> 
   display()
 
 kidiq <-
-  kidiq %>% 
-  mutate(m10.10_pred = predict(m10.10),  # vorhergesagten Werte
-         m10.10_resid = resid(m10.10))  # Residuen
+  kidiq |> 
+  mutate(m_kidz_iqz_pred = predict(m_kidz_iqz),  # vorhergesagten Werte
+         m_kidz_iqz_resid = resid(m_kidz_iqz))  # Residuen
 
-kidiq %>% 
-  ggplot(aes(x = m10.10_pred, y = m10.10_resid)) +
-  geom_hline(color="white", yintercept = 0, size = 2) +
-  geom_hline(color = "grey40", 
-             yintercept = c(-1,1), 
-             size = 1, 
-             linetype = "dashed") +
-  geom_point(alpha = .7) +
-  geom_smooth()
+kidiq |> 
+  ggplot(aes(x = m_kidz_iqz_pred, y = m_kidz_iqz_resid)) +
+  geom_hline(color = "white", yintercept = 0, linewidth = 2) +
+  referenzlinie(yintercept = c(-1, 1)) +
+  geom_point() +
+  geom_smooth() +
+  labs(x = "Vorhergesagte Werte (m_kidz_iqz_pred)", y = "Residuen (m_kidz_iqz_resid)")
 
-pp_check(m10.10)
+pp_check(m_kidz_iqz)
+
 
 kidiq3 <- 
-  kidiq %>% 
-  standardize(append = TRUE) %>% 
+  kidiq |> 
+  standardize(append = TRUE) |> 
   sample_n(size = 300)
 
-#| results: "hide"
-m10.10a <- stan_glm(mom_age_z ~ mom_iq_z, data = kidiq3, refresh = 0, chains = 1)
-m10.10b <- stan_glm(mom_iq_z ~ mom_age_z, data = kidiq3, refresh = 0, chains = 1)
+
+m_agez_iqz <- stan_glm(mom_age_z ~ mom_iq_z, data = kidiq3, refresh = 0, chains = 1)
+m_iqz_agez <- stan_glm(mom_iq_z ~ mom_age_z, data = kidiq3, refresh = 0, chains = 1)
 
 kidiq3 <-
-  kidiq3 %>% 
-  mutate(mom_age_resid = resid(m10.10a)) %>% 
-  mutate(mom_iq_resid = resid(m10.10b))
+  kidiq3 |> 
+  mutate(mom_age_resid = resid(m_agez_iqz)) |> 
+  mutate(mom_iq_resid = resid(m_iqz_agez))
 
 
-m10.10c <- stan_glm(kid_score_z ~ mom_age_resid, data = kidiq3, refresh = 0, chains = 1)
-m10.10d <- stan_glm(kid_score_z ~ mom_iq_resid, data = kidiq3, refresh = 0, chains = 1)
+m_kidz_ageres <- stan_glm(kid_score_z ~ mom_age_resid, data = kidiq3, refresh = 0, chains = 1)
+m_kidz_iqres <- stan_glm(kid_score_z ~ mom_iq_resid, data = kidiq3, refresh = 0, chains = 1)
 
 
 kidiq3 <-
-  kidiq3 %>% 
-  mutate(m10.10c_resid = resid(m10.10c)) %>% 
-  mutate(m10.10d_resid = resid(m10.10d))
+  kidiq3 |> 
+  mutate(m_kidz_ageres_resid = resid(m_kidz_ageres)) |> 
+  mutate(m_kidz_iqres_resid = resid(m_kidz_iqres))
 
-m10.10a_plot <-
-  kidiq3 %>% 
+m_agez_iqz_plot <-
+  kidiq3 |> 
   ggplot() +
   aes(x = mom_iq_z, y = mom_age_z) +
-  geom_point(alpha = .5) +
-  geom_abline(slope = coef(m10.10a)[2],
-              intercept = coef(m10.10a)[1],
-              color = "blue") +
-  geom_segment(aes(y = predict(m10.10a),
+  geom_point() +
+  geom_abline(slope = coef(m_agez_iqz)[2],
+              intercept = coef(m_agez_iqz)[1],
+              color = beta1col, linewidth = trend_linienbreite) +
+  geom_segment(aes(y = predict(m_agez_iqz),
                    x = mom_iq_z,
                    xend = mom_iq_z,
                    yend = mom_age_z),
-               color = "skyblue3",
-               alpha = .1) +
+               color = orange,
+               alpha = .3) +
   scale_x_continuous(limits = c(-3, 3)) +
-  scale_y_continuous(limits = c(-2, 2))
+  scale_y_continuous(limits = c(-2, 2)) +
+  labs(x = "IQ Mutter (mom_iq_z)", y = "Alter Mutter (mom_age_z)")
 
 
-m10.10b_plot <-
-  kidiq3 %>% 
+m_iqz_agez_plot <-
+  kidiq3 |> 
   ggplot() +
   aes(y = mom_iq_z, x = mom_age_z) +
-  geom_point(alpha = .5) +
-  geom_abline(slope = coef(m10.10b)[2],
-              intercept = coef(m10.10b)[1],
-              color = "blue") +
-  geom_segment(aes(y = predict(m10.10b),
+  geom_point() +
+  geom_abline(slope = coef(m_iqz_agez)[2],
+              intercept = coef(m_iqz_agez)[1],
+              color = beta1col, linewidth = trend_linienbreite) +
+  geom_segment(aes(y = predict(m_iqz_agez),
                    x = mom_age_z,
                    xend = mom_age_z,
                    yend = mom_iq_z),
-               color = "skyblue3",
-               alpha = .1)  +
+               color = orange,
+               alpha = .3)  +
   scale_x_continuous(limits = c(-3, 3)) +
-  scale_y_continuous(limits = c(-2, 2))
+  scale_y_continuous(limits = c(-2, 2)) +
+  labs(x = "Alter Mutter (mom_age_z)", y = "IQ Mutter (mom_iq_z)")
 
 
-m10.10c_plot <-
-  kidiq3 %>%
+m_kidz_ageres_plot <-
+  kidiq3 |>
   ggplot() +
   aes(x = mom_age_resid, y = kid_score_z) +
-  geom_point(alpha = .5) +
-  geom_abline(slope = coef(m10.10c)[2],
-              intercept = coef(m10.10c)[1],
-              color = "blue")   +
+  geom_point() +
+  geom_abline(slope = coef(m_kidz_ageres)[2],
+              intercept = coef(m_kidz_ageres)[1],
+              color = beta1col, linewidth = trend_linienbreite)   +
   scale_x_continuous(limits = c(-3, 3)) +
-  scale_y_continuous(limits = c(-2, 2))
+  scale_y_continuous(limits = c(-2, 2)) +
+  labs(x = "Residuen Alter Mutter", y = "IQ Kind (kid_score_z)")
 
 
 
-m10.10d_plot <-
-  kidiq3 %>% 
+m_kidz_iqres_plot <-
+  kidiq3 |> 
   ggplot() +
   aes(x = mom_iq_resid, y = kid_score_z) +
-  geom_point(alpha = .5) +
-  geom_abline(slope = coef(m10.10d)[2],
-              intercept = coef(m10.10d)[1],
-              color = "blue")  +
+  geom_point() +
+  geom_abline(slope = coef(m_kidz_iqres)[2],
+              intercept = coef(m_kidz_iqres)[1],
+              color = beta1col, linewidth = trend_linienbreite)  +
   scale_x_continuous(limits = c(-3, 3)) +
-  scale_y_continuous(limits = c(-2, 2))
+  scale_y_continuous(limits = c(-2, 2)) +
+  labs(x = "Residuen IQ Mutter", y = "IQ Kind (kid_score_z)")
 
 
-plots(m10.10a_plot, m10.10b_plot, m10.10c_plot, m10.10d_plot, 
+plots(m_agez_iqz_plot, m_iqz_agez_plot, m_kidz_ageres_plot, m_kidz_iqres_plot, 
       n_rows = 2, tags = "A",
-      caption = "Die vertikalen Balken zeigen die Residuen.",
+      caption = "Alle Variablen sind z-standardisiert. Die vertikalen Balken zeigen die Residuen.",
       guides = "collect")
 
 mtcars2 <-
-  mtcars %>% 
+  mtcars |> 
   standardize()
 
-m12a <- stan_glm(disp ~ wt, data = mtcars2, refresh = 0, chains = 1)
-m12b <- stan_glm(wt ~ disp, data = mtcars2, refresh = 0, chains = 1)
+m13a <- stan_glm(disp ~ wt, data = mtcars2, refresh = 0, chains = 1)
+m13b <- stan_glm(wt ~ disp, data = mtcars2, refresh = 0, chains = 1)
 
 mtcars2 <-
-  mtcars %>% 
-  mutate(m12a_resid = resid(m12a)) %>% 
-  mutate(m12b_resid = resid(m12b))
+  mtcars |> 
+  mutate(m13a_resid = resid(m13a)) |> 
+  mutate(m13b_resid = resid(m13b))
 
 
-m12c <- stan_glm(mpg ~ m12a_resid, data = mtcars2, refresh = 0, chains = 1)
-m12d <- stan_glm(mpg ~ m12b_resid, data = mtcars2, refresh = 0, chains = 1)
+m13c <- stan_glm(mpg ~ m13a_resid, data = mtcars2, refresh = 0, chains = 1)
+m13d <- stan_glm(mpg ~ m13b_resid, data = mtcars2, refresh = 0, chains = 1)
 
 
 mtcars2 <-
-  mtcars2 %>% 
-  mutate(m12c_resid = resid(m12c)) %>% 
-  mutate(m12d_resid = resid(m12d))
+  mtcars2 |> 
+  mutate(m13c_resid = resid(m13c)) |> 
+  mutate(m13d_resid = resid(m13d))
 
-m12a_plot <-
-  mtcars2 %>% 
+m13a_plot <-
+  mtcars2 |> 
   ggplot() +
   aes(x = wt, y = disp) +
   geom_point(alpha = .5) +
-  geom_abline(slope = coef(m12a)[2],
-              intercept = coef(m12a)[1],
-              color = "blue") +
-  geom_segment(aes(y = predict(m12a),
+  geom_abline(slope = coef(m13a)[2],
+              intercept = coef(m13a)[1],
+              color = beta1col) +
+  geom_segment(aes(y = predict(m13a),
                    x = wt,
                    xend = wt,
                    yend = disp),
-               color = "skyblue3")
+               color = errorcol) +
+  labs(x = "Fahrzeuggewicht [1000 lbs] (wt)", y = "Hubraum [cu.in.] (disp)")
 
 
 
-m12b_plot <- 
-mtcars2 %>% 
+m13b_plot <- 
+mtcars2 |> 
   ggplot() +
   aes(y = wt, x = disp) +
   geom_point(alpha = .5) +
-  geom_abline(slope = coef(m12b)[2],
-              intercept = coef(m12b)[1],
-              color = "blue") +
-  geom_segment(aes(y = predict(m12b),
+  geom_abline(slope = coef(m13b)[2],
+              intercept = coef(m13b)[1],
+              color = beta1col) +
+  geom_segment(aes(y = predict(m13b),
                    x = disp,
                    xend = disp,
                    yend = wt),
-               color = "skyblue3")
+               color = errorcol) +
+  labs(x = "Hubraum [cu.in.] (disp)", y = "Fahrzeuggewicht [1000 lbs] (wt)")
 
-m12c_plot <-
-  mtcars2 %>%
+m13c_plot <-
+  mtcars2 |>
   ggplot() +
-  aes(x = m12a_resid, y = mpg) +
+  aes(x = m13a_resid, y = mpg) +
   geom_point(alpha = .5) +
-  geom_abline(slope = coef(m12c)[2],
-              intercept = coef(m12c)[1],
-              color = "blue")  +
-  scale_x_continuous(limits = c(-1,1))
+  geom_abline(slope = coef(m13c)[2],
+              intercept = coef(m13c)[1],
+              color = beta1col)  +
+  scale_x_continuous(limits = c(-1,1)) +
+  labs(x = "Residuen Gewicht (m13a_resid)", y = "Kraftstoffeffizienz [mpg] (mpg)")
 
 
 
-m12d_plot <-
-  mtcars2 %>% 
+m13d_plot <-
+  mtcars2 |> 
   ggplot() +
-  aes(x = m12b_resid, y = mpg) +
+  aes(x = m13b_resid, y = mpg) +
   geom_point(alpha = .5) +
-  geom_abline(slope = coef(m12d)[2],
-              intercept = coef(m12d)[1],
-              color = "blue")   +
-  scale_x_continuous(limits = c(-1,1))
+  geom_abline(slope = coef(m13d)[2],
+              intercept = coef(m13d)[1],
+              color = beta1col)   +
+  scale_x_continuous(limits = c(-1,1)) +
+  labs(x = "Residuen Hubraum (m13b_resid)", y = "Kraftstoffeffizienz [mpg] (mpg)")
 
 
-## plots(m12a_plot, m12b_plot, m12c_plot, m12d_plot, n_rows = 2, tags = "A",
-##       guides = "collect")
+# plots(m13a_plot, m13b_plot, m13c_plot, m13d_plot, n_rows = 2, tags = "A",
+#       guides = "collect")
 
-stan_glm(mpg ~ hp + cyl, data = mtcars, refresh = 0) %>% coef()
+stan_glm(mpg ~ hp + cyl, data = mtcars, refresh = 0) |> coef()
 
-lm(mpg ~ hp + cyl, data = mtcars) %>% coef()
+lm(mpg ~ hp + cyl, data = mtcars) |> coef()
 
-data(mtcars)
-mtcars2 <-
-  mtcars %>% 
-  standardize(append = TRUE)
+penguins <- penguins |> 
+  mutate(species = factor(species))
 
-m13 <-
-  stan_glm(am ~ mpg_z, 
-           data = mtcars2, 
-           refresh = 0)
-coef(m13)
+levels(penguins$species)
 
-mtcars2 %>% 
-  ggplot(aes(x = mpg_z, y = am)) +
-  geom_hline(yintercept = 0.5, color = "white", size = 2) +
-  geom_point() +
-  geom_abline(intercept = coef(m13)[1],
-              slope = coef(m13)[2],
-              color = "blue") 
+library(forcats)
+penguins <- penguins |> 
+  mutate(species = factor(species),
+    species = fct_relevel(species, "Gentoo"))
 
-neg_am <- predict(m13, newdata = tibble(mpg_z = -1.3))
+levels(penguins$species)
+
+m_mass_species_ref <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
+bayestestR::hdi(m_mass_species_ref)
+
+m_mass_species_ref <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
+bayestestR::hdi(m_mass_species_ref) |> display()
 
 if (knitr:::is_html_output()) {
   knitr::include_graphics("https://media.giphy.com/media/XIqCQx02E1U9W/giphy.gif")
 }
+
+library(exams2forms)
+
+quiz_metrische_av_files <- list(
+  "exr/regr-yb-interpretation-schoice/regr-yb-interpretation-schoice.Rmd",
+  "exr/statistischer-vs-kausaler-effekt-schoice/statistischer-vs-kausaler-effekt-schoice.Rmd",
+  "exr/multiple-regr-kontrolle-schoice/multiple-regr-kontrolle-schoice.Rmd",
+  "exr/interaktion-konzept-schoice/interaktion-konzept-schoice.Rmd",
+  "exr/zentrieren-mit-interaktion-schoice/zentrieren-mit-interaktion-schoice.Rmd",
+  "exr/z-standardisierung-vergleich-schoice/z-standardisierung-vergleich-schoice.Rmd",
+  "exr/vollstandardisiertes-modell-interpretation-schoice/vollstandardisiertes-modell-interpretation-schoice.Rmd",
+  "exr/vorhersage-yb-berechnen-schoice/vorhersage-yb-berechnen-schoice.Rmd",
+  "exr/vorhersage-interaktion-berechnen-schoice/vorhersage-interaktion-berechnen-schoice.Rmd",
+  "exr/rope-konzept-schoice/rope-konzept-schoice.Rmd"
+)
+
+exams2forms(quiz_metrische_av_files, n = 1)

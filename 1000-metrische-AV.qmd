@@ -295,7 +295,7 @@ Auf dieser Basis berechnen wir unser Regressionsmodell mit Stan: `stan_glm(kid_s
 
 ```{r m10-1, echo = TRUE}
 #| results: "hide"
-m10.1 <- stan_glm(
+m_kid_hs <- stan_glm(
   kid_score ~ mom_hs, 
   data = kidiq)
 ```
@@ -307,8 +307,8 @@ Der Einfachheit halber übernehmen wir die Prioriwerte von Stan.
 
 
 ```{r}
-#| lst-cap: "Standard-Prioriwerte für m10.1, von Stan vergeben"
-prior_summary(m10.1)
+#| lst-cap: "Standard-Prioriwerte für m_kid_hs, von Stan vergeben"
+prior_summary(m_kid_hs)
 ```
 
 
@@ -330,21 +330,21 @@ $$ {#eq-m101}
 
 
 
-Mit `parameters(m10.1)` bekommt man die Parameter des Modells, s. @tbl-m101.
+Mit `parameters(m_kid_hs)` bekommt man die Parameter des Modells, s. @tbl-m101.
 
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter des Modells m10.1 (sigma ist nicht dargestellt, da meistens nicht von hohem Interesse)"
+#| tbl-cap: "Parameter des Modells m_kid_hs (sigma ist nicht dargestellt, da meistens nicht von hohem Interesse)"
 #| label: tbl-m101
-parameters(m10.1) |>
+parameters(m_kid_hs) |>
   select(1,2,4,5) |>
   print_md()
 ```
 
 
 
-`m10.1: kid_score = 78 + 12*mom_hs + error`
+`m_kid_hs: kid_score = 78 + 12*mom_hs + error`
 
 Der *Achsenabschnitt* (intercept, $\beta_0$ oder auch mit $\alpha$ bezeichnet) ist der mittlere 
 vorhergesagte IQ-Wert von Kindern, deren Mütter über *keinen* Schulabschluss (`mom_hs = 0`) verfügen:
@@ -412,7 +412,7 @@ auf Basis des Datensatzes `kidiq`.
 
 ```{r}
 #| eval: false
-estimate_relation(m10.1) |> plot()
+estimate_relation(m_kid_hs) |> plot()
 ```
 
 
@@ -422,8 +422,8 @@ estimate_relation(m10.1) |> plot()
 #| fig-cap: "Kinder, deren Mütter über einen Schulabschluss verfügen (mom_hs=1), haben im Mittel einen höheren Intelligenztestwert (als Kinder, deren Mütter keinen Schulabschluss haben, mom_hs=0), laut dem vorliegenden Modell. Die Regressionsgerade ist als durchgezogene Linie dargestellt. Die Mittelwerte pro Gruppe als große Symbole und als gestrichelte, horizontale Linie."
 #| fig-alt: "Violin- und Streudiagramm: IQ des Kindes für Mütter ohne (mom_hs = 0) und mit Schulabschluss (mom_hs = 1). Die Gruppenmittelwerte (große Symbole, gestrichelte Linien) liegen auf der steigenden grauen Regressionsgeraden; Mütter ohne Abschluss sind blaue Kreise, mit Abschluss orange Dreiecke; die Gruppe mit Abschluss liegt höher, die Streuung innerhalb beider Gruppen ist groß."
 
-m10.1_g1_mean <- as.numeric(coef(m10.1)[1]) |> round(0)
-m10.1_g2_mean <- as.numeric(coef(m10.1)[1] + coef(m10.1)[2]) |> round(0)
+m_kid_hs_g1_mean <- as.numeric(coef(m_kid_hs)[1]) |> round(0)
+m_kid_hs_g2_mean <- as.numeric(coef(m_kid_hs)[1] + coef(m_kid_hs)[2]) |> round(0)
 
 farben_mk <- c("0" = blue, "1" = orange)
 formen_mk <- c("0" = 16, "1" = 17)  # Kreis, Dreieck
@@ -437,14 +437,14 @@ ggplot(kidiq) +
   geom_violin(aes(group = mom_hs), width = 0.6, color = NA, alpha = .35) +
   geom_jitter(aes(color = factor(mom_hs), shape = factor(mom_hs)),
               width = 0.1, size = 1.5, alpha = .5) +
-  geom_abline(slope = coef(m10.1)[2],
-              intercept = coef(m10.1)[1],
+  geom_abline(slope = coef(m_kid_hs)[2],
+              intercept = coef(m_kid_hs)[1],
               color = dunkelgrau, linewidth = trend_linienbreite) +
   scale_x_continuous(breaks = c(0, 1)) +
   geom_point(data = mittel_mk, aes(fill = I(fuell), shape = I(form)),
              color = fast_schwarz, size = 7, stroke = 1) +  # Mittelwerte mit dunklem Rand
   referenzlinie(yintercept = tapply(kidiq$kid_score, kidiq$mom_hs, mean)) +
-  scale_y_continuous(breaks = c(m10.1_g1_mean, m10.1_g2_mean)) +
+  scale_y_continuous(breaks = c(m_kid_hs_g1_mean, m_kid_hs_g2_mean)) +
   scale_color_manual(values = farben_mk, guide = "none") +
   scale_shape_manual(values = formen_mk, guide = "none") +
   labs(x = "Schulabschluss der Mutter (mom_hs)",
@@ -460,11 +460,11 @@ ggplot(kidiq) +
 
 
 
-Prüfen wir mit `rope(m10.1)`, ob der Effekt der UV (Unterschied zwischen den Gruppen) "praktisch null" ist; dazu nutzen wir das ROPE-Verfahren.
+Prüfen wir mit `rope(m_kid_hs)`, ob der Effekt der UV (Unterschied zwischen den Gruppen) "praktisch null" ist; dazu nutzen wir das ROPE-Verfahren.
 
 ```{r}
 #| eval: false
-rope(m10.1, range = c(-5, 5))
+rope(m_kid_hs, range = c(-5, 5))
 ```
 
 
@@ -481,16 +481,16 @@ Fazit: Wir verwerfen die Praktisch-Null-Hypothese. Adios!
 #| label: fig-rope-m101
 #| layout-ncol: 2
 #| echo: false
-#| fig-cap: "Der Bereich plausibler Werte (der Post-Verteilung von m10.1) liegt komplett außerhalb des Bereichs zu vernachlässigend kleiner Werte (ROPE-Bereich). Wir verwerfen die Praktisch-Null-Hypothese (ROPE-Hypothese)."
+#| fig-cap: "Der Bereich plausibler Werte (der Post-Verteilung von m_kid_hs) liegt komplett außerhalb des Bereichs zu vernachlässigend kleiner Werte (ROPE-Bereich). Wir verwerfen die Praktisch-Null-Hypothese (ROPE-Hypothese)."
 #| fig-subcap: 
-#|   - "Diagramm mit rope(m10.1) |> plot()"
-#|   - "Diagramm mit parameters(m10.1) |> plot()"
+#|   - "Diagramm mit rope(m_kid_hs) |> plot()"
+#|   - "Diagramm mit parameters(m_kid_hs) |> plot()"
 #| fig-alt:
 #|   - "Dichte der Posteriori-Verteilung des Effekts von mom_hs, das 95 %-Intervall blau, die Ränder orange eingefärbt. Das grau-blaue ROPE-Band von −5 bis 5 liegt links davon und überlappt nicht mit dem 95 %-Intervall."
 #|   - "Punktschätzer mit Intervallbalken für den Koeffizienten mom_hs: Der Punkt liegt deutlich rechts von null, der ganze Balken weit außerhalb des schmalen hellblauen Bands um null (von −2 bis 2)."
-rope(m10.1, range = c(-5, 5)) |> plot() +
+rope(m_kid_hs, range = c(-5, 5)) |> plot() +
   scale_fill_intervall()
-parameters(m10.1) |> 
+parameters(m_kid_hs) |> 
   plot() +
   geom_rect(aes(xmin = 0-2, xmax = 0+2, ymin = -Inf, ymax = Inf),
               fill = blue, alpha = 0.2, color = NA)
@@ -521,7 +521,7 @@ wenn es um die Regressionskoeffizienten geht.]
 
 
 
-Zur Beantwortung der Forschungsfrage betrachten wir die Ergebnisse von `m10.1`.
+Zur Beantwortung der Forschungsfrage betrachten wir die Ergebnisse von `m_kid_hs`.
 
 :::{.panel-tabset}
 
@@ -529,11 +529,11 @@ Zur Beantwortung der Forschungsfrage betrachten wir die Ergebnisse von `m10.1`.
 
 
 ```{r m101post-code}
-m10.1_post <-
-  m10.1 |> 
+m_kid_hs_post <-
+  m_kid_hs |> 
   as_tibble() 
 
-names(m10.1_post) <- c("Achsenabschnitt", "momhs", "sigma")  # schönere Namen
+names(m_kid_hs_post) <- c("Achsenabschnitt", "momhs", "sigma")  # schönere Namen
 ```
 
 ### Ausgabe
@@ -544,8 +544,8 @@ Hier sind die ersten paar Zeilen, s. @tbl-m101post.
 ```{r}
 #| echo: false
 #| label: tbl-m101post
-#| tbl-cap: "m10.1, Stichprobe aus der Post-Verteilung, ersten paar Zeilen"
-m10.1_post |> 
+#| tbl-cap: "m_kid_hs, Stichprobe aus der Post-Verteilung, ersten paar Zeilen"
+m_kid_hs_post |> 
  # rename(momhs = mom_hs) |> 
   slice_sample(n=5) |> 
   gt() |> 
@@ -558,12 +558,12 @@ m10.1_post |>
 
 
 Berechnen wir zur Übung ein 95 %-PI von Hand; 
-komfortabler geht es mit `eti(m10.1)`, s. @tbl-m101.
+komfortabler geht es mit `eti(m_kid_hs)`, s. @tbl-m101.
 
 
 ```{r echo = TRUE}
 pi_mom_hs <-
-  m10.1_post |>
+  m_kid_hs_post |>
   reframe(pi_95 = quantile(momhs, c(.025, .975)))
 
 pi_mom_hs
@@ -579,7 +579,7 @@ Kindern von Müttern mit bzw. ohne Schulabschluss im Bereich von 7 bis 16 IQ-Pun
 laut unserem Modell: $95\%PI: [7,16]$.
 Die Hypothese, dass es keinen Unterschied oder einen Unterschied in die andere Richtung geben sollte,
 ist vor diesem Hintergrund als unwahrscheinlich abzulehnen.
-Mit `plot(eti(m10.1))` kann man das 95 %-ETI der Post-Verteilung visualisieren.
+Mit `plot(eti(m_kid_hs))` kann man das 95 %-ETI der Post-Verteilung visualisieren.
 
 
 :::{.callout-important}
@@ -616,7 +616,7 @@ etwa einen Verweis auf bestehende Studien oder eine Theorie. $\square$
 
 
 :::{#exr-peer-m10.1-priors}
-### Peer-Instruction: Wählen Sie plausible Priori-Verteilungen für Modell `m10.1`!
+### Peer-Instruction: Wählen Sie plausible Priori-Verteilungen für Modell `m_kid_hs`!
 
 Die Priori-Verteilungen, die Stan als Voreinstellung gewählt hat,
 sind recht weit.
@@ -625,7 +625,7 @@ wohl plausibler.
 
 Bearbeiten Sie dazu folgende Aufgaben in Kleingruppen:
 
-a) Welche Parameter gibt es in `m10.1`?
+a) Welche Parameter gibt es in `m_kid_hs`?
 b) Geben Sie passende Parameter für diese Priori-Verteilungen an in mathematischer Notation.
 c) Geben Sie den passenden R-Befehl für diese Priori-Werte an.
 
@@ -702,33 +702,33 @@ describe_distribution(kidiq) |>
 
 
 Berechnen wir als Erstes folgendes einfaches Modell mit nur einer UV: 
-`kid_score ~ mom_iq` (`m10.2`), s. Tab. @tbl-m102.
+`kid_score ~ mom_iq` (`m_kid_iq`), s. Tab. @tbl-m102.
 
 
 ```{r Thema6-Teil2-3}
 #| results: "hide"
-m10.2 <-
+m_kid_iq <-
   stan_glm(kid_score ~ mom_iq, data = kidiq)
 
-m10.2 |> 
+m_kid_iq |> 
   parameters()
 ```
 
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter des Modells m10.2"
+#| tbl-cap: "Parameter des Modells m_kid_iq"
 #| label: tbl-m102
-m10.2 |>
+m_kid_iq |>
   parameters() |>
   select(1,2,4,5) |>
   print_md()
 ```
 
-Setzt man die (Punktschätzer der) Parameter in die allgemeine Regressionsgleichung von `m10.2` ein,
+Setzt man die (Punktschätzer der) Parameter in die allgemeine Regressionsgleichung von `m_kid_iq` ein,
 so erhält man:
 `kid_score = 26 + 0.6 * mom_iq + error`.
-Visualisieren wir uns noch das Modell m10.2, s. @fig-kidiqmomiq.
+Visualisieren wir uns noch das Modell m_kid_iq, s. @fig-kidiqmomiq.
 
 
 
@@ -740,27 +740,27 @@ Visualisieren wir uns noch das Modell m10.2, s. @fig-kidiqmomiq.
 
 ```{r}
 #| label: fig-kidiqmomiq
-#| fig-cap: "Die Intelligenz eines Kindes als Funktion der Intelligenz der Mutter (m10.2)"
-#| fig-alt: "Streudiagramm IQ der Mutter (x-Achse) gegen IQ des Kindes (y-Achse) mit blauer Regressionsgerade aus m10.2; die Gerade steigt, die Punkte streuen breit um sie herum."
+#| fig-cap: "Die Intelligenz eines Kindes als Funktion der Intelligenz der Mutter (m_kid_iq)"
+#| fig-alt: "Streudiagramm IQ der Mutter (x-Achse) gegen IQ des Kindes (y-Achse) mit blauer Regressionsgerade aus m_kid_iq; die Gerade steigt, die Punkte streuen breit um sie herum."
 kidiq |> 
   ggplot(aes(x = mom_iq, y = kid_score)) +
   geom_point() +
-  geom_abline(slope = coef(m10.2)[2],
-              intercept = coef(m10.2)[1],
+  geom_abline(slope = coef(m_kid_iq)[2],
+              intercept = coef(m_kid_iq)[1],
               color = beta1col, linewidth = trend_linienbreite) +
   labs(x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 ```
 
 ### Mit `easystats`
 
-Alternativ kann man sich das Modell (m10.2) mit `plot(estimate_relation)` visualisieren,
+Alternativ kann man sich das Modell (m_kid_iq) mit `plot(estimate_relation)` visualisieren,
 mit Hilfe des R-Pakets `easystats`, s. @fig-m102-a.
 
 ```{r}
 #| label: fig-m102-a
-#| fig-cap: "Die geschätzten Erwartungswerte von m10.2 visualisiert"
-#| fig-alt: "Vorhergesagte Erwartungswerte von m10.2 als steigende Linie mit schmalem Unsicherheitsband über dem IQ der Mutter, dazu die Datenpunkte (IQ des Kindes), die deutlich breiter um die Linie streuen."
-plot(estimate_relation(m10.2)) +
+#| fig-cap: "Die geschätzten Erwartungswerte von m_kid_iq visualisiert"
+#| fig-alt: "Vorhergesagte Erwartungswerte von m_kid_iq als steigende Linie mit schmalem Unsicherheitsband über dem IQ der Mutter, dazu die Datenpunkte (IQ des Kindes), die deutlich breiter um die Linie streuen."
+plot(estimate_relation(m_kid_iq)) +
   geom_point(data = kidiq, aes(x = mom_iq, y = kid_score)) +
   labs(x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 ```
@@ -770,16 +770,16 @@ plot(estimate_relation(m10.2)) +
 
 Die Linie zeigt die vorhergesagten IQ-Werte der Kinder für verschiedene IQ-Werte der Mütter.
 Vergleicht man Teilpopulationen von Müttern mit einem mittleren Unterschied von einem IQ-Punkt,
-so findet man 0.6 IQ-Punkte Unterschied bei ihren Kindern *im Durchschnitt*, laut dem Modell m10.2.
+so findet man 0.6 IQ-Punkte Unterschied bei ihren Kindern *im Durchschnitt*, laut dem Modell m_kid_iq.
 Der Achsenabschnitt hilft uns nicht weiter, da es keine Menschen mit einem IQ von 0 gibt.
 
 
 ::::{#exr-spez-m102}
-### Modellspezifikation für `m10.2`
+### Modellspezifikation für `m_kid_iq`
 
-Geben Sie die vollständige Modellspezifikation von `m10.2` (`kid_score ~ mom_iq`) in mathematischer Notation an:
+Geben Sie die vollständige Modellspezifikation von `m_kid_iq` (`kid_score ~ mom_iq`) in mathematischer Notation an:
 Likelihood, lineares Modell und Priori-Verteilungen.
-Übernehmen Sie die Standard-Prioriwerte von Stan; Sie bekommen sie mit `prior_summary(m10.2)`.
+Übernehmen Sie die Standard-Prioriwerte von Stan; Sie bekommen sie mit `prior_summary(m_kid_iq)`.
 Orientieren Sie sich an @eq-m101. $\square$
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
@@ -810,12 +810,12 @@ Die 87 sind also der erwartete IQ eines Kindes, dessen Mutter einen *mittleren* 
 
 
 Berechnen wir als nächstes ein Modell mit beiden Prädiktoren: `kid_score ~ mom_hs + mom_iq`, 
-s. @tbl-m103; Modell `m10.3`.
+s. @tbl-m103; Modell `m_kid_iq_hs`.
 
     
 
 ```{r m10-3, echo = TRUE}
-m10.3 <- 
+m_kid_iq_hs <- 
   stan_glm(
     kid_score ~ mom_iq + mom_hs, 
     refresh = 0,
@@ -824,11 +824,11 @@ m10.3 <-
 
 
 ```{r}
-#| tbl-cap: "Parameter des Modells m10.3 (ohne sigma; ETI-Intervalle)"
+#| tbl-cap: "Parameter des Modells m_kid_iq_hs (ohne sigma; ETI-Intervalle)"
 #| label: tbl-m103
 #| echo: false
 
-parameters(m10.3) |>
+parameters(m_kid_iq_hs) |>
   select(1,2,4,5) |>
   print_md()
 ```
@@ -840,21 +840,21 @@ Aber natürlich ist es möglich (und einfacher) anstelle von `coef` den Befehl `
 
 
 ```{r}
-coef(m10.3)
+coef(m_kid_iq_hs)
 ```
 
 
-`m10.3: kid_score = 26 + 0.6*mom_iq + 6*mom_hs + error`
+`m_kid_iq_hs: kid_score = 26 + 0.6*mom_iq + 6*mom_hs + error`
 
 Möchte man nur z. B. den 3. Wert aus diesem Vektor, so kann man schreiben:
 
 ```{r}
-coef(m10.3)[3]
+coef(m_kid_iq_hs)[3]
 ```
 
 
 
-@fig-m103 visualisiert das Modell `m10.3`.
+@fig-m103 visualisiert das Modell `m_kid_iq_hs`.
 
 
 ```{r fig.asp = 0.62}
@@ -866,13 +866,13 @@ kidiq2 <-
   kidiq |> 
   mutate(mom_hs = as.factor(mom_hs))
 
-m10.3a <- 
+m_kid_iq_hs_f <- 
   stan_glm(
     kid_score ~ mom_iq + mom_hs, 
     refresh = 0,
     data = kidiq2)
 
-pred <- estimate_relation(m10.3a)
+pred <- estimate_relation(m_kid_iq_hs_f)
 
 # Gruppen per Farbe UND Symbol; Blau/Orange statt Orange/Hellblau, da
 # Letztere im Graustufendruck fast identisch hell sind.
@@ -928,16 +928,16 @@ kann ein Null-Effekt (die exakte Nullhypothese) abgelehnt werden.
 
 
 ::::{#exr-spez-m103}
-### Modellspezifikation für `m10.3`
+### Modellspezifikation für `m_kid_iq_hs`
 
-a) Geben Sie die vollständige Modellspezifikation von `m10.3` (`kid_score ~ mom_iq + mom_hs`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
-b) Wie viele Parameter hat `m10.3`?
+a) Geben Sie die vollständige Modellspezifikation von `m_kid_iq_hs` (`kid_score ~ mom_iq + mom_hs`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
+b) Wie viele Parameter hat `m_kid_iq_hs`?
 c) Warum hat das Regressionsgewicht von `mom_hs` eine viel breitere Priori-Verteilung als das von `mom_iq`? $\square$
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-a) Die Prioriwerte liefert `prior_summary(m10.3)`:
+a) Die Prioriwerte liefert `prior_summary(m_kid_iq_hs)`:
 
 $$\begin{aligned}
 \text{kid score}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
@@ -1042,23 +1042,23 @@ ggplot(knoten, aes(x, y)) +
 
 
 
-In `m10.3` hat das Modell die Regressionsgeraden gezwungen, parallel zu sein. 
+In `m_kid_iq_hs` hat das Modell die Regressionsgeraden gezwungen, parallel zu sein. 
 Betrachtet man das Streudiagramm, so sieht man, das nicht-parallele Geraden besser passen.
 Sind die Regressionsgeraden nicht parallel, so spricht man von einer *Interaktion* 
 (synonym: Interaktionseffekt, Moderation).
-Fügen wir also im nächsten Modell, `m10.4` einen Interaktionseffekt hinzu.
+Fügen wir also im nächsten Modell, `m_kid_iq_x_hs` einen Interaktionseffekt hinzu.
 
 ::: {.callout-important}
 Liegt eine Interaktion vor, so unterscheidet sich die Steigung der Geraden in den Gruppen.
 Liegt keine Interaktion vor, so sind die Geraden parallel. $\square$
 :::
 
-Wir berechnen mit m10.4 das Modell mit folgender Modellformel: 
+Wir berechnen mit m_kid_iq_x_hs das Modell mit folgender Modellformel: 
 `kid_score ~ mom_hs + mom_iq + mom_hs:mom_iq`, s. @fig-m104 und @tbl-m104.
 
 ```{r m10-4, echo = TRUE}
-#| lst-cap: "Die Modelldefition von m10.4 mit stanglm"
-m10.4 <- 
+#| lst-cap: "Die Modelldefition von m_kid_iq_x_hs mit stanglm"
+m_kid_iq_x_hs <- 
   stan_glm(kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq, 
            data = kidiq, 
            refresh = 0)
@@ -1071,13 +1071,13 @@ in das Modell aufgenommen wurde.
 ```{r}
 #| echo: false
 #| label: tbl-m104
-#| tbl-cap: "Parameter von m10.4"
-model_parameters(m10.4) |>
+#| tbl-cap: "Parameter von m_kid_iq_x_hs"
+model_parameters(m_kid_iq_x_hs) |>
   select(1,2,4,5) |>
   print_md()
 ```
 
-Mit `estimate_relation(m10.4) |> plot()` kann man  sich das Modell visualisieren, s. @fig-m104.
+Mit `estimate_relation(m_kid_iq_x_hs) |> plot()` kann man  sich das Modell visualisieren, s. @fig-m104.
 
 
 ```{r}
@@ -1121,9 +1121,9 @@ plot_hs_geraden <- function(modell, daten, xvar, xbereich, xlab) {
 ```{r fig.width=8}
 #| echo: false
 #| label: fig-m104
-#| fig-cap: "`m10.4`: Wie `m10.3`, aber mit Interaktionseffekt. Es ist gut zu erkennen, dass der Achsenabschnitt für diese Daten kaum zu interpretieren ist."
+#| fig-cap: "`m_kid_iq_x_hs`: Wie `m_kid_iq_hs`, aber mit Interaktionseffekt. Es ist gut zu erkennen, dass der Achsenabschnitt für diese Daten kaum zu interpretieren ist."
 #| fig-alt: "Streudiagramm IQ der Mutter (x-Achse ab 0) gegen IQ des Kindes, getrennt nach Schulabschluss (blaue Kreise: ohne, orange Dreiecke: mit), mit je einer bis IQ 0 verlängerten Regressionsgeraden. Die Geraden sind nicht parallel, die blaue ist steiler; sie kreuzen sich im Datenbereich und liegen bei IQ 0 weit auseinander, fernab aller Daten."
-plot_hs_geraden(m10.4, kidiq, "mom_iq", c(0, 140),
+plot_hs_geraden(m_kid_iq_x_hs, kidiq, "mom_iq", c(0, 140),
                 xlab = "IQ der Mutter (mom_iq)")
 ```
 
@@ -1158,7 +1158,7 @@ Trägt man die Punkteschätzer der Koeffizienten ($\beta_0, \beta_1, \beta_2, \b
 so erhält man @eq-lm4-with-values.
 
 $$
-\text{kid score} = `r sprintf("%.1f", coef(m10.4)[1])` + `r sprintf("%.1f", coef(m10.4)[3])` \cdot \text{mom hs} + `r sprintf("%.1f", coef(m10.4)[2])`  \cdot \text{mom iq} + `r sprintf("%.1f", coef(m10.4)[4])` \cdot \text{mom hs} \cdot \text{mom iq}
+\text{kid score} = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])` \cdot \text{mom hs} + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`  \cdot \text{mom iq} + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])` \cdot \text{mom hs} \cdot \text{mom iq}
 $$ {#eq-lm4-with-values}
 
 
@@ -1169,8 +1169,8 @@ Teilen wir die Regressionsformel einmal auf die beiden Gruppen (`mom_hs=0` bzw. 
 `mom_hs=0`:
 
 ```
-kid_score = `r sprintf("%.1f", coef(m10.4)[1])` + `r sprintf("%.1f", coef(m10.4)[3])`*0 + `r  sprintf("%.1f", coef(m10.4)[2])`*mom_iq  + `r sprintf("%.1f", coef(m10.4)[4])`*0*mom_iq
-          = `r sprintf("%.1f", coef(m10.4)[1])` + `r sprintf("%.1f", coef(m10.4)[2])`*mom_iq
+kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])`*0 + `r  sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq  + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])`*0*mom_iq
+          = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq
 ```
 
 `mom_hs=1`:
@@ -1178,8 +1178,8 @@ kid_score = `r sprintf("%.1f", coef(m10.4)[1])` + `r sprintf("%.1f", coef(m10.4)
 
 
 ```
-kid_score = `r sprintf("%.1f", coef(m10.4)[1])` + `r sprintf("%.1f", coef(m10.4)[3])`*mom_hs + `r  sprintf("%.1f", coef(m10.4)[2])`*mom_iq  + `r sprintf("%.1f", coef(m10.4)[4])`*mom_hs*mom_iq
-          = `r sprintf("%.1f", coef(m10.4)[1] + coef(m10.4)[3])` + `r sprintf("%.1f", coef(m10.4)[2] + coef(m10.4)[4])`*mom_iq
+kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])`*mom_hs + `r  sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq  + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])`*mom_hs*mom_iq
+          = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1] + coef(m_kid_iq_x_hs)[3])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2] + coef(m_kid_iq_x_hs)[4])`*mom_iq
 ```
 
 
@@ -1210,16 +1210,16 @@ Ob die Effekte stärker als "praktisch null" sind, kann mittels des ROPE-Verfahr
 
 
 ::::{#exr-spez-m104}
-### Modellspezifikation für `m10.4`
+### Modellspezifikation für `m_kid_iq_x_hs`
 
-a) Geben Sie die vollständige Modellspezifikation von `m10.4` (`kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
+a) Geben Sie die vollständige Modellspezifikation von `m_kid_iq_x_hs` (`kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
 b) Setzen Sie im linearen Modell `mom_hs = 0` bzw. `mom_hs = 1` ein.
 Welcher Parameter (bzw. welche Summe von Parametern) gibt jeweils Achsenabschnitt und Steigung der beiden Geraden an? $\square$
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
-a) Die Prioriwerte liefert `prior_summary(m10.4)`:
+a) Die Prioriwerte liefert `prior_summary(m_kid_iq_x_hs)`:
 
 $$\begin{aligned}
 \text{kid score}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
@@ -1266,20 +1266,20 @@ kidiq <-
   kidiq |> 
   mutate(mom_iq_c = mom_iq - mean(mom_iq))
 
-m10.5 <- stan_glm(kid_score ~ mom_hs + mom_iq_c + mom_hs:mom_iq_c, 
+m_kid_hs_x_iqc <- stan_glm(kid_score ~ mom_hs + mom_iq_c + mom_hs:mom_iq_c, 
                   data = kidiq, 
                   refresh = 0)
 
-coef(m10.5)  # nur die Punktschätzer für die Koeffizienten ausgeben
+coef(m_kid_hs_x_iqc)  # nur die Punktschätzer für die Koeffizienten ausgeben
 ```
 
-@tbl-m105-point zeigt die Punktschätzer der Koeffizienten von m10.5.
+@tbl-m105-point zeigt die Punktschätzer der Koeffizienten von m_kid_hs_x_iqc.
 
 ```{r}
 #| echo: false
 #| label: tbl-m105-point
-#| tbl-cap: "Punktschätzer von m10.5 (zentrierte UV)"
-parameters(m10.5) |>
+#| tbl-cap: "Punktschätzer von m_kid_hs_x_iqc (zentrierte UV)"
+parameters(m_kid_hs_x_iqc) |>
   select(1,2,4,5) |>
   print_md()
 ```
@@ -1287,7 +1287,7 @@ parameters(m10.5) |>
 
 
 
-Zur Interpretation von `m10.5`:
+Zur Interpretation von `m_kid_hs_x_iqc`:
 
 - Der *Achsenabschnitt* (`Intercept`) gibt den geschätzten mittleren IQ des Kindes an, wenn man eine Mutter *mittlerer* Intelligenz und *ohne* Schulabschluss betrachtet.
 - `mom_hs` gibt den Unterschied im geschätzten mittleren IQ des Kindes an, wenn man Mütter mittlerer Intelligenz aber mit bzw. ohne Schulabschluss vergleicht.
@@ -1297,44 +1297,44 @@ Zur Interpretation von `m10.5`:
 
 
 
-Mit `estimate_relation(m10.5) |> plot()` kann man  sich das Modell visualisieren, s. @fig-m105.
+Mit `estimate_relation(m_kid_hs_x_iqc) |> plot()` kann man  sich das Modell visualisieren, s. @fig-m105.
 
 
 ```{r fig.width=8}
 #| echo: false
 #| label: fig-m105
-#| fig-cap: "m10.5: Mit zentrierten Prädiktoren gibt der Achsenabschnitt den Y-Wert für eine Beobachtung mit mittleren X-Wert an; daher ist der Achsenabschnitt besser zu interpretieren als ohne Zentrierung."
+#| fig-cap: "m_kid_hs_x_iqc: Mit zentrierten Prädiktoren gibt der Achsenabschnitt den Y-Wert für eine Beobachtung mit mittleren X-Wert an; daher ist der Achsenabschnitt besser zu interpretieren als ohne Zentrierung."
 #| fig-alt: "Dasselbe Streudiagramm mit zentriertem IQ der Mutter auf der x-Achse; eine gestrichelte senkrechte Linie markiert 0, also den mittleren IQ. Die nicht parallelen Geraden (blau, steiler: ohne Abschluss; orange: mit Abschluss) schneiden diese Linie mitten in der Punktwolke."
-plot_hs_geraden(m10.5, kidiq, "mom_iq_c", range(kidiq$mom_iq_c),
+plot_hs_geraden(m_kid_hs_x_iqc, kidiq, "mom_iq_c", range(kidiq$mom_iq_c),
                 xlab = "Zentrierter IQ der Mutter (mom_iq_c)") +
   referenzlinie(xintercept = 0)
 ```
 
 
 Zentrieren ändert nichts an den Vorhersagen.
-Betrachten wir die Vorhersagen von `m10.4`.
+Betrachten wir die Vorhersagen von `m_kid_iq_x_hs`.
 Mit `predict` kann man sich die Vorhersagen eines Modells ausgeben lassen.
 
 ```{r Thema6-Teil2-8, echo = TRUE}
 new <- tibble(mom_hs = 0, mom_iq = mean(kidiq$mom_iq))
-pred_new <- predict(m10.4, newdata = new)
+pred_new <- predict(m_kid_iq_x_hs, newdata = new)
 mean(pred_new)
 ```
 
-Und vergleichen wir Vorhersagen von `m10.4` mit denen von `m10.5`: 
+Und vergleichen wir Vorhersagen von `m_kid_iq_x_hs` mit denen von `m_kid_hs_x_iqc`: 
 Wir sehen, die Vorhersagen sind (bis auf Rundungsfehler) identisch.
 
 
 ```{r Thema6-Teil2-9, echo = TRUE}
 new <- tibble(mom_hs = 0, mom_iq_c = 0)
-pred_new <- predict(m10.5, newdata = new)
+pred_new <- predict(m_kid_hs_x_iqc, newdata = new)
 mean(pred_new)
 ```
 
 
 
 
-Auch die Streuungen der vorhergesagten Werte unterscheiden sich nicht (wirklich): $\sigma_{m10.4}= `r round(sigma(m10.4))`$; $\sigma_{m10.5}= `r round(sigma(m10.5))`$.
+Auch die Streuungen der vorhergesagten Werte unterscheiden sich nicht (wirklich): $\sigma \approx$ `r round(sigma(m_kid_iq_x_hs))` in `m_kid_iq_x_hs` und $\sigma \approx$ `r round(sigma(m_kid_hs_x_iqc))` in `m_kid_hs_x_iqc`.
 
 
 Das Zentrieren ändert auch *nicht* die Regressionskoeffizienten, 
@@ -1343,27 +1343,27 @@ da die Streuungen dieser Variablen nicht verändert wurden durch das Zentrieren.
 
 
 
-@tbl-m105 zeigt die Punktschätzer der Parameter für `m10.5` sowie ihre ETI.
-Nutzen Sie dafür `parameters(m10.5)`, s. @tbl-m105.
+@tbl-m105 zeigt die Punktschätzer der Parameter für `m_kid_hs_x_iqc` sowie ihre ETI.
+Nutzen Sie dafür `parameters(m_kid_hs_x_iqc)`, s. @tbl-m105.
 Highest Density (Posterior) Intervalle (HDI oder HDPI) kann man sich  komfortabel ausgeben 
-lassen mit `hdi(m10.5)` oder mit `parameters(m10.5, ci_method = "hdi")`,
+lassen mit `hdi(m_kid_hs_x_iqc)` oder mit `parameters(m_kid_hs_x_iqc, ci_method = "hdi")`,
 s. @tbl-m105-hdi.
 Im Falle symmetrischer Posteriori-Verteilungen (wie hier) kommen beide Arten von Intervallen zu gleichen Ergebnissen.
 
 ```{r}
-#| tbl-cap: "Parameter von m10.5 und ETIs"
+#| tbl-cap: "Parameter von m_kid_hs_x_iqc und ETIs"
 #| echo: false
 #| label: tbl-m105
-parameters(m10.5) |>
+parameters(m_kid_hs_x_iqc) |>
   select(1,2,4,5) |>
   print_md()
 ```
 
 
 ```{r}
-#| tbl-cap: "Parameter von m10.5 und HDIs"
+#| tbl-cap: "Parameter von m_kid_hs_x_iqc und HDIs"
 #| label: tbl-m105-hdi
-parameters(m10.5, ci_method = "hdi") |>
+parameters(m_kid_hs_x_iqc, ci_method = "hdi") |>
   select(1,2,4,5) |>
   print_md()
 ```
@@ -1552,27 +1552,27 @@ ggplot(penguins, aes(x = species, y = body_mass_g, fill = species)) +
 
 
 Berechnen wir nun das mittlere Gewicht pro Spezies (Gruppe) der Pinguine, 
-s. `m10.6` und @tbl-m106-params.
-Die Modellformel  für `m10.6` lautet also `body_mass_g ~ species`.
+s. `m_mass_species` und @tbl-m106-params.
+Die Modellformel  für `m_mass_species` lautet also `body_mass_g ~ species`.
 
 
 ```{r m106, echo = TRUE}
 #| results: hide
 options(mc.cores = parallel::detectCores())  # Turbo einschalten
 
-m10.6 <- stan_glm(body_mass_g ~ species, 
+m_mass_species <- stan_glm(body_mass_g ~ species, 
                   data = penguins, 
 refresh = 0,  # unterdrückt Ausgabe der Posteriori-Stichproben
                   )
 
-m10.6 |> parameters() 
+m_mass_species |> parameters() 
 ```
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter des Modells m10.6; neben dem Achsenabschnitt sind die Effekte der Gruppe Adelie und Chinstrap ausgewiesen"
+#| tbl-cap: "Parameter des Modells m_mass_species; neben dem Achsenabschnitt sind die Effekte der Gruppe Adelie und Chinstrap ausgewiesen"
 #| label: tbl-m106-params
-m10.6 |>
+m_mass_species |>
   parameters() |>
   select(1,2,4,5) |>
   print_md()
@@ -1581,7 +1581,7 @@ m10.6 |>
 
 
 
-Zur Interpretation von `m10.6`:
+Zur Interpretation von `m_mass_species`:
 
 Die UV hat drei verschiedene Stufen (Werte, Ausprägungen; hier: Spezies), 
 aber es werden in @tbl-m106-params nur zwei Stufen angezeigt (also eine weniger) zusätzlich zum Achsenabschnitt.
@@ -1599,7 +1599,7 @@ Der Unterschied im mittleren Gewicht von den Gruppen Chinstrap und Gentoo zur Re
 #| fig-alt: "Posteriori-Dichten der Unterschiede zur Referenzart Adelie, das 95 %-HDI blau eingefärbt: Chinstrap liegt um null und überdeckt die gepunktete Nulllinie, Gentoo liegt weit rechts bei gut 1300 g."
 #| label: fig-m106-params
 
-plot(bayestestR::hdi(m10.6)) +
+plot(bayestestR::hdi(m_mass_species)) +
   scale_fill_intervall()
 ```
 
@@ -1632,7 +1632,7 @@ um Fragen der Inferenz (z. B. Gruppenunterschiede dieser Art) zu beurteilen.
 
 
 
-Unser Modell `m10.6` verwendet schwach informierte (weakly informative) Prioris.
+Unser Modell `m_mass_species` verwendet schwach informierte (weakly informative) Prioris.
 Für Achsenabschnitt und die Regressionskoeffizienten trifft unser Golem Stan folgende Annahmen in der Voreinstellung:
 
 - Achsenabschnitt und Regressionsgewichte werden als normalverteilt angenommen
@@ -1644,7 +1644,7 @@ Mehr Infos kann man sich mit `prior_summary(modell)` ausgeben lassen.
 
 
 ```{r}
-prior_summary(m10.6)
+prior_summary(m_mass_species)
 ```
 
 
@@ -1663,7 +1663,7 @@ Die Priori von 3000 g gilt also für das mittlere Gewicht *aller* Pinguine.
 Die Ausgabe von `coef()` zeigt dagegen wie gewohnt den Achsenabschnitt der Referenzgruppe.
 
 ```{r echo = TRUE}
-m10.6b <- stan_glm(
+m_mass_species_prior <- stan_glm(
   body_mass_g ~ species, 
   data = penguins, 
   refresh = 0,
@@ -1672,17 +1672,17 @@ m10.6b <- stan_glm(
   prior_intercept = normal(3000, 500),  # Achsenabschnitt bei zentrierten UV, Mittelwert und Streuung
   prior_aux = exponential(0.001)
 )
-coef(m10.6b)
+coef(m_mass_species_prior)
 ```
 
 
-Anstelle von Rohwerten (hier Angabe von Gramm Gewicht) kann man die Streuung auch in z-Werten eingeben, das macht es etwas einfacher, s. `m10.6c`.
+Anstelle von Rohwerten (hier Angabe von Gramm Gewicht) kann man die Streuung auch in z-Werten eingeben, das macht es etwas einfacher, s. `m_mass_species_zprior`.
 Dazu gibt man bei dem oder den entsprechenden Parametern den Zusatz `autoscale = TRUE` an.
 
 
 
 ```{r echo = TRUE}
-m10.6c <- stan_glm(
+m_mass_species_zprior <- stan_glm(
   body_mass_g ~ species, 
   data = penguins, 
   refresh = 0,
@@ -1693,7 +1693,7 @@ m10.6c <- stan_glm(
                            autoscale = TRUE), 
   prior_aux = exponential(1, autoscale = TRUE)
 )
-coef(m10.6c)
+coef(m_mass_species_zprior)
 ```
 
 
@@ -1703,7 +1703,7 @@ coef(m10.6c)
 Den Parameter für die Streuung des Modells, $\sigma$, kann man sich mit `sigma(modell)` ausgeben lassen.
 
 ```{r}
-sigma(m10.6b)
+sigma(m_mass_species_prior)
 ```
 
 
@@ -1714,18 +1714,18 @@ Implizit bekommt man die Informationen zu $\sigma$ mitgeteilt durch die Größe 
 
 
 ::::{#exr-spez-m106}
-### Modellspezifikation für `m10.6` und `m10.6b`
+### Modellspezifikation für `m_mass_species` und `m_mass_species_prior`
 
-a) Geben Sie die vollständige Modellspezifikation von `m10.6` (`body_mass_g ~ species`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
+a) Geben Sie die vollständige Modellspezifikation von `m_mass_species` (`body_mass_g ~ species`) mit den Standard-Prioriwerten von Stan in mathematischer Notation an.
 Tipp: Stan legt für jede Spezies außer der Referenzkategorie eine Indikatorvariable (Dummy-Variable) an, die 1 ist, wenn der Pinguin zu dieser Spezies gehört, und sonst 0.
-b) Übersetzen Sie die Prioris von `m10.6b` (s. R-Code oben) in mathematische Notation.
-c) Welche Streuung des Körpergewichts innerhalb einer Spezies erwartet die Priori von $\sigma$ in `m10.6b` im Mittel? $\square$
+b) Übersetzen Sie die Prioris von `m_mass_species_prior` (s. R-Code oben) in mathematische Notation.
+c) Welche Streuung des Körpergewichts innerhalb einer Spezies erwartet die Priori von $\sigma$ in `m_mass_species_prior` im Mittel? $\square$
 
 ::: {.callout-tip appearance="minimal" collapse="true"}
 ### Lösung
 
 a) Sei $\text{chinstrap}_i = 1$, wenn Pinguin $i$ ein Chinstrap ist (sonst 0), und $\text{gentoo}_i$ entsprechend.
-Die Prioriwerte liefert `prior_summary(m10.6)`:
+Die Prioriwerte liefert `prior_summary(m_mass_species)`:
 
 $$\begin{aligned}
 \text{body mass}_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Likelihood} \\
@@ -1861,17 +1861,17 @@ Wir berechnen zunächst jeweils eine univariate Regression, pro Prädiktor,
 also eine für `mom_iq` und eine für `mom_age`.
 
 ```{r echo = TRUE}
-m10.7 <- stan_glm(kid_score ~ mom_iq, data = kidiq, refresh = 0)
-m10.8 <- stan_glm(kid_score ~ mom_age, data = kidiq, refresh = 0)
+m_kid_iq <- stan_glm(kid_score ~ mom_iq, data = kidiq, refresh = 0)
+m_kid_age <- stan_glm(kid_score ~ mom_age, data = kidiq, refresh = 0)
 ```
 
 @tbl-m107 zeigt die Ergebnisse für `mom_iq`.
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter für m10.7"
+#| tbl-cap: "Parameter für m_kid_iq"
 #| label: tbl-m107
-parameters(m10.7) |> 
+parameters(m_kid_iq) |> 
   select(1,2,4,5) |> 
   print_md()
 ```
@@ -1881,9 +1881,9 @@ parameters(m10.7) |>
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter für m10.8"
+#| tbl-cap: "Parameter für m_kid_age"
 #| label: tbl-m108
-parameters(m10.8) |> 
+parameters(m_kid_age) |> 
   select(1,2,4,5) |> 
   print_md()
 ```
@@ -1895,35 +1895,35 @@ Visualisieren wir nun die univariaten Regressionen.
 In @fig-regr-one-pred ist die univariate Regression mit jeweils einem der beiden Prädiktoren dargestellt.
 
 
-`m10.7`: Die Steigung beträgt `r sprintf("%.1f", coef(m10.7)[2])`.
-`m10.8`: Die Steigung beträgt `r sprintf("%.1f", coef(m10.8)[2])`.
+`m_kid_iq`: Die Steigung beträgt `r sprintf("%.1f", coef(m_kid_iq)[2])`.
+`m_kid_age`: Die Steigung beträgt `r sprintf("%.1f", coef(m_kid_age)[2])`.
 
 
 
 
 ```{r}
 #| fig-cap: Zwei univariate Regressionen
-#| fig-alt: "Zwei Streudiagramme nebeneinander, y-Achse jeweils IQ des Kindes, mit blauer Regressionsgerade: links gegen den IQ der Mutter (m10.7) mit deutlich steigender Geraden, rechts gegen das Alter der Mutter (m10.8) mit nur schwach steigender, fast flacher Geraden."
+#| fig-alt: "Zwei Streudiagramme nebeneinander, y-Achse jeweils IQ des Kindes, mit blauer Regressionsgerade: links gegen den IQ der Mutter (m_kid_iq) mit deutlich steigender Geraden, rechts gegen das Alter der Mutter (m_kid_age) mit nur schwach steigender, fast flacher Geraden."
 #| label: fig-regr-one-pred
 #| echo: false
 p1 <- 
   kidiq |> 
   ggplot(aes(x = mom_iq, y = kid_score)) +
   geom_point() +
-  geom_abline(intercept = coef(m10.7)[1],
-              slope = coef(m10.7)[2],
+  geom_abline(intercept = coef(m_kid_iq)[1],
+              slope = coef(m_kid_iq)[2],
               color = beta1col, linewidth = trend_linienbreite) +
-  labs(title = "m10.7: IQ der Mutter",
+  labs(title = "m_kid_iq: IQ der Mutter",
        x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 
 p2 <-
 kidiq |> 
   ggplot(aes(x = mom_age, y = kid_score)) +
   geom_point() +
-  geom_abline(intercept = coef(m10.8)[1],
-              slope = coef(m10.8)[2],
+  geom_abline(intercept = coef(m_kid_age)[1],
+              slope = coef(m_kid_age)[2],
               color = beta1col, linewidth = trend_linienbreite) +
-  labs(title = "m10.8: Alter der Mutter",
+  labs(title = "m_kid_age: Alter der Mutter",
        x = "Alter der Mutter [Jahre] (mom_age)", y = "IQ des Kindes (kid_score)")
 
 plots(p1, p2)
@@ -1935,27 +1935,27 @@ plots(p1, p2)
 
 
 
-Berechnen wir im Folgenden das multiple Modell (beide Prädiktoren), `m10.9`.
-`m10.9` stellt das multiple Regressionsmodell dar;
+Berechnen wir im Folgenden das multiple Modell (beide Prädiktoren), `m_kid_iq_age`.
+`m_kid_iq_age` stellt das multiple Regressionsmodell dar;
 *multipel* bedeutet in diesem Fall, dass mehr als ein Prädiktor im Modell aufgenommen ist, s. @tbl-m109.
 
 
 ```{r m109, echo = TRUE}
 #| message: false
 #| results: hide
-m10.9 <- stan_glm(kid_score ~ mom_iq + mom_age, 
+m_kid_iq_age <- stan_glm(kid_score ~ mom_iq + mom_age, 
                   data = kidiq, 
                   refresh = 0)
-parameters(m10.9)
+parameters(m_kid_iq_age)
 ```
 
 
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter für m10.9"
+#| tbl-cap: "Parameter für m_kid_iq_age"
 #| label: tbl-m109
-parameters(m10.9) |> 
+parameters(m_kid_iq_age) |> 
   select(1,2,4,5) |> 
   print_md()
 ```
@@ -1977,13 +1977,13 @@ Das bedeutet anschaulich, man betrachtet den Zusammenhang einer UV mit der AV, w
 
 
 
-In @fig-m109-plotly ist das Modell `m10.9` in 3D dargestellt via [Plotly](https://plotly.com/r/)^[<https://plotly.com/r/>].
+In @fig-m109-plotly ist das Modell `m_kid_iq_age` in 3D dargestellt via [Plotly](https://plotly.com/r/)^[<https://plotly.com/r/>].
 
 ```{r out.width = "100%", fig.align="center"}
 #| echo: false
 #| label: fig-m109-plotly
-#| fig-cap: "3D-Visualisierung von m10.9 (zwei Prädiktoren)"
-lm1_coef <- coef(m10.9)
+#| fig-cap: "3D-Visualisierung von m_kid_iq_age (zwei Prädiktoren)"
+lm1_coef <- coef(m_kid_iq_age)
 x1_seq <- seq(min(kidiq$mom_iq), max(kidiq$mom_iq), length.out = 25)
 x2_seq <- seq(min(kidiq$mom_age), max(kidiq$mom_age), length.out = 25)
 
@@ -2019,25 +2019,25 @@ if (knitr:::is_latex_output()) {
 
 
 
-@fig-m109-color zeigt eine Visualisierung von m10.9,
+@fig-m109-color zeigt eine Visualisierung von m_kid_iq_age,
 in der die 3. Dimension durch eine Farbschattierung ersetzt ist.
 
 
 ```{r fig.asp = .5}
 #| echo: false
 #| label: fig-m109-color
-#| fig-cap: "Modell m10.9; die Farbverläufe zeigen der Wert der abhängigen Variablen"
+#| fig-cap: "Modell m_kid_iq_age; die Farbverläufe zeigen der Wert der abhängigen Variablen"
 #| fig-alt: "Rasterdiagramm mit IQ der Mutter auf der x-Achse und Alter der Mutter auf der y-Achse; Blautöne zeigen den vorhergesagten IQ des Kindes, darüber die Datenpunkte. Die Farbe wird mit steigendem IQ der Mutter deutlich dunkler, entlang des Alters ändert sie sich kaum."
 kidiq <-
   kidiq |>
-  mutate(pred_m10.9 = predict(m10.9))
+  mutate(pred_m_kid_iq_age = predict(m_kid_iq_age))
 
 grid1 <- expand_grid(mom_iq = x1_seq, mom_age =  x2_seq) |> 
-  mutate(pred_m10.9 = predict(m10.9, newdata = data.frame(mom_iq,
+  mutate(pred_m_kid_iq_age = predict(m_kid_iq_age, newdata = data.frame(mom_iq,
                                                               mom_age)))
 
 ggplot(aes(x = mom_iq, y = mom_age), data = grid1) +
-  geom_raster(aes(fill = pred_m10.9)) +
+  geom_raster(aes(fill = pred_m_kid_iq_age)) +
  # geom_point(aes(color = kid_score_pred)) +
   # Ausnahme: blaue statt graue Sequenzskala, damit die grauen Datenpunkte
   # auch auf den dunklen Kacheln sichtbar bleiben
@@ -2045,7 +2045,7 @@ ggplot(aes(x = mom_iq, y = mom_age), data = grid1) +
   geom_point(data = kidiq) +
   labs(x = "IQ der Mutter (mom_iq)",
        y = "Alter der Mutter [Jahre] (mom_age)",
-       fill = "Vorhergesagter IQ des Kindes (pred_m10.9)")
+       fill = "Vorhergesagter IQ des Kindes (pred_m_kid_iq_age)")
 ```
 
 
@@ -2099,7 +2099,7 @@ so ist ein Kausalmodell empfehlenswert.
 
 
 
-Welcher Prädiktor ist nun "wichtiger" oder "stärker" in Bezug auf den Zusammenhang mit der AV, `mom_iq` oder `mom_age` (Modell `m10.9`)?
+Welcher Prädiktor ist nun "wichtiger" oder "stärker" in Bezug auf den Zusammenhang mit der AV, `mom_iq` oder `mom_age` (Modell `m_kid_iq_age`)?
 Die Antwort hängt auch von der Streuung bzw. Skalierung der Variablen ab.
 `mom_iq` hat den größeren Koeffizienten und viel Streuung; `mom_age` hat weniger Streuung.
 
@@ -2221,22 +2221,22 @@ kidiq |>
 
 
 
-Berechnen wir das Modell `m10.10`: `y ~ x1_z + x2_z`.
+Berechnen wir das Modell `m_kid_iqz_agez`: `y ~ x1_z + x2_z`.
 
 ```{r}
 #| results: hide
-m10.10 <- stan_glm(kid_score ~ mom_iq_z + mom_age_z, 
+m_kid_iqz_agez <- stan_glm(kid_score ~ mom_iq_z + mom_age_z, 
                    data = kidiq_z, 
                    refresh = 0)
-parameters(m10.10)
+parameters(m_kid_iqz_agez)
 ```
 
 ```{r}
 #| echo: false
-#| tbl-cap: "Parameter von m10.12"
+#| tbl-cap: "Parameter von m_kid_iqz_agez"
 #| label: tbl-m1010
 
-parameters(m10.10) |> 
+parameters(m_kid_iqz_agez) |> 
   select(1,2,4,5) |> 
   print_md()
 ```
@@ -2247,7 +2247,7 @@ parameters(m10.10) |>
 ## `y_z ~ x1_z + x2_z`
 
 
-In diesem Abschnitt berechnen wir ein Modell (Modell `m10.12`), in dem sowohl die Prädiktoren z-transformiert sind (standardisiert) *als auch* die *AV*.
+In diesem Abschnitt berechnen wir ein Modell (Modell `m_kidz_iqz_agez`), in dem sowohl die Prädiktoren z-transformiert sind (standardisiert) *als auch* die *AV*.
 Das z-Standardisieren der AV, `kid_score`, ist zwar *nicht* nötig, um den Effekt der Prädiktoren (UV) auf die AV zu untersuchen.
 Standardisiert man aber die AV, so liefern die Regressionskoeffizienten (Betas) eine Aussage darüber,
 um wie viele *SD-*Einheiten sich die AV verändert, wenn sich ein Prädiktor um eine *SD-*Einheit verändert.
@@ -2255,13 +2255,13 @@ Das kann auch eine interessante(re) Aussage sein.
 
 
 
-Berechnen wir das Modell `m10.12`: `y_z ~ x1_z + x2_z`.
+Berechnen wir das Modell `m_kidz_iqz_agez`: `y_z ~ x1_z + x2_z`.
 
 ```{r m10-11, echo = TRUE}
-m10.12 <- stan_glm(kid_score_z ~ mom_iq_z + mom_age_z, 
+m_kidz_iqz_agez <- stan_glm(kid_score_z ~ mom_iq_z + mom_age_z, 
                    data = kidiq_z, 
                    refresh = 0)
-coef(m10.12)
+coef(m_kidz_iqz_agez)
 ```
 
 
@@ -2278,18 +2278,18 @@ Man sieht, dass die Intelligenz der Mutter *deutlich wichtiger* ist als das Alte
 
 
 
-Mit `parameters` können wir uns ein PI für `m10.12` ausgeben lassen, s. @fig-m1011hdi;
+Mit `parameters` können wir uns ein PI für `m_kidz_iqz_agez` ausgeben lassen, s. @fig-m1011hdi;
  im Standard wird ein 95 %-ETI berichtet^[Zumindest zur Zeit als ich diese Zeilen schreibe. Achtung: Voreinstellungen können sich ändern. Am besten in der Dokumentation nachlesen: `?parameters`.].
 
 
 ```{r m10-11-params-noeval, echo = TRUE}
 #| eval: false
-parameters(m10.12) 
+parameters(m_kidz_iqz_agez) 
 ```
 
 ```{r m10-11-params}
 #| echo: false
-parameters(m10.12) |>
+parameters(m_kidz_iqz_agez) |>
   select(1,2,4,5) |>
   print_md()
 ```
@@ -2298,18 +2298,18 @@ parameters(m10.12) |>
 
 ```{r}
 #| label: fig-m1011hdi
-#| fig-cap: "Im Standard wird ein 95%-Intervall gezeigt bzw. berechnet; hier das ETI für m10.12"
-#| fig-alt: "Posteriori-Dichten der standardisierten Koeffizienten von m10.12 mit blau eingefärbtem 95 %-ETI: mom_age_z liegt nahe null und überdeckt die gepunktete Nulllinie, mom_iq_z liegt klar im positiven Bereich."
-plot(eti(m10.12)) +
+#| fig-cap: "Im Standard wird ein 95%-Intervall gezeigt bzw. berechnet; hier das ETI für m_kidz_iqz_agez"
+#| fig-alt: "Posteriori-Dichten der standardisierten Koeffizienten von m_kidz_iqz_agez mit blau eingefärbtem 95 %-ETI: mom_age_z liegt nahe null und überdeckt die gepunktete Nulllinie, mom_iq_z liegt klar im positiven Bereich."
+plot(eti(m_kidz_iqz_agez)) +
   scale_fill_intervall()
 ```
 
 
 
-Wie ist es um die Modellgüte in `m10.12` bestellt? Berechnen wir $R^2$.
+Wie ist es um die Modellgüte in `m_kidz_iqz_agez` bestellt? Berechnen wir $R^2$.
 
 ```{r m10-11-r2}
-r2(m10.12)
+r2(m_kidz_iqz_agez)
 ```
 
 
@@ -2335,12 +2335,12 @@ interpret_r2(0.2)  # aus `easystats`
 ```
 
 Danke, Herr Cohen!
-Die Prioris für `m10.12` kann man sich mit `prior_summary(m10.12)` ausgeben lassen.
+Die Prioris für `m_kidz_iqz_agez` kann man sich mit `prior_summary(m_kidz_iqz_agez)` ausgeben lassen.
 Danke, Stan!
 
 
 ```{r m10-11-prior}
-prior_summary(m10.12)  # aus rstanarm
+prior_summary(m_kidz_iqz_agez)  # aus rstanarm
 ```
 
 
@@ -2369,7 +2369,7 @@ $${#eq-m1012}
 
 Man beachte, dass der Achsenabschnitt zur Intelligenz der Kinder auf null festgelegt wird:
 Bei *mittlerer* Intelligenz und *mittlerem* Alter der Mutter wird *mittlere* 
-Intelligenz des Kindes erwartet in `m10.12`. 
+Intelligenz des Kindes erwartet in `m_kidz_iqz_agez`. 
 Dadurch, dass nicht nur UV, sondern auch AV z-standardisiert 
 (d. h. zentriert und in der Streuung auf 1 standardisiert) sind, ist der Mittelwert der AV null.
 Schreibt man einen Bericht, so bietet es sich an, die Modelldefinition zumindest im Anhang aufzuführen.
@@ -2377,7 +2377,7 @@ Schreibt man einen Bericht, so bietet es sich an, die Modelldefinition zumindest
 
 :::{#exr-anz-mod-m1011}
 ### Anzahl der Modellparameter
-Wie viele Modellparameter hat `m10.12`?^[4: $\beta_0, \beta_1, \beta_2, \sigma$]
+Wie viele Modellparameter hat `m_kidz_iqz_agez`?^[4: $\beta_0, \beta_1, \beta_2, \sigma$]
 :::
 
 Unsere Antwort auf die Forschungsfrage:
@@ -2431,7 +2431,7 @@ kidiq <-
   kidiq |>
   mutate(mom_iq_c = mom_iq - mean(mom_iq))
 
-m10.13 <-
+m_hs_iqc <-
   stan_glm(
     mom_hs ~ mom_iq_c,
     family = binomial(),  # logistische Regression
@@ -2441,46 +2441,46 @@ m10.13 <-
     refresh = 0,
     data = kidiq)
 
-parameters(m10.13)
+parameters(m_hs_iqc)
 ```
 
 ```{r}
 #| echo: false
 #| label: tbl-m1013
-#| tbl-cap: "Parameter von m10.13 (auf der Logit-Skala)"
-parameters(m10.13) |>
+#| tbl-cap: "Parameter von m_hs_iqc (auf der Logit-Skala)"
+parameters(m_hs_iqc) |>
   select(1, 2, 4, 5) |>
   print_md()
 ```
 
 ```{r}
 #| include: false
-m10.13_b <- coef(m10.13)
-m10.13_or <- exp(10 * quantile(as_tibble(m10.13)$mom_iq_c, c(.5, .025, .975)))
-m10.13_p <- apply(
-  posterior_epred(m10.13, newdata = tibble(mom_iq_c = c(80, 100, 120) - mean(kidiq$mom_iq))),
+m_hs_iqc_b <- coef(m_hs_iqc)
+m_hs_iqc_or <- exp(10 * quantile(as_tibble(m_hs_iqc)$mom_iq_c, c(.5, .025, .975)))
+m_hs_iqc_p <- apply(
+  posterior_epred(m_hs_iqc, newdata = tibble(mom_iq_c = c(80, 100, 120) - mean(kidiq$mom_iq))),
   2, median)
 ```
 
 @tbl-m1013 zeigt die Koeffizienten auf der Logit-Skala.
 Greifbarer sind zwei andere Darstellungen:
 
-- *Relativer Effekt*: Pro 10 IQ-Punkte verändern sich die Odds für einen Schulabschluss um den Faktor $e^{10 \cdot \beta_1} \approx$ `r sprintf("%.1f", m10.13_or[1])` (95%PI: [`r sprintf("%.1f", m10.13_or[2])`, `r sprintf("%.1f", m10.13_or[3])`]).
-- *Absoluter Effekt*: Bei einem IQ von 80, 100 bzw. 120 beträgt die geschätzte Wahrscheinlichkeit für einen Schulabschluss `r sprintf("%.2f", m10.13_p[1])`, `r sprintf("%.2f", m10.13_p[2])` bzw. `r sprintf("%.2f", m10.13_p[3])`, s. @fig-m1013.
+- *Relativer Effekt*: Pro 10 IQ-Punkte verändern sich die Odds für einen Schulabschluss um den Faktor $e^{10 \cdot \beta_1} \approx$ `r sprintf("%.1f", m_hs_iqc_or[1])` (95%PI: [`r sprintf("%.1f", m_hs_iqc_or[2])`, `r sprintf("%.1f", m_hs_iqc_or[3])`]).
+- *Absoluter Effekt*: Bei einem IQ von 80, 100 bzw. 120 beträgt die geschätzte Wahrscheinlichkeit für einen Schulabschluss `r sprintf("%.2f", m_hs_iqc_p[1])`, `r sprintf("%.2f", m_hs_iqc_p[2])` bzw. `r sprintf("%.2f", m_hs_iqc_p[3])`, s. @fig-m1013.
 
 ```{r}
 #| echo: false
 #| label: fig-m1013
-#| fig-cap: "Mit dem IQ der Mutter steigt die Wahrscheinlichkeit, dass sie einen Schulabschluss hat (m10.13, Band: 95-%-Intervall)"
+#| fig-cap: "Mit dem IQ der Mutter steigt die Wahrscheinlichkeit, dass sie einen Schulabschluss hat (m_hs_iqc, Band: 95-%-Intervall)"
 #| fig-alt: "Streudiagramm: IQ der Mutter von etwa 70 bis 140 gegen Schulabschluss, Punkte in zwei waagrechten Bändern bei 0 und 1. Eine blaue gebogene Kurve mit Band steigt von etwa 0.5 bei niedrigem IQ auf nahe 1 bei hohem IQ; der Anstieg wird nach rechts flacher."
-d_m1013 <-
+d_m_hs_iqc <-
   tibble(mom_iq = seq(min(kidiq$mom_iq), max(kidiq$mom_iq), length.out = 200)) |>
   mutate(mom_iq_c = mom_iq - mean(kidiq$mom_iq))
-p_m1013 <- posterior_epred(m10.13, newdata = d_m1013)
-d_m1013 |>
-  mutate(p = apply(p_m1013, 2, median),
-         lo = apply(p_m1013, 2, quantile, probs = .025),
-         hi = apply(p_m1013, 2, quantile, probs = .975)) |>
+p_m_hs_iqc <- posterior_epred(m_hs_iqc, newdata = d_m_hs_iqc)
+d_m_hs_iqc |>
+  mutate(p = apply(p_m_hs_iqc, 2, median),
+         lo = apply(p_m_hs_iqc, 2, quantile, probs = .025),
+         hi = apply(p_m_hs_iqc, 2, quantile, probs = .975)) |>
   ggplot(aes(x = mom_iq)) +
   geom_jitter(data = kidiq, aes(y = mom_hs), height = .03, width = 0, alpha = .25) +
   geom_ribbon(aes(ymin = lo, ymax = hi), fill = trendfarbe, alpha = .2) +
@@ -2583,12 +2583,12 @@ $$b = r \frac{sd_y}{sd_x}\quad \square$$
 :::
 
 Berechnen wir dazu ein einfaches Modell mit *z*-standardisierten Variablen 
-und betrachten die Punktschätzer für die Regressionskoeffizienten, s. m10.12.
+und betrachten die Punktschätzer für die Regressionskoeffizienten, s. m_kidz_iqz.
 
 ```{r m10-12, echo = TRUE}
-m10.12 <- 
+m_kidz_iqz <- 
   stan_glm(kid_score_z ~ mom_iq_z , data = kidiq_z, refresh = 0)
-coef(m10.12)
+coef(m_kidz_iqz)
 ```
 
 Vergleichen Sie diese Werte mit der Korrelation, s. @tbl-m10.12-corr.^[Ignorieren Sie die Zeile mit dem Befehl `display()`. Dieser Befehl dient nur dazu, die Ausgabe zu verschönern in Markdown-Dokumenten, wie im Quelltext dieses Kapitels.]
@@ -2631,8 +2631,8 @@ und tatsächlichem Wert: $e_i = y_i - \hat{y}_i$
 ```{r kidiq-def}
 kidiq <-
   kidiq |> 
-  mutate(m10.12_pred = predict(m10.12),  # vorhergesagten Werte
-         m10.12_resid = resid(m10.12))  # Residuen
+  mutate(m_kidz_iqz_pred = predict(m_kidz_iqz),  # vorhergesagten Werte
+         m_kidz_iqz_resid = resid(m_kidz_iqz))  # Residuen
 ```
 
 
@@ -2640,14 +2640,14 @@ kidiq <-
 ```{r fig.asp = .5}
 #| label: fig-kidiqresiduum
 #| fig-cap: "Die Verteilung der Fehler scheint keinem starken Trend (in Abhängigkeit zum vorhergesagten Wert) zu folgen, was ein gutes Zeichen ist."
-#| fig-alt: "Streudiagramm der Residuen von m10.12 gegen die vorhergesagten Werte, mit gestrichelten Referenzlinien bei −1 und 1 und blauer Glättungskurve samt Band. Die Punkte streuen gleichmäßig um null; die Kurve verläuft nahezu flach und fällt nur am linken Rand etwas ab."
+#| fig-alt: "Streudiagramm der Residuen von m_kidz_iqz gegen die vorhergesagten Werte, mit gestrichelten Referenzlinien bei −1 und 1 und blauer Glättungskurve samt Band. Die Punkte streuen gleichmäßig um null; die Kurve verläuft nahezu flach und fällt nur am linken Rand etwas ab."
 kidiq |> 
-  ggplot(aes(x = m10.12_pred, y = m10.12_resid)) +
+  ggplot(aes(x = m_kidz_iqz_pred, y = m_kidz_iqz_resid)) +
   geom_hline(color = "white", yintercept = 0, linewidth = 2) +
   referenzlinie(yintercept = c(-1, 1)) +
   geom_point() +
   geom_smooth() +
-  labs(x = "Vorhergesagte Werte (m10.12_pred)", y = "Residuen (m10.12_resid)")
+  labs(x = "Vorhergesagte Werte (m_kidz_iqz_pred)", y = "Residuen (m_kidz_iqz_resid)")
 ```
 
 Hier erkennt man keine größeren Auffälligkeiten.
@@ -2663,7 +2663,7 @@ Mit der PPV kann man die Güte des Modells prüfen.
 
 ```{r m10-11-pp-check, echo = TRUE, fig.asp = .5}
 #| fig-alt: "Posteriori-prädiktiver Check: viele dünne hellblaue Dichtekurven simulierter Daten (y_rep) und eine dicke dunkelblaue Dichtekurve der beobachteten Daten (y). Die beobachtete Kurve ist gegenüber den simulierten nach rechts verschoben, ihr Gipfel liegt rechts von deren Gipfeln."
-pp_check(m10.12)
+pp_check(m_kidz_iqz)
 ```
 
 Unser Modell -- bzw. die Stichproben unserer Posteriori-Verteilung, $y_{rep}$ -- verfehlt
@@ -2687,37 +2687,37 @@ kidiq3 <-
   sample_n(size = 300)
 
 
-m10.12a <- stan_glm(mom_age_z ~ mom_iq_z, data = kidiq3, refresh = 0, chains = 1)
-m10.12b <- stan_glm(mom_iq_z ~ mom_age_z, data = kidiq3, refresh = 0, chains = 1)
+m_agez_iqz <- stan_glm(mom_age_z ~ mom_iq_z, data = kidiq3, refresh = 0, chains = 1)
+m_iqz_agez <- stan_glm(mom_iq_z ~ mom_age_z, data = kidiq3, refresh = 0, chains = 1)
 
 kidiq3 <-
   kidiq3 |> 
-  mutate(mom_age_resid = resid(m10.12a)) |> 
-  mutate(mom_iq_resid = resid(m10.12b))
+  mutate(mom_age_resid = resid(m_agez_iqz)) |> 
+  mutate(mom_iq_resid = resid(m_iqz_agez))
 
 
-m10.12c <- stan_glm(kid_score_z ~ mom_age_resid, data = kidiq3, refresh = 0, chains = 1)
-m10.12d <- stan_glm(kid_score_z ~ mom_iq_resid, data = kidiq3, refresh = 0, chains = 1)
+m_kidz_ageres <- stan_glm(kid_score_z ~ mom_age_resid, data = kidiq3, refresh = 0, chains = 1)
+m_kidz_iqres <- stan_glm(kid_score_z ~ mom_iq_resid, data = kidiq3, refresh = 0, chains = 1)
 
 
 kidiq3 <-
   kidiq3 |> 
-  mutate(m10.12c_resid = resid(m10.12c)) |> 
-  mutate(m10.12d_resid = resid(m10.12d))
+  mutate(m_kidz_ageres_resid = resid(m_kidz_ageres)) |> 
+  mutate(m_kidz_iqres_resid = resid(m_kidz_iqres))
 ```
 
 
 ```{r comp-resid-lm-plot-kidiq3}
 #| echo: false
-m10.12a_plot <-
+m_agez_iqz_plot <-
   kidiq3 |> 
   ggplot() +
   aes(x = mom_iq_z, y = mom_age_z) +
   geom_point() +
-  geom_abline(slope = coef(m10.12a)[2],
-              intercept = coef(m10.12a)[1],
+  geom_abline(slope = coef(m_agez_iqz)[2],
+              intercept = coef(m_agez_iqz)[1],
               color = beta1col, linewidth = trend_linienbreite) +
-  geom_segment(aes(y = predict(m10.12a),
+  geom_segment(aes(y = predict(m_agez_iqz),
                    x = mom_iq_z,
                    xend = mom_iq_z,
                    yend = mom_age_z),
@@ -2728,15 +2728,15 @@ m10.12a_plot <-
   labs(x = "IQ Mutter (mom_iq_z)", y = "Alter Mutter (mom_age_z)")
 
 
-m10.12b_plot <-
+m_iqz_agez_plot <-
   kidiq3 |> 
   ggplot() +
   aes(y = mom_iq_z, x = mom_age_z) +
   geom_point() +
-  geom_abline(slope = coef(m10.12b)[2],
-              intercept = coef(m10.12b)[1],
+  geom_abline(slope = coef(m_iqz_agez)[2],
+              intercept = coef(m_iqz_agez)[1],
               color = beta1col, linewidth = trend_linienbreite) +
-  geom_segment(aes(y = predict(m10.12b),
+  geom_segment(aes(y = predict(m_iqz_agez),
                    x = mom_age_z,
                    xend = mom_age_z,
                    yend = mom_iq_z),
@@ -2747,13 +2747,13 @@ m10.12b_plot <-
   labs(x = "Alter Mutter (mom_age_z)", y = "IQ Mutter (mom_iq_z)")
 
 
-m10.12c_plot <-
+m_kidz_ageres_plot <-
   kidiq3 |>
   ggplot() +
   aes(x = mom_age_resid, y = kid_score_z) +
   geom_point() +
-  geom_abline(slope = coef(m10.12c)[2],
-              intercept = coef(m10.12c)[1],
+  geom_abline(slope = coef(m_kidz_ageres)[2],
+              intercept = coef(m_kidz_ageres)[1],
               color = beta1col, linewidth = trend_linienbreite)   +
   scale_x_continuous(limits = c(-3, 3)) +
   scale_y_continuous(limits = c(-2, 2)) +
@@ -2761,13 +2761,13 @@ m10.12c_plot <-
 
 
 
-m10.12d_plot <-
+m_kidz_iqres_plot <-
   kidiq3 |> 
   ggplot() +
   aes(x = mom_iq_resid, y = kid_score_z) +
   geom_point() +
-  geom_abline(slope = coef(m10.12d)[2],
-              intercept = coef(m10.12d)[1],
+  geom_abline(slope = coef(m_kidz_iqres)[2],
+              intercept = coef(m_kidz_iqres)[1],
               color = beta1col, linewidth = trend_linienbreite)  +
   scale_x_continuous(limits = c(-3, 3)) +
   scale_y_continuous(limits = c(-2, 2)) +
@@ -2781,7 +2781,7 @@ m10.12d_plot <-
 #| fig-cap: "Bereinigte Regressionskoeffizienten"
 #| fig-alt: "Vier Streudiagramme (A–D) z-standardisierter Variablen mit blauen Regressionsgeraden. Oben A (Alter gegen IQ der Mutter) und B (IQ gegen Alter der Mutter), jeweils mit flacher Geraden und orangen Residuenstrichen. Unten IQ des Kindes gegen die Residuen: C (Residuen Alter) mit fast flacher, D (Residuen IQ) mit deutlich steigender Geraden."
 #| label: fig-bereinigt
-plots(m10.12a_plot, m10.12b_plot, m10.12c_plot, m10.12d_plot, 
+plots(m_agez_iqz_plot, m_iqz_agez_plot, m_kidz_ageres_plot, m_kidz_iqres_plot, 
       n_rows = 2, tags = "A",
       caption = "Alle Variablen sind z-standardisiert. Die vertikalen Balken zeigen die Residuen.",
       guides = "collect")
@@ -2987,17 +2987,17 @@ Der Wechsel der Referenzkategorie ändert nichts Wesentliches am Modell, s. @tbl
 
 ```{r echo = TRUE}
 #| results: hide
-m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-bayestestR::hdi(m10.6a)
+m_mass_species_ref <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
+bayestestR::hdi(m_mass_species_ref)
 ```
 
 
 ```{r}
 #| echo: false
-#| tbl-cap: "m10.6a mit geänderter Referenzkategorie; die Effekte der UVs bleiben gleich."
+#| tbl-cap: "m_mass_species_ref mit geänderter Referenzkategorie; die Effekte der UVs bleiben gleich."
 #| label: tbl-m106a
-m10.6a <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
-bayestestR::hdi(m10.6a) |> display()
+m_mass_species_ref <- stan_glm(body_mass_g ~ species, data = penguins, refresh = 0)
+bayestestR::hdi(m_mass_species_ref) |> display()
 ```
 
 
