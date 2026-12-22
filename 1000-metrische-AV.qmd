@@ -182,6 +182,30 @@ Sie legt fest, welche Variable die AV und welche die UV ist:
 links der Tilde (`~`) steht die AV (`y`), rechts davon stehen die UV (hier `x`).
 Gelesen wird sie als "`y` wird durch `x` modelliert (vorhergesagt)".
 
+Bei Modellen mit mehreren UV lohnt es sich, drei Begriffe auseinanderzuhalten, s. @def-modellterm.
+
+:::{#def-modellterm}
+
+### UV, Modellterm, Koeffizient
+
+Die Regressionsgleichung ist eine Summe.
+Jeder Summand (außer dem Achsenabschnitt $\beta_0$) besteht aus einem *Koeffizienten* und einem *Modellterm*.
+Der Koeffizient wird geschätzt; der Modellterm ergibt sich aus den Daten:
+Er ist eine *UV* ($x_1$) oder wird aus UV berechnet ($x_1 \cdot x_2$). $\square$
+:::
+
+:::{#exm-modellterm}
+### UV, Modellterme und Koeffizienten zählen
+
+Das Modell $\hat{y} = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 x_2$ hat
+
+- 2 UV: $x_1, x_2$
+- 3 Modellterme: $x_1, x_2, x_1 x_2$
+- 4 Koeffizienten: $\beta_0, \beta_1, \beta_2, \beta_3$
+
+Zusammen mit $\sigma$ hat das Modell 5 Parameter. $\square$
+:::
+
 @tbl-forschungsfragen gibt einen Überblick über die Forschungsfragen, die wir in den folgenden Abschnitten der Reihe nach untersuchen.
 Die Abschnitte bauen aufeinander auf: Wir beginnen mit dem einfachsten Fall (eine binäre UV) und fügen schrittweise Prädiktoren, Interaktionen und Transformationen hinzu.
 
@@ -1071,8 +1095,9 @@ m_kid_iq_x_hs <-
            refresh = 0)
 ```
 
-In der Regressionsformel sieht man, dass ein zusätzlicher Parameter, eben der Interaktionseffekt,
-in das Modell aufgenommen wurde.
+In der Regressionsformel sieht man, dass ein zusätzlicher Modellterm, `mom_hs:mom_iq`,
+in das Modell aufgenommen wurde (@def-modellterm).
+Sein Koeffizient, $\beta_3$, gibt die Stärke des Interaktionseffekts an.
 
 
 ```{r}
@@ -1150,7 +1175,7 @@ Für beide Gruppen, `mom_hs=0` und `mom_hs=1`, gilt folgende Regressionsformel, 
 
 
 $$
-\text{kid score} = \beta_0 + \beta_1 \cdot \text{mom hs} + \beta_2 \cdot \text{mom iq} + \beta_3 \cdot \text{mom hs} \cdot \text{mom iq}
+\text{kid score} = \beta_0 + \beta_1 \cdot \text{mom iq} + \beta_2 \cdot \text{mom hs} + \beta_3 \cdot \text{mom hs} \cdot \text{mom iq}
 $$ {#eq-lm4}
 
 $\beta_3$ gibt die Stärke des Interaktionseffekts an.
@@ -1165,7 +1190,7 @@ Trägt man die Punkteschätzer der Koeffizienten ($\beta_0, \beta_1, \beta_2, \b
 so erhält man @eq-lm4-with-values.
 
 $$
-\text{kid score} = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])` \cdot \text{mom hs} + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`  \cdot \text{mom iq} + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])` \cdot \text{mom hs} \cdot \text{mom iq}
+\text{kid score} = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])` \cdot \text{mom iq} + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])` \cdot \text{mom hs} + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])` \cdot \text{mom hs} \cdot \text{mom iq}
 $$ {#eq-lm4-with-values}
 
 
@@ -1176,7 +1201,7 @@ Teilen wir die Regressionsformel einmal auf die beiden Gruppen (`mom_hs=0` bzw. 
 `mom_hs=0`:
 
 ```
-kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])`*0 + `r  sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq  + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])`*0*mom_iq
+kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])`*0 + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])`*0*mom_iq
           = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq
 ```
 
@@ -1185,7 +1210,7 @@ kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coe
 
 
 ```
-kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])`*mom_hs + `r  sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq  + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])`*mom_hs*mom_iq
+kid_score = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2])`*mom_iq + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[3])`*mom_hs + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[4])`*mom_hs*mom_iq
           = `r sprintf("%.1f", coef(m_kid_iq_x_hs)[1] + coef(m_kid_iq_x_hs)[3])` + `r sprintf("%.1f", coef(m_kid_iq_x_hs)[2] + coef(m_kid_iq_x_hs)[4])`*mom_iq
 ```
 
@@ -1239,7 +1264,7 @@ $$\begin{aligned}
 \sigma &\sim \operatorname{Exp}(0.049) && \text{Priori Vorhersagegüte}
 \end{aligned}$$
 
-Die Interaktion ist für Stan einfach eine weitere UV, nämlich das Produkt $\text{mom hs}_i \cdot \text{mom iq}_i$.
+Die Interaktion ist für Stan einfach ein weiterer Modellterm, nämlich das Produkt $\text{mom hs}_i \cdot \text{mom iq}_i$.
 Dieses Produkt ist 0 (ohne Schulabschluss) oder gleich dem IQ (mit Schulabschluss); es streut also stark,
 daher ist die Priori von $\beta_3$ eng.
 
@@ -1598,6 +1623,8 @@ Die UV hat drei verschiedene Stufen (Werte, Ausprägungen; hier: Spezies),
 aber es werden in @tbl-m106-params nur zwei Stufen angezeigt (also eine weniger) zusätzlich zum Achsenabschnitt.
 Die fehlende Stufe (`Adelie`, nicht ausgegeben) ist die *Vergleichs- oder Referenzkategorie* (baseline) 
 und ist im Achsenabschnitt ausgedrückt (Intercept).
+`species` ist also *eine* UV, geht aber mit *zwei* Modelltermen (Indikatorvariablen) in die Regressionsgleichung ein
+und hat daher zwei Koeffizienten (@def-modellterm).
 Die Koeffizienten für `species` geben jeweils den (vorhergesagten) Unterschied zur Vergleichskategorie wieder.
 Pinguine der Spezies `Adelie` haben laut Modell ein mittleres Gewicht von ca. 3700 g.
 Pinguine der Spezies Gentoo sind laut Modell im Mittel gut 1300 g schwerer als Pinguine der Spezies `Adelie`, etc.
@@ -1980,7 +2007,7 @@ Die Regressionsgewichte unterscheiden sich (potenziell) von denen der jeweiligen
 :::
 
 
-Bei einer multiplen Regression ist ein Regressionsgewicht jeweils "bereinigt" vom Zusammenhang mit dem (oder den) anderen Regressionsgewicht(en).
+Bei einer multiplen Regression ist ein Regressionsgewicht jeweils "bereinigt" vom Zusammenhang mit der (oder den) anderen UV.
 Das bedeutet anschaulich, man betrachtet den Zusammenhang einer UV mit der AV, wobei man gleichzeitig den anderen Prädiktor konstant hält.
 
 
