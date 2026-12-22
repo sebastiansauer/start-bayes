@@ -1366,6 +1366,50 @@ Warum die übrigen Aussagen nicht tragen:
 ::::
 
 
+::: {#exr-maschinendisaster}
+### Maschinendisaster
+
+Eine Maschine besteht aus $k$ Teilen, die unabhängig voneinander arbeiten.
+Jedes Teil übersteht einen Arbeitstag mit einer Wahrscheinlichkeit von $r = 0.999$ ohne Ausfall.
+Sobald auch nur *ein* Teil ausfällt, steht die ganze Maschine still.
+
+a) Die Maschine hat $k = 100$ Teile. Wie wahrscheinlich ist es, dass sie den Tag ohne Ausfall übersteht?
+b) Aus wie vielen Teilen darf die Maschine *höchstens* bestehen, damit sie den Tag mit einer Wahrscheinlichkeit von mindestens 95 % ohne Ausfall übersteht?
+
+*Hinweis*: In Teil b) ist der Exponent gesucht. Dabei hilft der Logarithmus: $\ln(r^k) = k \cdot \ln(r)$.
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+
+### Lösung
+
+**a)** Die Maschine läuft nur, wenn Teil 1 *und* Teil 2 *und* ... *und* Teil 100 laufen.
+Da die Teile unabhängig sind, multiplizieren wir ihre Wahrscheinlichkeiten (@thm-multtheorem):
+
+$$r^k = 0.999^{100} \approx 0.905$$
+
+Obwohl jedes einzelne Teil sehr zuverlässig ist, fällt die Maschine also an knapp jedem zehnten Tag aus.
+
+**b)** Gesucht ist das größte $k$, für das $0.999^k \ge 0.95$ gilt.
+Wir logarithmieren beide Seiten und lösen nach $k$ auf:
+
+$$
+\begin{aligned}
+0.999^k &\ge 0.95 \\
+k \cdot \ln(0.999) &\ge \ln(0.95) \\
+k &\le \frac{\ln(0.95)}{\ln(0.999)} \approx 51.3
+\end{aligned}
+$$
+
+Im letzten Schritt dreht sich das Ungleichheitszeichen um, weil $\ln(0.999)$ negativ ist.
+Da $k$ eine ganze Zahl ist und *höchstens* 51.3 sein darf, runden wir ab: Die Maschine darf aus höchstens **51 Teilen** bestehen.
+
+Probe: $0.999^{51} \approx 0.9503$ reicht noch aus, $0.999^{52} \approx 0.9493$ nicht mehr.
+
+In R rechnet man a) mit `0.999^100` und b) mit `floor(log(0.95) / log(0.999))`; `log()` ist dort der natürliche Logarithmus $\ln$, und `floor()` rundet ab. $\square$
+:::
+::::
+
+
 ## Totale Wahrscheinlichkeit
 
 
