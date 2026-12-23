@@ -1441,6 +1441,198 @@ Wichtig
 <p><span class="math display">\[\operatorname{logit}(p) = \log\left(\frac{p}{1-p}\right) \quad \square\]</span></p>
 </div>
 <p>Der Logarithmus macht aus Zahlen zwischen 0 und 1 negative Zahlen. Damit ist auch die Untergrenze weg: Der Logit kann jeden Wert von <span class="math inline">\(-\infty\)</span> bis <span class="math inline">\(+\infty\)</span> annehmen, genau wie der lineare Prädiktor.</p>
+<p><a href="#fig-p-odds-logit" class="quarto-xref">Abbildung&nbsp;<span>12.2</span></a> zeigt beide Schritte: Erst verschwindet die Obergrenze, dann die Untergrenze.</p>
+<div id="fig-p-odds-logit" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-p-odds-logit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<!-- Animation zu fig-p-odds-logit (nur HTML); die PDF-Fassung steht als ggplot
+     im Kapitel 1070. Gleiches Layout: Odds und Logit in derselben Einheit. -->
+<div id="pol" class="pol">
+<style>
+.pol { --pol-text: #4D4D4D; --pol-schwach: #999999; --pol-grund: #ffffff;
+       --pol-blau: #0072B2; --pol-orange: #E69F00; --pol-orange-text: #B36B00; }
+.quarto-dark .pol { --pol-text: #dddddd; --pol-schwach: #888888; --pol-grund: #222222;
+       --pol-blau: #56B4E9; --pol-orange-text: #E69F00; }
+.pol svg { width: 100%; height: auto; display: block; }
+.pol text { fill: var(--pol-text); font-size: 16px; }
+.pol .titel { font-weight: bold; font-size: 17px; }
+.pol .skala { font-size: 14px; }
+.pol .wert { font-weight: bold; text-anchor: middle; }
+.pol .skala, .pol .wert { paint-order: stroke; stroke: var(--pol-grund); stroke-width: 4px; }
+.pol-bedienung { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+                 justify-content: center; margin-top: .5rem; }
+.pol-bedienung label { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.pol-werte { text-align: center; margin-top: .5rem; font-variant-numeric: tabular-nums; }
+</style>
+<svg viewbox="0 0 660 350" role="img" aria-label="Drei Zahlenstrahlen untereinander. Oben die Wahrscheinlichkeit von 0 bis 1. Ein Pfeil, p geteilt durch 1 minus p, führt zu den Odds von 0 bis plus unendlich. Ein zweiter Pfeil, der Logarithmus der Odds, führt zum Logit von minus unendlich bis plus unendlich. Die Wahrscheinlichkeiten 0.2, 0.5 und 0.8 werden zu den Odds 0.25, 1 und 4 und zu den Logits −1.39, 0 und 1.39."></svg>
+<div class="pol-bedienung">
+<button type="button" class="btn btn-primary btn-sm">Animation abspielen</button>
+<label>Blauer Punkt: p <input type="range" min="0.01" max="0.99" step="0.01" value="0.8"></label>
+</div>
+<div class="pol-werte"></div>
+</div>
+<script>
+(function () {
+  const box = document.getElementById("pol");
+  const svg = box.querySelector("svg");
+  const knopf = box.querySelector("button");
+  const regler = box.querySelector("input");
+  const werte = box.querySelector(".pol-werte");
+
+  // Geometrie: Mitte = 330 px; Odds und Logit nutzen dieselbe Einheit
+  const EINHEIT = 62, NULL_X = 180, MITTE = 330, LINKS = 22, RECHTS = 638;
+  const Y = [55, 180, 305];
+  const xVon = [
+    p => NULL_X + 300 * p,
+    p => NULL_X + EINHEIT * p / (1 - p),
+    p => MITTE + EINHEIT * Math.log(p / (1 - p))
+  ];
+  const klemme = x => Math.max(LINKS + 8, Math.min(RECHTS - 8, x));
+  const wertVon = [p => p, p => p / (1 - p), p => Math.log(p / (1 - p))];
+  const fmt = (x, d = 2) => {
+    const s = x.toFixed(d);
+    return Number(s) === 0 ? (0).toFixed(d) : s.replace("-", "−");
+  };
+
+  const punkte = [
+    { p: 0.2, farbe: "var(--pol-orange)", text: "var(--pol-orange-text)", form: "dreieck" },
+    { p: 0.5, farbe: "var(--pol-text)", text: "var(--pol-text)", form: "quadrat" },
+    { p: 0.8, farbe: "var(--pol-blau)", text: "var(--pol-blau)", form: "kreis" }
+  ];
+  const raster = Array.from({ length: 49 }, (_, i) => (i + 1) / 50);
+
+  const linie = (x1, y1, x2, y2, farbe, breite, extra = "") =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${farbe}" stroke-width="${breite}" ${extra}/>`;
+  const text = (x, y, s, klasse, extra = "") =>
+    `<text x="${x}" y="${y}" class="${klasse}" ${extra}>${s}</text>`;
+  const symbol = (q, x, y) =>
+    q.form === "kreis" ? `<circle cx="${x}" cy="${y}" r="7" fill="${q.farbe}"/>`
+    : q.form === "quadrat" ? `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="${q.farbe}"/>`
+    : `<path d="M${x} ${y - 8}L${x + 8} ${y + 6}L${x - 8} ${y + 6}Z" fill="${q.farbe}"/>`;
+
+  const T = "var(--pol-text)", S = "var(--pol-schwach)";
+  const spitze = 'marker-end="url(#pol-spitze)"';
+
+  function strahl(i) {
+    const y = Y[i];
+    let s = "", ticks;
+    if (i === 0) {
+      s += linie(xVon[0](0), y, xVon[0](1), y, T, 2);
+      s += linie(xVon[0](0), y - 9, xVon[0](0), y + 9, T, 2) + linie(xVon[0](1), y - 9, xVon[0](1), y + 9, T, 2);
+      ticks = [0, 0.5, 1].map(v => [xVon[0](v), v]);
+    } else if (i === 1) {
+      s += linie(NULL_X, y, RECHTS, y, T, 2, spitze) + linie(NULL_X, y - 9, NULL_X, y + 9, T, 2);
+      ticks = [0, 1, 2, 3, 4, 5, 6].map(v => [NULL_X + EINHEIT * v, v]);
+    } else {
+      s += linie(LINKS, y, RECHTS, y, T, 2, spitze + ' marker-start="url(#pol-spitze)"');
+      ticks = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(v => [MITTE + EINHEIT * v, v]);
+    }
+    for (const [x, v] of ticks)
+      s += linie(x, y, x, y + 6, T, 1) + text(x, y + 23, String(v).replace("-", "−"), "skala", 'text-anchor="middle"');
+    if (i > 0) s += text(RECHTS, y + 23, "+∞", "titel", 'text-anchor="end"');
+    if (i > 1) s += text(LINKS, y + 23, "−∞", "titel");
+    return s + text(LINKS - 8, y - 16, ["Wahrscheinlichkeit p", "Odds", "Logit"][i], "titel");
+  }
+
+  // u: Fortschritt; 0 = nur p, 1 = Odds erreicht, 2 = Logit erreicht
+  function zeichne(u) {
+    const sichtbar = v => Math.max(0, Math.min(1, v));
+    let s = `<defs><marker id="pol-spitze" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11"
+      markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${T}"/></marker>
+      <clipPath id="pol-rahmen"><rect x="${LINKS}" y="0" width="${RECHTS - LINKS}" height="350"/></clipPath></defs>`;
+
+    // Strahlen erst nach den Verbindungslinien anfügen, damit Zahlen lesbar bleiben
+    let strahlen = strahl(0);
+    [1, 2].forEach(i => {
+      const fortschritt = u - (i - 1);
+      if (fortschritt <= 0) return;
+      s += `<g opacity="${sichtbar(fortschritt * 4)}">`
+        + linie(45, Y[i - 1] + 36, 45, Y[i] - 38, T, 2.5, spitze)
+        + text(57, (Y[i - 1] + Y[i]) / 2 + 5, ["p / (1 − p)", "log(Odds)"][i - 1], "") + "</g>";
+      strahlen += `<g opacity="${sichtbar((fortschritt - 0.75) * 4)}">${strahl(i)}</g>`;
+    });
+
+    // Verbindungslinien und wandernde Strecke
+    [0, 1].forEach(i => {
+      const f = sichtbar(u - i);
+      if (f <= 0) return;
+      const y = Y[i] + f * (Y[i + 1] - Y[i]);
+      const xBei = p => xVon[i](p) + f * (xVon[i + 1](p) - xVon[i](p));
+      if (f < 1) {
+        const a = Math.max(LINKS, xBei(0.0001)), b = Math.min(RECHTS, xBei(0.9999));
+        s += '<g clip-path="url(#pol-rahmen)">' + linie(a, y, b, y, S, 2)
+          + raster.map(p => linie(xBei(p), y - 6, xBei(p), y + 6, S, 1.5)).join("") + "</g>";
+      }
+      for (const q of punkte) {
+        const x0 = klemme(xVon[i](q.p)), x1 = klemme(xVon[i + 1](q.p));
+        const x = x0 + f * (x1 - x0);
+        s += linie(x0, Y[i], x, y, q.farbe, 1.5, 'stroke-dasharray="5 4"');
+        if (f < 1) s += symbol(q, x, y);
+      }
+    });
+
+    s += strahlen;
+
+    // Punkte samt Werten auf den erreichten Strahlen
+    [0, 1, 2].filter(i => u >= i).forEach(i => {
+      const xBlau = klemme(xVon[i](punkte[2].p));
+      punkte.forEach((q, k) => {
+        const x = klemme(xVon[i](q.p));
+        if (k < 2 && Math.abs(x - xBlau) < 42) { s += symbol(q, x, Y[i]); return; }
+        s += symbol(q, x, Y[i])
+          + (x < xVon[i](q.p)  // jenseits der Skala: Punkt bleibt an der Pfeilspitze
+            ? text(RECHTS + 10, Y[i] - 14, fmt(wertVon[i](q.p)) + " →", "wert", `style="fill:${q.text};text-anchor:end"`)
+            : text(x, Y[i] - 14, fmt(wertVon[i](q.p)), "wert", `style="fill:${q.text}"`));
+      });
+    });
+    svg.innerHTML = s;
+  }
+
+  function schreibeWerte() {
+    const p = punkte[2].p;
+    werte.innerHTML = `p = <b>${fmt(p)}</b> &rarr; Odds = <b>${fmt(wertVon[1](p))}</b> &rarr; Logit = <b>${fmt(wertVon[2](p))}</b>`;
+  }
+
+  let lauf = null;
+  function stopp() { if (lauf !== null) cancelAnimationFrame(lauf); lauf = null; }
+  function abspielen() {
+    stopp();
+    const start = performance.now(), VOR = 700, DAUER = 2400, PAUSE = 1100;
+    const weich = v => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, v)))) / 2;
+    (function bild(jetzt) {
+      const t = jetzt - start - VOR;
+      const u = weich(t / DAUER) + weich((t - DAUER - PAUSE) / DAUER);
+      zeichne(u);
+      lauf = t < 2 * DAUER + PAUSE ? requestAnimationFrame(bild) : null;
+    })(start);
+  }
+
+  knopf.addEventListener("click", abspielen);
+  regler.addEventListener("input", () => {
+    stopp();
+    punkte[2].p = Number(regler.value);
+    schreibeWerte();
+    zeichne(2);
+  });
+
+  schreibeWerte();
+  zeichne(2);
+  // Einmal von selbst abspielen, sobald die Abbildung ins Bild kommt
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const beobachter = new IntersectionObserver(e => {
+      if (e.some(x => x.isIntersecting)) { beobachter.disconnect(); abspielen(); }
+    }, { threshold: 0.7 });
+    beobachter.observe(svg);
+  }
+})();
+</script>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-p-odds-logit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Abbildung&nbsp;12.2: Von der Wahrscheinlichkeit über die Odds zum Logit: Jeder Schritt hebt eine Grenze auf (Querstrich: Grenze; Pfeilspitze: unbegrenzt)
+</figcaption>
+</figure>
+</div>
+<p>Achten Sie auf die drei Beispielpunkte: Die Wahrscheinlichkeiten 0.2 und 0.8 liegen gleich weit von 0.5 entfernt. Bei den Odds geht diese Symmetrie verloren, denn alle Wahrscheinlichkeiten unter 0.5 drängen sich zwischen 0 und 1. Der Logarithmus stellt sie wieder her: Die Logits <span class="math inline">\(-1.39\)</span> und <span class="math inline">\(1.39\)</span> liegen gleich weit von 0 entfernt.</p>
 </section>
 <section id="und-zurück-die-logistische-funktion" class="level3" data-number="12.5.3">
 <h3 data-number="12.5.3" class="anchored" data-anchor-id="und-zurück-die-logistische-funktion"><span class="header-section-number">12.5.3</span> Und zurück: die logistische Funktion</h3>
@@ -1466,7 +1658,7 @@ Wichtig
 </figure>
 </div>
 </div>
-<p><a href="#tbl-logit" class="quarto-xref">Tabelle&nbsp;<span>12.3</span></a> und <a href="#fig-logit-kurve" class="quarto-xref">Abbildung&nbsp;<span>12.2</span></a> zeigen den Zusammenhang.</p>
+<p><a href="#tbl-logit" class="quarto-xref">Tabelle&nbsp;<span>12.3</span></a> und <a href="#fig-logit-kurve" class="quarto-xref">Abbildung&nbsp;<span>12.3</span></a> zeigen den Zusammenhang.</p>
 <div class="cell" data-layout-align="center">
 <div id="tbl-logit" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -1983,10 +2175,10 @@ Tabelle&nbsp;12.3: Wahrscheinlichkeit, Odds und Logit im Vergleich
 <div id="fig-logit-kurve" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="S-förmige Kurve: waagrecht der Logit von minus 6 bis 6, senkrecht die Wahrscheinlichkeit von 0 bis 1. Die Kurve verläuft links flach nahe 0, steigt in der Mitte steil an und nähert sich rechts der 1. Gestrichelte Linien markieren den Mittelpunkt beim Logit 0 und der Wahrscheinlichkeit 0.5.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-logit-kurve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="1070-logistische-regression_files/figure-html/fig-logit-kurve-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Abbildung&nbsp;12.2: Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1"><img src="1070-logistische-regression_files/figure-html/fig-logit-kurve-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="S-förmige Kurve: waagrecht der Logit von minus 6 bis 6, senkrecht die Wahrscheinlichkeit von 0 bis 1. Die Kurve verläuft links flach nahe 0, steigt in der Mitte steil an und nähert sich rechts der 1. Gestrichelte Linien markieren den Mittelpunkt beim Logit 0 und der Wahrscheinlichkeit 0.5."></a>
+<a href="1070-logistische-regression_files/figure-html/fig-logit-kurve-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Abbildung&nbsp;12.3: Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1"><img src="1070-logistische-regression_files/figure-html/fig-logit-kurve-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="S-förmige Kurve: waagrecht der Logit von minus 6 bis 6, senkrecht die Wahrscheinlichkeit von 0 bis 1. Die Kurve verläuft links flach nahe 0, steigt in der Mitte steil an und nähert sich rechts der 1. Gestrichelte Linien markieren den Mittelpunkt beim Logit 0 und der Wahrscheinlichkeit 0.5."></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-logit-kurve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Abbildung&nbsp;12.2: Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1
+Abbildung&nbsp;12.3: Die logistische Funktion übersetzt jeden Logit in eine Wahrscheinlichkeit zwischen 0 und 1
 </figcaption>
 </figure>
 </div>
@@ -2078,16 +2270,16 @@ Abbildung&nbsp;12.2: Die logistische Funktion übersetzt jeden Logit in eine Wah
 <div id="fig-prior-logit" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Zwei Histogramme der Wahrscheinlichkeit p von 0 bis 1. Links, bei Normal(0, 10), liegen hohe Säulen ganz am linken und rechten Rand, dazwischen ist fast nichts. Rechts, bei Normal(0, 1.5), verteilen sich die Säulen breit über den ganzen Bereich mit einem flachen Maximum in der Mitte.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prior-logit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="1070-logistische-regression_files/figure-html/fig-prior-logit-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Abbildung&nbsp;12.3: Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1"><img src="1070-logistische-regression_files/figure-html/fig-prior-logit-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Zwei Histogramme der Wahrscheinlichkeit p von 0 bis 1. Links, bei Normal(0, 10), liegen hohe Säulen ganz am linken und rechten Rand, dazwischen ist fast nichts. Rechts, bei Normal(0, 1.5), verteilen sich die Säulen breit über den ganzen Bereich mit einem flachen Maximum in der Mitte."></a>
+<a href="1070-logistische-regression_files/figure-html/fig-prior-logit-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Abbildung&nbsp;12.4: Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1"><img src="1070-logistische-regression_files/figure-html/fig-prior-logit-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Zwei Histogramme der Wahrscheinlichkeit p von 0 bis 1. Links, bei Normal(0, 10), liegen hohe Säulen ganz am linken und rechten Rand, dazwischen ist fast nichts. Rechts, bei Normal(0, 1.5), verteilen sich die Säulen breit über den ganzen Bereich mit einem flachen Maximum in der Mitte."></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prior-logit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Abbildung&nbsp;12.3: Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1
+Abbildung&nbsp;12.4: Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p><a href="#fig-prior-logit" class="quarto-xref">Abbildung&nbsp;<span>12.3</span></a> zeigt eine Überraschung: Die breite Priori-Verteilung ist alles andere als bescheiden. Sie behauptet, dass ein Pinguin mittleren Gewichts <em>fast sicher</em> ein Männchen oder <em>fast sicher</em> ein Weibchen ist: 70 % der Stichproben liegen unter 0.02 oder über 0.98. Bei der moderaten Priori-Verteilung sind es nur 1 %.</p>
+<p><a href="#fig-prior-logit" class="quarto-xref">Abbildung&nbsp;<span>12.4</span></a> zeigt eine Überraschung: Die breite Priori-Verteilung ist alles andere als bescheiden. Sie behauptet, dass ein Pinguin mittleren Gewichts <em>fast sicher</em> ein Männchen oder <em>fast sicher</em> ein Weibchen ist: 70 % der Stichproben liegen unter 0.02 oder über 0.98. Bei der moderaten Priori-Verteilung sind es nur 1 %.</p>
 <div class="callout callout-style-default callout-important callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2105,16 +2297,16 @@ Wichtig
 <section id="die-priori-verteilung-für-die-steigung" class="level3" data-number="12.7.2">
 <h3 data-number="12.7.2" class="anchored" data-anchor-id="die-priori-verteilung-für-die-steigung"><span class="header-section-number">12.7.2</span> Die Priori-Verteilung für die Steigung</h3>
 <p>Für <span class="math inline">\(\beta_1\)</span> gilt das Gleiche. Mit <span class="math inline">\(\operatorname{Normal}(0, 5)\)</span> halten wir Werte zwischen etwa <span class="math inline">\(-10\)</span> und <span class="math inline">\(10\)</span> für plausibel. Das klingt nach viel, aber die Einheit ist ein ganzes Kilogramm – bei Adelie-Pinguinen ein riesiger Unterschied. Auf 100 Gramm gerechnet sind es etwa <span class="math inline">\(\pm 1\)</span> auf der Logit-Skala. Da unsere Priori-Verteilung bei 0 zentriert ist, legt sie auch nicht fest, ob schwere Pinguine eher Männchen oder eher Weibchen sind.</p>
-<p><a href="#fig-prior-kurven" class="quarto-xref">Abbildung&nbsp;<span>12.4</span></a> zeigt je 50 Kurven, die vor dem Blick in die Daten denkbar sind (in der Überschrift steht jeweils zuerst die Priori-Verteilung für <span class="math inline">\(\beta_0\)</span>, dann die für <span class="math inline">\(\beta_1\)</span>). Mit breiten Prioris (links) springen die meisten Kurven schlagartig von 0 auf 1 oder umgekehrt, als gäbe es ein magisches Grenzgewicht. Mit unseren Prioris (rechts) sind sanfte wie steile, steigende wie fallende Kurven möglich.</p>
+<p><a href="#fig-prior-kurven" class="quarto-xref">Abbildung&nbsp;<span>12.5</span></a> zeigt je 50 Kurven, die vor dem Blick in die Daten denkbar sind (in der Überschrift steht jeweils zuerst die Priori-Verteilung für <span class="math inline">\(\beta_0\)</span>, dann die für <span class="math inline">\(\beta_1\)</span>). Mit breiten Prioris (links) springen die meisten Kurven schlagartig von 0 auf 1 oder umgekehrt, als gäbe es ein magisches Grenzgewicht. Mit unseren Prioris (rechts) sind sanfte wie steile, steigende wie fallende Kurven möglich.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-prior-kurven" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Zwei Diagramme mit je 50 dünnen grauen Kurven: waagrecht das Gewicht von etwa 2.8 bis 4.8 Kilogramm, senkrecht die Wahrscheinlichkeit für ein Männchen. Links, bei breiten Prioris, sind die meisten Kurven fast senkrechte Stufen zwischen 0 und 1. Rechts, bei moderaten Prioris, verlaufen viele Kurven sanfter, steigend oder fallend.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prior-kurven-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="1070-logistische-regression_files/figure-html/fig-prior-kurven-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Abbildung&nbsp;12.4: Je 50 Kurven aus den Priori-Verteilungen: Breite Prioris erwarten schlagartige Sprünge, moderate Prioris lassen viele Verläufe zu"><img src="1070-logistische-regression_files/figure-html/fig-prior-kurven-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Zwei Diagramme mit je 50 dünnen grauen Kurven: waagrecht das Gewicht von etwa 2.8 bis 4.8 Kilogramm, senkrecht die Wahrscheinlichkeit für ein Männchen. Links, bei breiten Prioris, sind die meisten Kurven fast senkrechte Stufen zwischen 0 und 1. Rechts, bei moderaten Prioris, verlaufen viele Kurven sanfter, steigend oder fallend."></a>
+<a href="1070-logistische-regression_files/figure-html/fig-prior-kurven-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Abbildung&nbsp;12.5: Je 50 Kurven aus den Priori-Verteilungen: Breite Prioris erwarten schlagartige Sprünge, moderate Prioris lassen viele Verläufe zu"><img src="1070-logistische-regression_files/figure-html/fig-prior-kurven-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Zwei Diagramme mit je 50 dünnen grauen Kurven: waagrecht das Gewicht von etwa 2.8 bis 4.8 Kilogramm, senkrecht die Wahrscheinlichkeit für ein Männchen. Links, bei breiten Prioris, sind die meisten Kurven fast senkrechte Stufen zwischen 0 und 1. Rechts, bei moderaten Prioris, verlaufen viele Kurven sanfter, steigend oder fallend."></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prior-kurven-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Abbildung&nbsp;12.4: Je 50 Kurven aus den Priori-Verteilungen: Breite Prioris erwarten schlagartige Sprünge, moderate Prioris lassen viele Verläufe zu
+Abbildung&nbsp;12.5: Je 50 Kurven aus den Priori-Verteilungen: Breite Prioris erwarten schlagartige Sprünge, moderate Prioris lassen viele Verläufe zu
 </figcaption>
 </figure>
 </div>
@@ -2756,16 +2948,16 @@ Tabelle&nbsp;12.5: Geschätzte Wahrscheinlichkeit, dass ein Adelie-Pinguin ein M
 </figure>
 </div>
 </div>
-<p><a href="#fig-sex-masse" class="quarto-xref">Abbildung&nbsp;<span>12.5</span></a> zeigt die Vorhersagen für alle Gewichte. Aus der Geraden ist eine S-Kurve geworden, die den erlaubten Bereich nie verlässt. Die Rauten zeigen den tatsächlichen Anteil der Männchen in Gewichtsklassen von je 250 Gramm: Die Kurve trifft sie recht gut.</p>
+<p><a href="#fig-sex-masse" class="quarto-xref">Abbildung&nbsp;<span>12.6</span></a> zeigt die Vorhersagen für alle Gewichte. Aus der Geraden ist eine S-Kurve geworden, die den erlaubten Bereich nie verlässt. Die Rauten zeigen den tatsächlichen Anteil der Männchen in Gewichtsklassen von je 250 Gramm: Die Kurve trifft sie recht gut.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-sex-masse" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht, Punkte in zwei Bändern bei 0 und 1. Eine blaue S-Kurve mit schmalem Band steigt von nahe 0 bei 3 Kilogramm auf nahe 1 bei 4.5 Kilogramm und kreuzt 0.5 bei etwa 3.7 Kilogramm. Orange Rauten mit den beobachteten Anteilen liegen nahe an der Kurve.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sex-masse-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="1070-logistische-regression_files/figure-html/fig-sex-masse-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Abbildung&nbsp;12.5: Die logistische Regression bleibt zwischen 0 und 1 und passt zu den beobachteten Anteilen (Rauten: Anteil der Männchen pro Gewichtsklasse; Band: 95-%-Intervall)"><img src="1070-logistische-regression_files/figure-html/fig-sex-masse-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht, Punkte in zwei Bändern bei 0 und 1. Eine blaue S-Kurve mit schmalem Band steigt von nahe 0 bei 3 Kilogramm auf nahe 1 bei 4.5 Kilogramm und kreuzt 0.5 bei etwa 3.7 Kilogramm. Orange Rauten mit den beobachteten Anteilen liegen nahe an der Kurve."></a>
+<a href="1070-logistische-regression_files/figure-html/fig-sex-masse-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Abbildung&nbsp;12.6: Die logistische Regression bleibt zwischen 0 und 1 und passt zu den beobachteten Anteilen (Rauten: Anteil der Männchen pro Gewichtsklasse; Band: 95-%-Intervall)"><img src="1070-logistische-regression_files/figure-html/fig-sex-masse-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Streudiagramm: Gewicht der Adelie-Pinguine gegen Geschlecht, Punkte in zwei Bändern bei 0 und 1. Eine blaue S-Kurve mit schmalem Band steigt von nahe 0 bei 3 Kilogramm auf nahe 1 bei 4.5 Kilogramm und kreuzt 0.5 bei etwa 3.7 Kilogramm. Orange Rauten mit den beobachteten Anteilen liegen nahe an der Kurve."></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sex-masse-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Abbildung&nbsp;12.5: Die logistische Regression bleibt zwischen 0 und 1 und passt zu den beobachteten Anteilen (Rauten: Anteil der Männchen pro Gewichtsklasse; Band: 95-%-Intervall)
+Abbildung&nbsp;12.6: Die logistische Regression bleibt zwischen 0 und 1 und passt zu den beobachteten Anteilen (Rauten: Anteil der Männchen pro Gewichtsklasse; Band: 95-%-Intervall)
 </figcaption>
 </figure>
 </div>
@@ -3606,16 +3798,16 @@ Tabelle&nbsp;12.8: Parameter von m_sex_art (auf der Logit-Skala); Referenzgruppe
 </div>
 <p>Jetzt ist der Koeffizient des Gewichts wieder groß, s. <a href="#tbl-m-sex-art" class="quarto-xref">Tabelle&nbsp;<span>12.8</span></a>. <em>Innerhalb</em> einer Art ist das Gewicht also sehr aufschlussreich.</p>
 <p>Der Koeffizient für Gentoo ist mit −9.6 stark negativ. Heißt das, unter den Gentoo-Pinguinen gibt es kaum Männchen? Nein! Der Koeffizient vergleicht Pinguine <em>gleichen Gewichts</em>. Ein Gentoo-Pinguin mit 3.7 kg wäre für seine Art ein Leichtgewicht und daher fast sicher ein Weibchen; ein Adelie-Pinguin mit 3.7 kg liegt genau im Mittelfeld.</p>
-<p><a href="#fig-sex-art" class="quarto-xref">Abbildung&nbsp;<span>12.6</span></a> macht das anschaulich: Alle drei Kurven haben dieselbe Form, aber die Kurve der Gentoo ist nach rechts verschoben. Wiegt ein Pinguin 4.5 kg, so ist er als Adelie fast sicher ein Männchen (<span class="math inline">\(p \approx 0.997\)</span>), als Gentoo nur mit einer Wahrscheinlichkeit von etwa 2 %.</p>
+<p><a href="#fig-sex-art" class="quarto-xref">Abbildung&nbsp;<span>12.7</span></a> macht das anschaulich: Alle drei Kurven haben dieselbe Form, aber die Kurve der Gentoo ist nach rechts verschoben. Wiegt ein Pinguin 4.5 kg, so ist er als Adelie fast sicher ein Männchen (<span class="math inline">\(p \approx 0.997\)</span>), als Gentoo nur mit einer Wahrscheinlichkeit von etwa 2 %.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-sex-art" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Drei S-Kurven der Wahrscheinlichkeit für ein Männchen in Abhängigkeit vom Gewicht, je eine pro Pinguinart. Die Kurven für Adelie (orange) und Chinstrap (blau) liegen fast übereinander und kreuzen 0.5 bei etwa 3.7 Kilogramm. Die Kurve für Gentoo (grün) liegt weit rechts und kreuzt 0.5 bei etwa 5 Kilogramm. Eine gestrichelte senkrechte Linie bei 4.5 Kilogramm trifft Adelie und Chinstrap nahe 1 und Gentoo nahe 0.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sex-art-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="1070-logistische-regression_files/figure-html/fig-sex-art-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Abbildung&nbsp;12.6: 4.5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig"><img src="1070-logistische-regression_files/figure-html/fig-sex-art-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Drei S-Kurven der Wahrscheinlichkeit für ein Männchen in Abhängigkeit vom Gewicht, je eine pro Pinguinart. Die Kurven für Adelie (orange) und Chinstrap (blau) liegen fast übereinander und kreuzen 0.5 bei etwa 3.7 Kilogramm. Die Kurve für Gentoo (grün) liegt weit rechts und kreuzt 0.5 bei etwa 5 Kilogramm. Eine gestrichelte senkrechte Linie bei 4.5 Kilogramm trifft Adelie und Chinstrap nahe 1 und Gentoo nahe 0."></a>
+<a href="1070-logistische-regression_files/figure-html/fig-sex-art-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Abbildung&nbsp;12.7: 4.5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig"><img src="1070-logistische-regression_files/figure-html/fig-sex-art-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%" alt="Drei S-Kurven der Wahrscheinlichkeit für ein Männchen in Abhängigkeit vom Gewicht, je eine pro Pinguinart. Die Kurven für Adelie (orange) und Chinstrap (blau) liegen fast übereinander und kreuzen 0.5 bei etwa 3.7 Kilogramm. Die Kurve für Gentoo (grün) liegt weit rechts und kreuzt 0.5 bei etwa 5 Kilogramm. Eine gestrichelte senkrechte Linie bei 4.5 Kilogramm trifft Adelie und Chinstrap nahe 1 und Gentoo nahe 0."></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sex-art-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Abbildung&nbsp;12.6: 4.5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig
+Abbildung&nbsp;12.7: 4.5 kg sind für einen Adelie-Pinguin viel und für einen Gentoo wenig: Erst mit der Art wird das Gewicht aussagekräftig
 </figcaption>
 </figure>
 </div>
@@ -3911,12 +4103,12 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Ein verallgemeinertes lineares Modell (GLM) besteht aus drei Bausteinen: einer Verteilung für die AV, einem linearen Prädiktor und einer Linkfunktion. Welche Aufgabe hat die <em>Linkfunktion</em> in der logistischen Regression?</p>
-<div id="webex-8cb55b6260275d0b339fe2c749ad78f2" class="webex-radiogroup" data-answer="Y1NOBBlSGgIaAG8=">
-<label><input type="radio" autocomplete="off" name="8cb55b6260275d0b339fe2c749ad78f2"><span>Sie gibt an, wie die UV verrechnet werden, nämlich als gewichtete Summe <span class="math inline">\(\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots\)</span></span></label><label><input type="radio" autocomplete="off" name="8cb55b6260275d0b339fe2c749ad78f2"><span>Sie verbindet die Trefferwahrscheinlichkeit <span class="math inline">\(p_i\)</span>, die nur zwischen 0 und 1 liegen darf, mit dem linearen Prädiktor, der jeden reellen Wert annehmen kann: <span class="math inline">\(\operatorname{logit}(p_i) = \beta_0 + \beta_1 x_i\)</span>.</span></label><label><input type="radio" autocomplete="off" name="8cb55b6260275d0b339fe2c749ad78f2"><span>Sie bestimmt die Streuung <span class="math inline">\(\sigma\)</span> der Daten um die vorhergesagte Kurve.</span></label><label><input type="radio" autocomplete="off" name="8cb55b6260275d0b339fe2c749ad78f2"><span>Sie legt fest, aus welcher Verteilung die AV stammt; in der logistischen Regression ist das die Binomialverteilung.</span></label><label><input type="radio" autocomplete="off" name="8cb55b6260275d0b339fe2c749ad78f2"><span>Sie wandelt die binäre AV vor der Analyse in eine metrische Variable um, sodass man danach ein gewöhnliches lineares Modell mit Normalverteilung rechnen kann.</span></label>
+<div id="webex-077afa29d6a92023f958f5b49489ff03" class="webex-radiogroup" data-answer="awcbUEpRHglIBjw=">
+<label><input type="radio" autocomplete="off" name="077afa29d6a92023f958f5b49489ff03"><span>Sie gibt an, wie die UV verrechnet werden, nämlich als gewichtete Summe <span class="math inline">\(\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots\)</span></span></label><label><input type="radio" autocomplete="off" name="077afa29d6a92023f958f5b49489ff03"><span>Sie verbindet die auf 0 bis 1 begrenzte Wahrscheinlichkeit <span class="math inline">\(p_i\)</span> mit dem unbegrenzten linearen Prädiktor.</span></label><label><input type="radio" autocomplete="off" name="077afa29d6a92023f958f5b49489ff03"><span>Sie bestimmt die Streuung <span class="math inline">\(\sigma\)</span> der Daten um die vorhergesagte Kurve.</span></label><label><input type="radio" autocomplete="off" name="077afa29d6a92023f958f5b49489ff03"><span>Sie legt fest, aus welcher Verteilung die AV stammt; in der logistischen Regression ist das die Binomialverteilung.</span></label><label><input type="radio" autocomplete="off" name="077afa29d6a92023f958f5b49489ff03"><span>Sie wandelt die binäre AV vor der Analyse in eine metrische Variable um, sodass man danach ein gewöhnliches lineares Modell mit Normalverteilung rechnen kann.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Die Linkfunktion <span class="math inline">\(f\)</span> verbindet einen Parameter der Verteilung – hier die Trefferwahrscheinlichkeit <span class="math inline">\(p_i\)</span> – mit dem linearen Prädiktor: <span class="math inline">\(f(p_i) = \beta_0 + \beta_1 x_i\)</span>. Da eine Wahrscheinlichkeit nur Werte zwischen 0 und 1 annehmen darf, der lineare Prädiktor aber jeden reellen Wert, braucht es eine Übersetzung. Der Logit <span class="math inline">\(\log\frac{p}{1-p}\)</span> bildet das Intervall von 0 bis 1 auf alle reellen Zahlen ab; seine Umkehrfunktion, die logistische Funktion, übersetzt zurück. Richtig ist also „Sie verbindet die Trefferwahrscheinlichkeit <span class="math inline">\(p_i\)</span>, die nur zwischen 0 und 1 liegen darf, mit dem linearen Prädiktor, der jeden reellen Wert annehmen kann: <span class="math inline">\(\operatorname{logit}(p_i) = \beta_0 + \beta_1 x_i\)</span>“.</p>
+<p>Die Linkfunktion <span class="math inline">\(f\)</span> verbindet einen Parameter der Verteilung – hier die Trefferwahrscheinlichkeit <span class="math inline">\(p_i\)</span> – mit dem linearen Prädiktor: <span class="math inline">\(f(p_i) = \beta_0 + \beta_1 x_i\)</span>. Da eine Wahrscheinlichkeit nur Werte zwischen 0 und 1 annehmen darf, der lineare Prädiktor aber jeden reellen Wert, braucht es eine Übersetzung. Der Logit <span class="math inline">\(\log\frac{p}{1-p}\)</span> bildet das Intervall von 0 bis 1 auf alle reellen Zahlen ab; seine Umkehrfunktion, die logistische Funktion, übersetzt zurück. Richtig ist also: Sie verbindet die Trefferwahrscheinlichkeit <span class="math inline">\(p_i\)</span>, die nur zwischen 0 und 1 liegen darf, mit dem linearen Prädiktor, der jeden reellen Wert annehmen kann: <span class="math inline">\(\operatorname{logit}(p_i) = \beta_0 + \beta_1 x_i\)</span>.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
 <li>„Sie legt fest, aus welcher Verteilung die AV stammt; in der logistischen Regression ist das die Binomialverteilung“ beschreibt Baustein 1 (die Verteilung der AV), nicht die Linkfunktion. Beide werden leicht verwechselt, weil sie im GLM gemeinsam ausgetauscht werden.</li>
@@ -3937,12 +4129,12 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Die Begriffe <em>allgemeines lineares Modell</em> (engl. <em>general linear model</em>) und <em>verallgemeinertes lineares Modell</em> (engl. <em>generalized linear model</em>, GLM) klingen fast gleich. Welche Aussage über ihr Verhältnis ist korrekt?</p>
-<div id="webex-2959aa4a73e70109b8ccd4e58b37af9f" class="webex-radiogroup" data-answer="aQgZCU1RGFEbAzg=">
-<label><input type="radio" autocomplete="off" name="2959aa4a73e70109b8ccd4e58b37af9f"><span>Das allgemeine lineare Modell ist ein Spezialfall des GLM, nämlich derjenige mit normalverteilter AV und der Identität als Linkfunktion.</span></label><label><input type="radio" autocomplete="off" name="2959aa4a73e70109b8ccd4e58b37af9f"><span>Das GLM ist ein Spezialfall des allgemeinen linearen Modells, nämlich derjenige mit binärer AV.</span></label><label><input type="radio" autocomplete="off" name="2959aa4a73e70109b8ccd4e58b37af9f"><span>Das GLM verzichtet auf den linearen Prädiktor und ersetzt ihn durch eine S-förmige Kurve.</span></label><label><input type="radio" autocomplete="off" name="2959aa4a73e70109b8ccd4e58b37af9f"><span>Beide Begriffe bezeichnen dasselbe Modell; “verallgemeinert” ist nur die modernere Bezeichnung.</span></label><label><input type="radio" autocomplete="off" name="2959aa4a73e70109b8ccd4e58b37af9f"><span>Das allgemeine lineare Modell erlaubt nur metrische UV; das GLM erlaubt zusätzlich nominale UV wie Gruppen.</span></label>
+<div id="webex-fb410632eeda7f49b600776a8eb91890" class="webex-radiogroup" data-answer="PVMYARwGHwJJVTk=">
+<label><input type="radio" autocomplete="off" name="fb410632eeda7f49b600776a8eb91890"><span>Das allgemeine lineare Modell ist der Spezialfall des GLM mit normalverteilter AV und Identität als Link.</span></label><label><input type="radio" autocomplete="off" name="fb410632eeda7f49b600776a8eb91890"><span>Das GLM ist ein Spezialfall des allgemeinen linearen Modells, nämlich derjenige mit binärer AV.</span></label><label><input type="radio" autocomplete="off" name="fb410632eeda7f49b600776a8eb91890"><span>Das GLM verzichtet auf den linearen Prädiktor und ersetzt ihn durch eine S-förmige Kurve.</span></label><label><input type="radio" autocomplete="off" name="fb410632eeda7f49b600776a8eb91890"><span>Beide Begriffe bezeichnen dasselbe Modell; “verallgemeinert” ist nur die modernere Bezeichnung.</span></label><label><input type="radio" autocomplete="off" name="fb410632eeda7f49b600776a8eb91890"><span>Das allgemeine lineare Modell erlaubt nur metrische UV; das GLM erlaubt zusätzlich nominale UV wie Gruppen.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Das <em>allgemeine</em> lineare Modell hat eine normalverteilte AV, <span class="math inline">\(y_i \sim \operatorname{Normal}(\mu_i, \sigma)\)</span>, und setzt den Mittelwert direkt mit dem linearen Prädiktor gleich, <span class="math inline">\(\mu_i = \beta_0 + \beta_1 x_{1i} + \ldots\)</span> (Linkfunktion: Identität). Das <em>verallgemeinerte</em> lineare Modell erlaubt, Verteilung und Linkfunktion auszutauschen, z. B. Binomialverteilung mit Logit (logistische Regression) oder Poisson-Verteilung mit Log. Das allgemeine lineare Modell ist darin der Spezialfall mit Normalverteilung und Identität. Richtig ist also „Das allgemeine lineare Modell ist ein Spezialfall des GLM, nämlich derjenige mit normalverteilter AV und der Identität als Linkfunktion“.</p>
+<p>Das <em>allgemeine</em> lineare Modell hat eine normalverteilte AV, <span class="math inline">\(y_i \sim \operatorname{Normal}(\mu_i, \sigma)\)</span>, und setzt den Mittelwert direkt mit dem linearen Prädiktor gleich, <span class="math inline">\(\mu_i = \beta_0 + \beta_1 x_{1i} + \ldots\)</span> (Linkfunktion: Identität). Das <em>verallgemeinerte</em> lineare Modell erlaubt, Verteilung und Linkfunktion auszutauschen, z. B. Binomialverteilung mit Logit (logistische Regression) oder Poisson-Verteilung mit Log. Das allgemeine lineare Modell ist darin der Spezialfall mit Normalverteilung und Identität. Richtig ist also: Das allgemeine lineare Modell ist ein Spezialfall des GLM, nämlich derjenige mit normalverteilter AV und der Identität als Linkfunktion.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
 <li>„Das GLM ist ein Spezialfall des allgemeinen linearen Modells, nämlich derjenige mit binärer AV“ dreht die Beziehung um: Das GLM ist der Oberbegriff, nicht der Spezialfall. Die logistische Regression ist ein (anderer) Spezialfall des GLM, aber kein Spezialfall des allgemeinen linearen Modells, denn dieses setzt eine Normalverteilung voraus.</li>
@@ -3963,8 +4155,8 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Die Wahrscheinlichkeit, dass eine Kundin nach einer Probefahrt ein Auto kauft, beträgt <span class="math inline">\(p = 0.9\)</span>. Wie groß ist der <em>Logit</em> dieser Wahrscheinlichkeit (gerundet auf zwei Dezimalstellen)?</p>
-<div id="webex-a6251d5f6c6bc31cbf7a6d7a8c2c98a5" class="webex-radiogroup" data-answer="OgYeBR1UGVcaU2s=">
-<label><input type="radio" autocomplete="off" name="a6251d5f6c6bc31cbf7a6d7a8c2c98a5"><span><span class="math inline">\(\log(0.9) \approx -0.11\)</span></span></label><label><input type="radio" autocomplete="off" name="a6251d5f6c6bc31cbf7a6d7a8c2c98a5"><span><span class="math inline">\(\log_{10}(9) \approx 0.95\)</span></span></label><label><input type="radio" autocomplete="off" name="a6251d5f6c6bc31cbf7a6d7a8c2c98a5"><span><span class="math inline">\(\log\left(\dfrac{0.1}{0.9}\right) \approx -2.20\)</span></span></label><label><input type="radio" autocomplete="off" name="a6251d5f6c6bc31cbf7a6d7a8c2c98a5"><span><span class="math inline">\(\log(9) \approx 2.20\)</span></span></label><label><input type="radio" autocomplete="off" name="a6251d5f6c6bc31cbf7a6d7a8c2c98a5"><span><span class="math inline">\(9\)</span></span></label>
+<div id="webex-24e7598c8290f5aa5b6c9154b432eec6" class="webex-radiogroup" data-answer="aQRJBxkJFFIUAmQ=">
+<label><input type="radio" autocomplete="off" name="24e7598c8290f5aa5b6c9154b432eec6"><span><span class="math inline">\(\log(0.9) \approx -0.11\)</span></span></label><label><input type="radio" autocomplete="off" name="24e7598c8290f5aa5b6c9154b432eec6"><span><span class="math inline">\(\log_{10}(9) \approx 0.95\)</span></span></label><label><input type="radio" autocomplete="off" name="24e7598c8290f5aa5b6c9154b432eec6"><span><span class="math inline">\(\log\left(\dfrac{0.1}{0.9}\right) \approx -2.20\)</span></span></label><label><input type="radio" autocomplete="off" name="24e7598c8290f5aa5b6c9154b432eec6"><span><span class="math inline">\(\log(9) \approx 2.20\)</span></span></label><label><input type="radio" autocomplete="off" name="24e7598c8290f5aa5b6c9154b432eec6"><span><span class="math inline">\(9\)</span></span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -3994,8 +4186,8 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Eine logistische Regression sagt für eine Studentin einen Logit von <span class="math inline">\(L = 1.5\)</span> für das Bestehen der Klausur vorher. Wie groß ist die vorhergesagte Wahrscheinlichkeit, dass sie besteht (gerundet)?</p>
-<div id="webex-09a55aab5dd85687aa3ae25a8f7557a3" class="webex-radiogroup" data-answer="awlNBBlRTVIZVDk=">
-<label><input type="radio" autocomplete="off" name="09a55aab5dd85687aa3ae25a8f7557a3"><span><span class="math inline">\(\dfrac{1}{1 + e^{1.5}} \approx 0.18\)</span></span></label><label><input type="radio" autocomplete="off" name="09a55aab5dd85687aa3ae25a8f7557a3"><span><span class="math inline">\(\dfrac{e^{1.5}}{1 + e^{1.5}} \approx 0.82\)</span></span></label><label><input type="radio" autocomplete="off" name="09a55aab5dd85687aa3ae25a8f7557a3"><span><span class="math inline">\(\dfrac{1.5}{4} \approx 0.38\)</span></span></label><label><input type="radio" autocomplete="off" name="09a55aab5dd85687aa3ae25a8f7557a3"><span><span class="math inline">\(0.5 + \dfrac{1.5}{4} \approx 0.88\)</span></span></label><label><input type="radio" autocomplete="off" name="09a55aab5dd85687aa3ae25a8f7557a3"><span><span class="math inline">\(e^{1.5} \approx 4.48\)</span></span></label>
+<div id="webex-c28ff3922b3f042889bcd59d0c71fc66" class="webex-radiogroup" data-answer="OAIUV0oDFQIeUm4=">
+<label><input type="radio" autocomplete="off" name="c28ff3922b3f042889bcd59d0c71fc66"><span><span class="math inline">\(\dfrac{1}{1 + e^{1.5}} \approx 0.18\)</span></span></label><label><input type="radio" autocomplete="off" name="c28ff3922b3f042889bcd59d0c71fc66"><span><span class="math inline">\(\dfrac{e^{1.5}}{1 + e^{1.5}} \approx 0.82\)</span></span></label><label><input type="radio" autocomplete="off" name="c28ff3922b3f042889bcd59d0c71fc66"><span><span class="math inline">\(\dfrac{1.5}{4} \approx 0.38\)</span></span></label><label><input type="radio" autocomplete="off" name="c28ff3922b3f042889bcd59d0c71fc66"><span><span class="math inline">\(0.5 + \dfrac{1.5}{4} \approx 0.88\)</span></span></label><label><input type="radio" autocomplete="off" name="c28ff3922b3f042889bcd59d0c71fc66"><span><span class="math inline">\(e^{1.5} \approx 4.48\)</span></span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -4030,8 +4222,8 @@ Vorsicht
 \beta_1, \beta_2 &amp;\sim \operatorname{Normal}(0, 1)
 \end{aligned}
 \]</span></p>
-<div id="webex-e4f51a1a2ff61b10948893495ffcb2c1" class="webex-radiogroup" data-answer="PgRKBB1RHVEeVjs=">
-<label><input type="radio" autocomplete="off" name="e4f51a1a2ff61b10948893495ffcb2c1"><span>1</span></label><label><input type="radio" autocomplete="off" name="e4f51a1a2ff61b10948893495ffcb2c1"><span>3</span></label><label><input type="radio" autocomplete="off" name="e4f51a1a2ff61b10948893495ffcb2c1"><span>2</span></label><label><input type="radio" autocomplete="off" name="e4f51a1a2ff61b10948893495ffcb2c1"><span>4</span></label><label><input type="radio" autocomplete="off" name="e4f51a1a2ff61b10948893495ffcb2c1"><span>5</span></label>
+<div id="webex-578837fe52f216444563629b62ca208f" class="webex-radiogroup" data-answer="bgcUCR8HSlUZAjs=">
+<label><input type="radio" autocomplete="off" name="578837fe52f216444563629b62ca208f"><span>1</span></label><label><input type="radio" autocomplete="off" name="578837fe52f216444563629b62ca208f"><span>3</span></label><label><input type="radio" autocomplete="off" name="578837fe52f216444563629b62ca208f"><span>2</span></label><label><input type="radio" autocomplete="off" name="578837fe52f216444563629b62ca208f"><span>4</span></label><label><input type="radio" autocomplete="off" name="578837fe52f216444563629b62ca208f"><span>5</span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -4057,8 +4249,8 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Für den Achsenabschnitt <span class="math inline">\(\beta_0\)</span> einer logistischen Regression schlägt jemand die Priori-Verteilung <span class="math inline">\(\operatorname{Normal}(0, 10)\)</span> vor, “weil eine breite Priori-Verteilung bescheiden ist und wenig Vorwissen behauptet”. Was spricht dagegen?</p>
-<div id="webex-d0e0387b97a5789dcddffb1f334ec149" class="webex-radiogroup" data-answer="PwBJAB8IG1IVBjw=">
-<label><input type="radio" autocomplete="off" name="d0e0387b97a5789dcddffb1f334ec149"><span>Gar nichts: Eine auf der Logit-Skala breite Priori-Verteilung ist auch auf der Skala der Wahrscheinlichkeit ungefähr gleichverteilt zwischen 0 und 1.</span></label><label><input type="radio" autocomplete="off" name="d0e0387b97a5789dcddffb1f334ec149"><span>Eine Standardabweichung von 10 erlaubt negative Werte für <span class="math inline">\(\beta_0\)</span>; diese würden zu negativen Wahrscheinlichkeiten führen.</span></label><label><input type="radio" autocomplete="off" name="d0e0387b97a5789dcddffb1f334ec149"><span>Mit <span class="math inline">\(\operatorname{Normal}(0, 10)\)</span> häufen sich die Wahrscheinlichkeiten um 0.5; die Priori-Verteilung ist also viel zu eng.</span></label><label><input type="radio" autocomplete="off" name="d0e0387b97a5789dcddffb1f334ec149"><span>Breite Priori-Verteilungen sind in logistischen Regressionen nicht erlaubt, weil <code>stan_glm()</code> mit <code>family = binomial()</code> nur Standardabweichungen bis 2.5 akzeptiert.</span></label><label><input type="radio" autocomplete="off" name="d0e0387b97a5789dcddffb1f334ec149"><span>Rechnet man Werte aus <span class="math inline">\(\operatorname{Normal}(0, 10)\)</span> mit der logistischen Funktion in Wahrscheinlichkeiten um, häufen sie sich nahe 0 und nahe 1. Die Priori-Verteilung behauptet also, das Ereignis sei fast sicher oder fast unmöglich.</span></label>
+<div id="webex-99e4a4461984e35f6df7d7c7724e9e75" class="webex-radiogroup" data-answer="YglJBE0EGAYdCGU=">
+<label><input type="radio" autocomplete="off" name="99e4a4461984e35f6df7d7c7724e9e75"><span>Gar nichts: Eine auf der Logit-Skala breite Priori-Verteilung ist auch auf der Skala der Wahrscheinlichkeit ungefähr gleichverteilt zwischen 0 und 1.</span></label><label><input type="radio" autocomplete="off" name="99e4a4461984e35f6df7d7c7724e9e75"><span>Eine Standardabweichung von 10 erlaubt negative Werte für <span class="math inline">\(\beta_0\)</span>; diese würden zu negativen Wahrscheinlichkeiten führen.</span></label><label><input type="radio" autocomplete="off" name="99e4a4461984e35f6df7d7c7724e9e75"><span>Mit <span class="math inline">\(\operatorname{Normal}(0, 10)\)</span> häufen sich die Wahrscheinlichkeiten um 0.5; die Priori-Verteilung ist also viel zu eng.</span></label><label><input type="radio" autocomplete="off" name="99e4a4461984e35f6df7d7c7724e9e75"><span>Breite Priori-Verteilungen sind in logistischen Regressionen nicht erlaubt, weil <code>stan_glm()</code> mit <code>family = binomial()</code> nur Standardabweichungen bis 2.5 akzeptiert.</span></label><label><input type="radio" autocomplete="off" name="99e4a4461984e35f6df7d7c7724e9e75"><span>Die Wahrscheinlichkeiten häufen sich nahe 0 und nahe 1; das Ereignis gilt vorab also als fast sicher oder fast unmöglich.</span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -4085,8 +4277,8 @@ Vorsicht
 <p>Eine logistische Regression sagt vorher, ob eine Studentin eine Klausur besteht. Die UV <span class="math inline">\(x\)</span> ist die Lernzeit in Stunden pro Woche. Die Punktschätzer lauten:</p>
 <p><span class="math display">\[\operatorname{logit}(p) = -2 + 0.8 \cdot x\]</span></p>
 <p>Ab welcher Lernzeit ist Bestehen laut Modell wahrscheinlicher als Durchfallen?</p>
-<div id="webex-1dc8e84790e3286b6e76cd138496d0e1" class="webex-radiogroup" data-answer="alRPCEkJGAcVADg=">
-<label><input type="radio" autocomplete="off" name="1dc8e84790e3286b6e76cd138496d0e1"><span>Ab <span class="math inline">\(x = 3.125\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="1dc8e84790e3286b6e76cd138496d0e1"><span>Ab <span class="math inline">\(x = 0\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="1dc8e84790e3286b6e76cd138496d0e1"><span>Ab <span class="math inline">\(x = 2.5\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="1dc8e84790e3286b6e76cd138496d0e1"><span>Ab <span class="math inline">\(x = -2.5\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="1dc8e84790e3286b6e76cd138496d0e1"><span>Ab <span class="math inline">\(x = 0.4\)</span> Stunden</span></label>
+<div id="webex-9012a4782e874076d0288efdbd6c40fd" class="webex-radiogroup" data-answer="YgAdAk0FGwgeVWU=">
+<label><input type="radio" autocomplete="off" name="9012a4782e874076d0288efdbd6c40fd"><span>Ab <span class="math inline">\(x = 3.125\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="9012a4782e874076d0288efdbd6c40fd"><span>Ab <span class="math inline">\(x = 0\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="9012a4782e874076d0288efdbd6c40fd"><span>Ab <span class="math inline">\(x = 2.5\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="9012a4782e874076d0288efdbd6c40fd"><span>Ab <span class="math inline">\(x = -2.5\)</span> Stunden</span></label><label><input type="radio" autocomplete="off" name="9012a4782e874076d0288efdbd6c40fd"><span>Ab <span class="math inline">\(x = 0.4\)</span> Stunden</span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -4113,8 +4305,8 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>In einer logistischen Regression wird vorhergesagt, ob eine Person eine Fahrprüfung besteht. Die UV ist die Anzahl absolvierter Fahrstunden in Zehnerblöcken (1 = zehn Fahrstunden). Der Koeffizient beträgt <span class="math inline">\(\beta_1 = 0.7\)</span>; es gilt <span class="math inline">\(e^{0.7} \approx 2.0\)</span>. Welche Interpretation ist korrekt?</p>
-<div id="webex-6c3621ce738229b7c192724e889df5b6" class="webex-radiogroup" data-answer="bVMfBh4BT1QbA2U=">
-<label><input type="radio" autocomplete="off" name="6c3621ce738229b7c192724e889df5b6"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppelt sich ungefähr die <em>Wahrscheinlichkeit</em>, die Prüfung zu bestehen.</span></label><label><input type="radio" autocomplete="off" name="6c3621ce738229b7c192724e889df5b6"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppelt sich ungefähr der <em>Logit</em> des Bestehens.</span></label><label><input type="radio" autocomplete="off" name="6c3621ce738229b7c192724e889df5b6"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden steigen die <em>Odds</em>, die Prüfung zu bestehen, um 0.7.</span></label><label><input type="radio" autocomplete="off" name="6c3621ce738229b7c192724e889df5b6"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppeln sich ungefähr die <em>Odds</em>, die Prüfung zu bestehen.</span></label><label><input type="radio" autocomplete="off" name="6c3621ce738229b7c192724e889df5b6"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden steigt die <em>Wahrscheinlichkeit</em>, die Prüfung zu bestehen, um 0.7.</span></label>
+<div id="webex-6dbe6c69c674e175c250aba39a41aa4a" class="webex-radiogroup" data-answer="bVROVRpTGghPBmo=">
+<label><input type="radio" autocomplete="off" name="6dbe6c69c674e175c250aba39a41aa4a"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppelt sich ungefähr die <em>Wahrscheinlichkeit</em>, die Prüfung zu bestehen.</span></label><label><input type="radio" autocomplete="off" name="6dbe6c69c674e175c250aba39a41aa4a"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppelt sich ungefähr der <em>Logit</em> des Bestehens.</span></label><label><input type="radio" autocomplete="off" name="6dbe6c69c674e175c250aba39a41aa4a"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden steigen die <em>Odds</em>, die Prüfung zu bestehen, um 0.7.</span></label><label><input type="radio" autocomplete="off" name="6dbe6c69c674e175c250aba39a41aa4a"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppeln sich ungefähr die <em>Odds</em>, die Prüfung zu bestehen.</span></label><label><input type="radio" autocomplete="off" name="6dbe6c69c674e175c250aba39a41aa4a"><span>Mit jedem zusätzlichen Block von zehn Fahrstunden steigt die <em>Wahrscheinlichkeit</em>, die Prüfung zu bestehen, um 0.7.</span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -4141,8 +4333,8 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Laut einer logistischen Regression beträgt die Wahrscheinlichkeit, dass ein Newsletter-Empfänger auf einen Link klickt, <span class="math inline">\(p = 0.2\)</span>. Eine neue Betreffzeile hat ein Odds Ratio von 2: Sie verdoppelt die Odds des Klickens. Wie groß ist die Klickwahrscheinlichkeit mit der neuen Betreffzeile (gerundet)?</p>
-<div id="webex-56043f05604a78fb3eb2c1ef3196ce1c" class="webex-radiogroup" data-answer="bgYcBB9XHAUaAGk=">
-<label><input type="radio" autocomplete="off" name="56043f05604a78fb3eb2c1ef3196ce1c"><span><span class="math inline">\(0.65\)</span></span></label><label><input type="radio" autocomplete="off" name="56043f05604a78fb3eb2c1ef3196ce1c"><span><span class="math inline">\(0.50\)</span></span></label><label><input type="radio" autocomplete="off" name="56043f05604a78fb3eb2c1ef3196ce1c"><span><span class="math inline">\(0.33\)</span></span></label><label><input type="radio" autocomplete="off" name="56043f05604a78fb3eb2c1ef3196ce1c"><span><span class="math inline">\(0.25\)</span></span></label><label><input type="radio" autocomplete="off" name="56043f05604a78fb3eb2c1ef3196ce1c"><span><span class="math inline">\(0.40\)</span></span></label>
+<div id="webex-080882e1c2d864cc36c327d955888006" class="webex-radiogroup" data-answer="awgcCBQDSQFPAjk=">
+<label><input type="radio" autocomplete="off" name="080882e1c2d864cc36c327d955888006"><span><span class="math inline">\(0.65\)</span></span></label><label><input type="radio" autocomplete="off" name="080882e1c2d864cc36c327d955888006"><span><span class="math inline">\(0.50\)</span></span></label><label><input type="radio" autocomplete="off" name="080882e1c2d864cc36c327d955888006"><span><span class="math inline">\(0.33\)</span></span></label><label><input type="radio" autocomplete="off" name="080882e1c2d864cc36c327d955888006"><span><span class="math inline">\(0.25\)</span></span></label><label><input type="radio" autocomplete="off" name="080882e1c2d864cc36c327d955888006"><span><span class="math inline">\(0.40\)</span></span></label>
 </div>
 </div>
 <div class="webex-solution">
@@ -4173,12 +4365,12 @@ Vorsicht
 <div class="webex-question">
 <div class="webex-check webex-box">
 <p>Ein Mobilfunkanbieter sagt mit einer logistischen Regression vorher, welche Kunden im nächsten Monat kündigen. Erfahrungsgemäß kündigen 8 % der Kunden. Das Modell sagt “kündigt” vorher, wenn <span class="math inline">\(p &gt; 0.5\)</span> ist, und ordnet 90 % der Kunden richtig zu. Wie ist diese Trefferquote zu beurteilen?</p>
-<div id="webex-bb1bb9461fbfd6328724e0ab5352b9d0" class="webex-radiogroup" data-answer="OVMdUk4JGAYdVj8=">
-<label><input type="radio" autocomplete="off" name="bb1bb9461fbfd6328724e0ab5352b9d0"><span>Sie ist schlechter als die eines Nullmodells, das immer “kündigt nicht” vorhersagt; dieses läge in 92 % der Fälle richtig.</span></label><label><input type="radio" autocomplete="off" name="bb1bb9461fbfd6328724e0ab5352b9d0"><span>Sie lässt sich nicht beurteilen, denn eine Trefferquote kann man für eine logistische Regression nicht berechnen.</span></label><label><input type="radio" autocomplete="off" name="bb1bb9461fbfd6328724e0ab5352b9d0"><span>Sie ist sehr gut, denn 90 % richtige Vorhersagen sind deutlich mehr als die Hälfte.</span></label><label><input type="radio" autocomplete="off" name="bb1bb9461fbfd6328724e0ab5352b9d0"><span>Sie ist gut, denn sie liegt weit über der Trefferquote von 50 %, die man durch bloßes Raten erreicht.</span></label><label><input type="radio" autocomplete="off" name="bb1bb9461fbfd6328724e0ab5352b9d0"><span>Sie entspricht einem <span class="math inline">\(R^2\)</span> von 0.90: Das Modell erklärt 90 % der Varianz der Kündigungen.</span></label>
+<div id="webex-a24e039c4741208851048af16279d6d7" class="webex-radiogroup" data-answer="OgMYVRwDFVMYB2k=">
+<label><input type="radio" autocomplete="off" name="a24e039c4741208851048af16279d6d7"><span>Sie ist schlechter als die eines Nullmodells, das mit “kündigt nicht” in 92 % der Fälle richtig läge.</span></label><label><input type="radio" autocomplete="off" name="a24e039c4741208851048af16279d6d7"><span>Sie lässt sich nicht beurteilen, denn eine Trefferquote kann man für eine logistische Regression nicht berechnen.</span></label><label><input type="radio" autocomplete="off" name="a24e039c4741208851048af16279d6d7"><span>Sie ist sehr gut, denn 90 % richtige Vorhersagen sind deutlich mehr als die Hälfte.</span></label><label><input type="radio" autocomplete="off" name="a24e039c4741208851048af16279d6d7"><span>Sie ist gut, denn sie liegt weit über der Trefferquote von 50 %, die man durch bloßes Raten erreicht.</span></label><label><input type="radio" autocomplete="off" name="a24e039c4741208851048af16279d6d7"><span>Sie entspricht einem <span class="math inline">\(R^2\)</span> von 0.90: Das Modell erklärt 90 % der Varianz der Kündigungen.</span></label>
 </div>
 </div>
 <div class="webex-solution">
-<p>Eine Trefferquote ist nur im Vergleich mit einem Nullmodell aussagekräftig. Das Nullmodell rät immer die häufigere Kategorie, hier “kündigt nicht”. Da 92 % der Kunden nicht kündigen, liegt es in 92 % der Fälle richtig – ohne jede Information über die Kunden. Das Modell mit 90 % ist also sogar <em>schlechter</em> als dieser simple Vergleichsmaßstab. Richtig ist also „Sie ist schlechter als die eines Nullmodells, das immer “kündigt nicht” vorhersagt; dieses läge in 92 % der Fälle richtig“.</p>
+<p>Eine Trefferquote ist nur im Vergleich mit einem Nullmodell aussagekräftig. Das Nullmodell rät immer die häufigere Kategorie, hier “kündigt nicht”. Da 92 % der Kunden nicht kündigen, liegt es in 92 % der Fälle richtig – ohne jede Information über die Kunden. Das Modell mit 90 % ist also sogar <em>schlechter</em> als dieser simple Vergleichsmaßstab. Richtig ist also: Sie ist schlechter als die eines Nullmodells, das immer “kündigt nicht” vorhersagt; dieses läge in 92 % der Fälle richtig.</p>
 <p>Warum die Distraktoren falsch sind:</p>
 <ul>
 <li>„Sie ist sehr gut, denn 90 % richtige Vorhersagen sind deutlich mehr als die Hälfte“ beurteilt die Trefferquote ohne Vergleichswert. Bei ungleich häufigen Kategorien sind hohe Trefferquoten billig zu haben.</li>
@@ -4211,7 +4403,7 @@ Vorsicht
 <li>Geben Sie nur eine Zahl ein. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>1.50</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-5bbd3cd096194b3cc8f98ccf06484565" data-tol="0.05" size="20" data-answer="bkBSSgZaRm0="></p>
+<p><input class="webex-solveme nospaces" id="webex-6457401112b7b039cb799583508aa5b0" data-tol="0.05" size="20" data-answer="bRYFGQEJE2w="></p>
 </div>
 <div class="webex-solution">
 <p>Die Odds sind das Verhältnis der Wahrscheinlichkeit zur Gegenwahrscheinlichkeit:</p>
@@ -4236,7 +4428,7 @@ Vorsicht
 <li>Verwenden Sie den natürlichen Logarithmus.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-169d2a4694b85eaff96cedee4c1ada62" data-tol="0.052" size="20" data-answer="ahQISgJUFms="></p>
+<p><input class="webex-solveme nospaces" id="webex-89a07a0673bab024d25830a30ee740a3" data-tol="0.052" size="20" data-answer="YxtQHgdUEms="></p>
 </div>
 <div class="webex-solution">
 <p>Erst die Odds berechnen, dann logarithmieren:</p>
@@ -4260,7 +4452,7 @@ Vorsicht
 <li>Geben Sie die Wahrscheinlichkeit als Dezimalzahl an, nicht in Prozent. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>0.42</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-4815cd877c4a0f965d2d71be0431739a" data-tol="0.02" size="20" data-answer="bxoBG1tXGmo="></p>
+<p><input class="webex-solveme nospaces" id="webex-0b3161ff267c0573df3b6494c4efe6c9" data-tol="0.02" size="20" data-answer="a0ADHw4CRDs="></p>
 </div>
 <div class="webex-solution">
 <p>Die logistische Funktion übersetzt einen Logit zurück in eine Wahrscheinlichkeit:</p>
@@ -4303,7 +4495,7 @@ Vorsicht
 <li>Geben Sie nur eine Zahl ein. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>-1.25</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-983b0417d2e6a785218d07b20edcc8a4" data-tol="0.221" size="20" data-answer="YhoeVh4AAxU5"></p>
+<p><input class="webex-solveme nospaces" id="webex-e5505351a9221ab26e58694ec8cbde20" data-tol="0.221" size="20" data-answer="PhcYBBsHBxM8"></p>
 </div>
 <div class="webex-solution">
 <p>Erst das Gewicht zentrieren, dann in den linearen Prädiktor einsetzen:</p>
@@ -4351,7 +4543,7 @@ Vorsicht
 <li>Geben Sie die Wahrscheinlichkeit als Dezimalzahl an, nicht in Prozent. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>0.42</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-0231bb731149584dc8941cbd13df5ecc" data-tol="0.02" size="20" data-answer="axADH1NAag=="></p>
+<p><input class="webex-solveme nospaces" id="webex-40e2ac9e32a71bd4eda5c68fc48f319f" data-tol="0.02" size="20" data-answer="bxJVHFBBZA=="></p>
 </div>
 <div class="webex-solution">
 <p>Erst den Logit berechnen (Gewicht zentrieren!), dann mit der logistischen Funktion in eine Wahrscheinlichkeit umrechnen:</p>
@@ -4408,7 +4600,7 @@ p &amp;= \frac{1}{1 + e^{-\operatorname{logit}(p)}} = \frac{1}{1 + e^{2.151}} \a
 <li>Geben Sie nur eine Zahl ein. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>4.25</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-28353c86731164ee342ff3073a24cf21" data-tol="0.02" size="20" data-answer="aRoAGwVaGms="></p>
+<p><input class="webex-solveme nospaces" id="webex-c93f4890703d7e718a03061ef9c72c09" data-tol="0.02" size="20" data-answer="OBsASAIBG20="></p>
 </div>
 <div class="webex-solution">
 <p>„Eher ein Männchen“ heißt <span class="math inline">\(p &gt; 0.5\)</span>. Die Grenze liegt bei <span class="math inline">\(p = 0.5\)</span>, also bei einem Logit von 0. Adelie ist die Referenzgruppe, ein Art-Koeffizient kommt also nicht hinzu.</p>
@@ -4458,7 +4650,7 @@ p &amp;= \frac{1}{1 + e^{-\operatorname{logit}(p)}} = \frac{1}{1 + e^{2.151}} \a
 <li>Geben Sie nur eine Zahl ein. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>1.75</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-38eb9904467a82cae022c6859b6f89c6" data-tol="0.21" size="20" data-answer="aBpRTAsbbQ=="></p>
+<p><input class="webex-solveme nospaces" id="webex-271c1effc7596468583435eaeb3fb787" data-tol="0.21" size="20" data-answer="aRUFTQNHOw=="></p>
 </div>
 <div class="webex-solution">
 <p><span class="math inline">\(\beta_1\)</span> bezieht sich auf ein ganzes Kilogramm; 190 g sind 0.19 kg. Auf der Logit-Skala ist der Zusammenhang linear, der Logit steigt also um</p>
@@ -4484,7 +4676,7 @@ p &amp;= \frac{1}{1 + e^{-\operatorname{logit}(p)}} = \frac{1}{1 + e^{2.151}} \a
 <li>Geben Sie die Wahrscheinlichkeit als Dezimalzahl an, nicht in Prozent. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>0.42</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-493b38dad097ff57b43ca0fb34c87f0c" data-tol="0.02" size="20" data-answer="bxsDTAENRjw="></p>
+<p><input class="webex-solveme nospaces" id="webex-557f038442cedc620d23d34d7ee49d8f" data-tol="0.02" size="20" data-answer="bhcHSAIGGmk="></p>
 </div>
 <div class="webex-solution">
 <p>Das Odds Ratio multipliziert die <em>Odds</em>, nicht die Wahrscheinlichkeit. Wir rechnen deshalb in drei Schritten: Wahrscheinlichkeit in Odds umrechnen, mit dem OR multiplizieren, zurück in eine Wahrscheinlichkeit umrechnen.</p>
@@ -4543,7 +4735,7 @@ odds_1 / (1 + odds_1)
 <li>Geben Sie die Wahrscheinlichkeit als Dezimalzahl an, nicht in Prozent. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>0.42</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-22b841b89241faf3c8306746dc5b333f" data-tol="0.02" size="20" data-answer="aRBSFgUHQGU="></p>
+<p><input class="webex-solveme nospaces" id="webex-511e9de6ac0e0fc010c3bb64ef21e4d1" data-tol="0.02" size="20" data-answer="bhMBSwhSR2s="></p>
 </div>
 <div class="webex-solution">
 <p>Erst das Gewicht zentrieren und den Logit berechnen, dann mit der logistischen Funktion in eine Wahrscheinlichkeit umrechnen. Adelie ist die Referenzgruppe, ein Art-Koeffizient kommt also nicht hinzu.</p>
@@ -4596,7 +4788,7 @@ p &amp;= \frac{1}{1 + e^{-\operatorname{logit}(p)}} = \frac{1}{1 + e^{1.670}} \a
 <li>Geben Sie nur eine Zahl ein, nicht in Prozent. Verwenden Sie den Dezimalpunkt (nicht das Komma), z. B. <code>0.07</code> oder <code>-0.03</code>.</li>
 <li>Runden Sie erst das Endergebnis auf zwei Dezimalstellen.</li>
 </ul>
-<p><input class="webex-solveme nospaces" id="webex-246abb15330f07ff3d13eba61542c0d9" data-tol="0.01" size="20" data-answer="aRYGT1JXE2g="></p>
+<p><input class="webex-solveme nospaces" id="webex-51cadc5a95bbb1d18acb356d5731b4c2" data-tol="0.01" size="20" data-answer="bhNTT1RWFzw="></p>
 </div>
 <div class="webex-solution">
 <p>Die Trefferquote ist der Anteil der richtigen Vorhersagen. Richtig sind die beiden Felder auf der Diagonale:</p>
