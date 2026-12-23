@@ -1,0 +1,183 @@
+```{=html}
+<!-- Animation zu fig-p-odds-logit (nur HTML); die PDF-Fassung steht als ggplot
+     im Kapitel 1070. Gleiches Layout: Odds und Logit in derselben Einheit. -->
+<div id="pol" class="pol">
+<style>
+.pol { --pol-text: #4D4D4D; --pol-schwach: #999999; --pol-grund: #ffffff;
+       --pol-blau: #0072B2; --pol-orange: #E69F00; --pol-orange-text: #B36B00; }
+.quarto-dark .pol { --pol-text: #dddddd; --pol-schwach: #888888; --pol-grund: #222222;
+       --pol-blau: #56B4E9; --pol-orange-text: #E69F00; }
+.pol svg { width: 100%; height: auto; display: block; }
+.pol text { fill: var(--pol-text); font-size: 16px; }
+.pol .titel { font-weight: bold; font-size: 17px; }
+.pol .skala { font-size: 14px; }
+.pol .wert { font-weight: bold; text-anchor: middle; }
+.pol .skala, .pol .wert { paint-order: stroke; stroke: var(--pol-grund); stroke-width: 4px; }
+.pol-bedienung { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+                 justify-content: center; margin-top: .5rem; }
+.pol-bedienung label { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.pol-werte { text-align: center; margin-top: .5rem; font-variant-numeric: tabular-nums; }
+</style>
+<svg viewBox="0 0 660 350" role="img" aria-label="Drei Zahlenstrahlen untereinander. Oben die Wahrscheinlichkeit von 0 bis 1. Ein Pfeil, p geteilt durch 1 minus p, führt zu den Odds von 0 bis plus unendlich. Ein zweiter Pfeil, der Logarithmus der Odds, führt zum Logit von minus unendlich bis plus unendlich. Die Wahrscheinlichkeiten 0.2, 0.5 und 0.8 werden zu den Odds 0.25, 1 und 4 und zu den Logits −1.39, 0 und 1.39."></svg>
+<div class="pol-bedienung">
+<button type="button" class="btn btn-primary btn-sm">Animation abspielen</button>
+<label>Blauer Punkt: p <input type="range" min="0.01" max="0.99" step="0.01" value="0.8"></label>
+</div>
+<div class="pol-werte"></div>
+</div>
+<script>
+(function () {
+  const box = document.getElementById("pol");
+  const svg = box.querySelector("svg");
+  const knopf = box.querySelector("button");
+  const regler = box.querySelector("input");
+  const werte = box.querySelector(".pol-werte");
+
+  // Geometrie: Mitte = 330 px; Odds und Logit nutzen dieselbe Einheit
+  const EINHEIT = 62, NULL_X = 180, MITTE = 330, LINKS = 22, RECHTS = 638;
+  const Y = [55, 180, 305];
+  const xVon = [
+    p => NULL_X + 300 * p,
+    p => NULL_X + EINHEIT * p / (1 - p),
+    p => MITTE + EINHEIT * Math.log(p / (1 - p))
+  ];
+  const klemme = x => Math.max(LINKS + 8, Math.min(RECHTS - 8, x));
+  const wertVon = [p => p, p => p / (1 - p), p => Math.log(p / (1 - p))];
+  const fmt = (x, d = 2) => {
+    const s = x.toFixed(d);
+    return Number(s) === 0 ? (0).toFixed(d) : s.replace("-", "−");
+  };
+
+  const punkte = [
+    { p: 0.2, farbe: "var(--pol-orange)", text: "var(--pol-orange-text)", form: "dreieck" },
+    { p: 0.5, farbe: "var(--pol-text)", text: "var(--pol-text)", form: "quadrat" },
+    { p: 0.8, farbe: "var(--pol-blau)", text: "var(--pol-blau)", form: "kreis" }
+  ];
+  const raster = Array.from({ length: 49 }, (_, i) => (i + 1) / 50);
+
+  const linie = (x1, y1, x2, y2, farbe, breite, extra = "") =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${farbe}" stroke-width="${breite}" ${extra}/>`;
+  const text = (x, y, s, klasse, extra = "") =>
+    `<text x="${x}" y="${y}" class="${klasse}" ${extra}>${s}</text>`;
+  const symbol = (q, x, y) =>
+    q.form === "kreis" ? `<circle cx="${x}" cy="${y}" r="7" fill="${q.farbe}"/>`
+    : q.form === "quadrat" ? `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="${q.farbe}"/>`
+    : `<path d="M${x} ${y - 8}L${x + 8} ${y + 6}L${x - 8} ${y + 6}Z" fill="${q.farbe}"/>`;
+
+  const T = "var(--pol-text)", S = "var(--pol-schwach)";
+  const spitze = 'marker-end="url(#pol-spitze)"';
+
+  function strahl(i) {
+    const y = Y[i];
+    let s = "", ticks;
+    if (i === 0) {
+      s += linie(xVon[0](0), y, xVon[0](1), y, T, 2);
+      s += linie(xVon[0](0), y - 9, xVon[0](0), y + 9, T, 2) + linie(xVon[0](1), y - 9, xVon[0](1), y + 9, T, 2);
+      ticks = [0, 0.5, 1].map(v => [xVon[0](v), v]);
+    } else if (i === 1) {
+      s += linie(NULL_X, y, RECHTS, y, T, 2, spitze) + linie(NULL_X, y - 9, NULL_X, y + 9, T, 2);
+      ticks = [0, 1, 2, 3, 4, 5, 6].map(v => [NULL_X + EINHEIT * v, v]);
+    } else {
+      s += linie(LINKS, y, RECHTS, y, T, 2, spitze + ' marker-start="url(#pol-spitze)"');
+      ticks = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(v => [MITTE + EINHEIT * v, v]);
+    }
+    for (const [x, v] of ticks)
+      s += linie(x, y, x, y + 6, T, 1) + text(x, y + 23, String(v).replace("-", "−"), "skala", 'text-anchor="middle"');
+    if (i > 0) s += text(RECHTS, y + 23, "+∞", "titel", 'text-anchor="end"');
+    if (i > 1) s += text(LINKS, y + 23, "−∞", "titel");
+    return s + text(LINKS - 8, y - 16, ["Wahrscheinlichkeit p", "Odds", "Logit"][i], "titel");
+  }
+
+  // u: Fortschritt; 0 = nur p, 1 = Odds erreicht, 2 = Logit erreicht
+  function zeichne(u) {
+    const sichtbar = v => Math.max(0, Math.min(1, v));
+    let s = `<defs><marker id="pol-spitze" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11"
+      markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${T}"/></marker>
+      <clipPath id="pol-rahmen"><rect x="${LINKS}" y="0" width="${RECHTS - LINKS}" height="350"/></clipPath></defs>`;
+
+    // Strahlen erst nach den Verbindungslinien anfügen, damit Zahlen lesbar bleiben
+    let strahlen = strahl(0);
+    [1, 2].forEach(i => {
+      const fortschritt = u - (i - 1);
+      if (fortschritt <= 0) return;
+      s += `<g opacity="${sichtbar(fortschritt * 4)}">`
+        + linie(45, Y[i - 1] + 36, 45, Y[i] - 38, T, 2.5, spitze)
+        + text(57, (Y[i - 1] + Y[i]) / 2 + 5, ["p / (1 − p)", "log(Odds)"][i - 1], "") + "</g>";
+      strahlen += `<g opacity="${sichtbar((fortschritt - 0.75) * 4)}">${strahl(i)}</g>`;
+    });
+
+    // Verbindungslinien und wandernde Strecke
+    [0, 1].forEach(i => {
+      const f = sichtbar(u - i);
+      if (f <= 0) return;
+      const y = Y[i] + f * (Y[i + 1] - Y[i]);
+      const xBei = p => xVon[i](p) + f * (xVon[i + 1](p) - xVon[i](p));
+      if (f < 1) {
+        const a = Math.max(LINKS, xBei(0.0001)), b = Math.min(RECHTS, xBei(0.9999));
+        s += '<g clip-path="url(#pol-rahmen)">' + linie(a, y, b, y, S, 2)
+          + raster.map(p => linie(xBei(p), y - 6, xBei(p), y + 6, S, 1.5)).join("") + "</g>";
+      }
+      for (const q of punkte) {
+        const x0 = klemme(xVon[i](q.p)), x1 = klemme(xVon[i + 1](q.p));
+        const x = x0 + f * (x1 - x0);
+        s += linie(x0, Y[i], x, y, q.farbe, 1.5, 'stroke-dasharray="5 4"');
+        if (f < 1) s += symbol(q, x, y);
+      }
+    });
+
+    s += strahlen;
+
+    // Punkte samt Werten auf den erreichten Strahlen
+    [0, 1, 2].filter(i => u >= i).forEach(i => {
+      const xBlau = klemme(xVon[i](punkte[2].p));
+      punkte.forEach((q, k) => {
+        const x = klemme(xVon[i](q.p));
+        if (k < 2 && Math.abs(x - xBlau) < 42) { s += symbol(q, x, Y[i]); return; }
+        s += symbol(q, x, Y[i])
+          + (x < xVon[i](q.p)  // jenseits der Skala: Punkt bleibt an der Pfeilspitze
+            ? text(RECHTS + 10, Y[i] - 14, fmt(wertVon[i](q.p)) + " →", "wert", `style="fill:${q.text};text-anchor:end"`)
+            : text(x, Y[i] - 14, fmt(wertVon[i](q.p)), "wert", `style="fill:${q.text}"`));
+      });
+    });
+    svg.innerHTML = s;
+  }
+
+  function schreibeWerte() {
+    const p = punkte[2].p;
+    werte.innerHTML = `p = <b>${fmt(p)}</b> &rarr; Odds = <b>${fmt(wertVon[1](p))}</b> &rarr; Logit = <b>${fmt(wertVon[2](p))}</b>`;
+  }
+
+  let lauf = null;
+  function stopp() { if (lauf !== null) cancelAnimationFrame(lauf); lauf = null; }
+  function abspielen() {
+    stopp();
+    const start = performance.now(), VOR = 700, DAUER = 2400, PAUSE = 1100;
+    const weich = v => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, v)))) / 2;
+    (function bild(jetzt) {
+      const t = jetzt - start - VOR;
+      const u = weich(t / DAUER) + weich((t - DAUER - PAUSE) / DAUER);
+      zeichne(u);
+      lauf = t < 2 * DAUER + PAUSE ? requestAnimationFrame(bild) : null;
+    })(start);
+  }
+
+  knopf.addEventListener("click", abspielen);
+  regler.addEventListener("input", () => {
+    stopp();
+    punkte[2].p = Number(regler.value);
+    schreibeWerte();
+    zeichne(2);
+  });
+
+  schreibeWerte();
+  zeichne(2);
+  // Einmal von selbst abspielen, sobald die Abbildung ins Bild kommt
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const beobachter = new IntersectionObserver(e => {
+      if (e.some(x => x.isIntersecting)) { beobachter.disconnect(); abspielen(); }
+    }, { threshold: 0.7 });
+    beobachter.observe(svg);
+  }
+})();
+</script>
+```
