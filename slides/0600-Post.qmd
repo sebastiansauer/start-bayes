@@ -5,7 +5,7 @@ author: "Sebastian Sauer"
 lang: de
 format:
   revealjs:
-    theme: [default, start-bayes.scss]
+    theme: [default, start-bayes.scss, folien-typen.scss]
     lightbox: true
     slide-number: true
     chalkboard: true
@@ -57,7 +57,7 @@ Zur Erinnerung: Bayesbox in R berechnen
 
 ## Die Bayesbox als Grafik
 
-![Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben](../0600-Post_files/figure-html/fig-post1b-1.png){width="70%"}
+![Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben](../0600-Post_files/figure-html/fig-post1b-1.png){width="75%"}
 
 ::: footer
 Zur Erinnerung: Bayesbox in R berechnen
@@ -76,13 +76,20 @@ Zur Erinnerung: Bayesbox in R berechnen
 
 ## Grenzen der Bayesbox
 
-- Für einfache Modelle funktioniert die Bayesbox gut
-- Bei einer Regression mit Parametern $\beta_0, \beta_1, \sigma$: je 10 Ausprägungen $\rightarrow$ $10 \cdot 10 \cdot 10 = 10^3$ Zeilen
-- Bei 100 Ausprägungen: $100^3 = 10^6$ Zeilen
-- Bei 10 Parametern mit je 100 Ausprägungen: $10^{100}$ Zeilen — unmöglich zu berechnen
+Die Zahl der Zeilen wächst **exponentiell** mit der Zahl der Parameter:
+
+| Parameter | Ausprägungen je Parameter | Zeilen der Bayesbox |
+|---:|---:|---:|
+| 3 | 10 | $10^3 = 1000$ |
+| 3 | 100 | $100^3 = 10^6$ |
+| 10 | 100 | $100^{10} = 10^{20}$ |
 
 ::: {.fragment}
-**Wir brauchen eine andere Lösung.**
+Unmöglich zu berechnen: **Wir brauchen eine andere Lösung.**
+:::
+
+::: {.notes}
+Für einfache Modelle funktioniert die Bayesbox gut. Eine Regression hat schon drei Parameter: Beta 0, Beta 1 und Sigma.
 :::
 
 ::: footer
@@ -93,10 +100,13 @@ Zur Erinnerung: Bayesbox in R berechnen
 
 ## Der Trick: Häufigkeiten statt Wahrscheinlichkeiten
 
-- Komplexere Bayes-Modelle lassen sich nicht mehr exakt ausrechnen
-- Lösung: Wir arbeiten mit **Stichproben (Häufigkeiten)** statt mit exakten Wahrscheinlichkeiten
-- In der Praxis übernehmen das Monte-Carlo-Markov-Ketten-Verfahren (MCMC), z. B. der R-Golem **Stan** (Paket `rstanarm`)
-- Wie MCMC im Detail funktioniert, ist nicht Gegenstand dieses Kurses — wir wenden es einfach an
+![](mermaid/0600-Post-stichproben-trick.png){width="940px" fig-alt="Aus der Post-Verteilung werden per MCMC mit Stan viele Stichproben gezogen. Durch Auszählen der Stichproben erhält man die Antwort als Häufigkeit."}
+
+Komplexere Bayes-Modelle lassen sich nicht mehr exakt ausrechnen. Daher arbeiten wir mit **Stichproben (Häufigkeiten)**.
+
+::: {.notes}
+In der Praxis übernehmen das Monte-Carlo-Markov-Ketten-Verfahren (MCMC), z. B. der R-Golem Stan (Paket `rstanarm`). Wie MCMC im Detail funktioniert, ist nicht Gegenstand dieses Kurses, wir wenden es einfach an.
+:::
 
 ::: footer
 Mit Stichproben die Post-Verteilung zusammenfassen
@@ -120,27 +130,37 @@ Ab jetzt arbeiten wir überwiegend mit Post-Verteilungen **auf Stichprobenbasis*
 Mit Stichproben die Post-Verteilung zusammenfassen
 :::
 
-## Stichproben-Bayesbox als Balkendiagramm {.smaller}
+## Stichproben-Bayesbox als Balkendiagramm {.smaller .nostretch}
 
-![Stichprobenverteilung auf Basis von Stichproben](../0600-Post_files/figure-html/fig-samples1-1.png){width="45%"}
-
-- Wasseranteile zwischen ca. 50 % und 70 % sind am wahrscheinlichsten
-- Kleine Anteile (z. B. 25 %) sind nicht ausgeschlossen
-- Die Stichprobenverteilung nähert sich gut an die exakte Bayesbox-Verteilung an
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Stichprobenverteilung auf Basis von Stichproben](../0600-Post_files/figure-html/fig-samples1-1.png)
+:::
+::: {.text}
+- Wasseranteile zwischen ca. 50 % und 70 % sind am wahrscheinlichsten
+- Kleine Anteile (z. B. 25 %) sind nicht ausgeschlossen
+- Gute Annäherung an die exakte Bayesbox-Verteilung
+:::
+::::
 
 ::: footer
 Mit Stichproben die Post-Verteilung zusammenfassen
 :::
 
-## Feineres Gitter: g = 100 {.smaller}
+## Feineres Gitter: g = 100 {.smaller .nostretch}
 
-![Post-Verteilung mit 100 Gitterwerten: exakt vs. auf Stichprobenbasis](../0600-Post_files/figure-html/fig-post100-1.png){width="35%"}
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung mit 100 Gitterwerten: exakt vs. auf Stichprobenbasis](../0600-Post_files/figure-html/fig-post100-1.png)
+:::
+::: {.text}
+- Exakte Post-Verteilung (Linie) und Stichproben (Histogramm) stimmen gut überein
+- "Typischer" Wert: ca. 70 % Wasseranteil
+- Deutliche Streuung: Das Modell ist sich nicht sehr sicher
+:::
+::::
 
-- Exakte Post-Verteilung (Linie) und Stichproben-Post-Verteilung (Histogramm) stimmen gut überein
-- Zentrale Tendenz: ca. 70 % Wasseranteil ist der "typische" Wert
-- Das Modell zeigt deutliche Streuung — es ist sich nicht sehr sicher
-
-::: {.callout-note}
+::: {.notes}
 Mehr Stichproben und mehr Gitterwerte glätten die Stichproben-Post-Verteilung.
 :::
 
@@ -148,12 +168,17 @@ Mehr Stichproben und mehr Gitterwerte glätten die Stichproben-Post-Verteilung.
 Mit Stichproben die Post-Verteilung zusammenfassen
 :::
 
-## Eine Million Stichproben {.smaller}
+## Eine Million Stichproben {.smaller .nostretch}
 
-![Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten](../0600-Post_files/figure-html/fig-post-dk100-1.png){width="40%"}
-
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten](../0600-Post_files/figure-html/fig-post-dk100-1.png)
+:::
+::: {.text}
 - Bei symmetrischer Verteilung liegen Modus, Mittelwert (MW) und Median (Md) eng beieinander
 - Je mehr Stichproben, desto glatter die resultierende Verteilung
+:::
+::::
 
 ::: footer
 Mit Stichproben die Post-Verteilung zusammenfassen
@@ -163,14 +188,9 @@ Mit Stichproben die Post-Verteilung zusammenfassen
 
 ## Zwei Arten von Fragen an die Post
 
-::: {.callout-important}
-Die Post-Verteilung ist das zentrale Ergebnis einer Bayes-Analyse. Wir können viele nützliche Fragen an sie stellen.
-:::
+![](mermaid/0600-Post-zwei-arten-von-fragen.png){width="860px" fig-alt="An die Post-Verteilung kann man zwei Arten von Fragen stellen: Fragen nach einer Wahrscheinlichkeit p und Fragen nach einem Parameterwert, also einem Quantil q."}
 
-Zwei Arten von Fragen:
-
-A. Fragen nach **Wahrscheinlichkeiten** (p)
-B. Fragen nach **Parameterwerten** (Quantilen, q)
+Die Post-Verteilung ist das zentrale Ergebnis einer Bayes-Analyse.
 
 ::: footer
 Die Post-Verteilung befragen
@@ -178,16 +198,22 @@ Die Post-Verteilung befragen
 
 ## Beispiele für Fragen an die Post-Verteilung {.smaller}
 
-**A. Nach Wahrscheinlichkeiten (p):**
+:::: {.vergleich}
+::: {.seite}
+**A. Wahrscheinlichkeit (p) gesucht**
 
-- Mit welcher Wahrscheinlichkeit liegt der Parameter unter/über einem bestimmten Wert?
-- Mit welcher Wahrscheinlichkeit liegt der Parameter zwischen zwei Werten?
+- Wie wahrscheinlich liegt der Parameter unter/über einem bestimmten Wert?
+- Wie wahrscheinlich liegt er zwischen zwei Werten?
+:::
 
-**B. Nach Parameterwerten (Quantilen, q):**
+::: {.seite}
+**B. Parameterwert (Quantil, q) gesucht**
 
-- Welcher Wert wird mit 95 % Wahrscheinlichkeit nicht überschritten?
+- Welcher Wert wird mit 95 % Wahrscheinlichkeit nicht überschritten?
 - Welcher Parameterwert hat die höchste Wahrscheinlichkeit?
 - Wie ungewiss ist das Modell über die Parameterwerte?
+:::
+::::
 
 ::: footer
 Die Post-Verteilung befragen
@@ -195,10 +221,23 @@ Die Post-Verteilung befragen
 
 ## p vs. q — der Unterschied {.smaller}
 
-![Unterschied zwischen Fragen nach Wahrscheinlichkeiten (p) und nach Parameterwerten (q)](../0600-Post_files/figure-html/fig-p-vs-q-1.png){width="32%"} ![](../0600-Post_files/figure-html/fig-p-vs-q-2.png){width="32%"}
+:::: {.vergleich}
+::: {.seite}
+**q-Frage:** gesucht ist der Parameterwert
 
-- **q-Frage:** Welcher Wasseranteil wird mit gegebener Wahrscheinlichkeit *p* nicht überschritten? (gesucht: Parameterwert)
-- **p-Frage:** Wie wahrscheinlich ist ein Wasseranteil von höchstens q? (gesucht: Wahrscheinlichkeit)
+![Unterschied zwischen Fragen nach Wahrscheinlichkeiten (p) und nach Parameterwerten (q)](../0600-Post_files/figure-html/fig-p-vs-q-1.png){width="82%"}
+:::
+
+::: {.seite}
+**p-Frage:** gesucht ist die Wahrscheinlichkeit
+
+![](../0600-Post_files/figure-html/fig-p-vs-q-2.png){width="82%" fig-alt="Post-Verteilung des Wasseranteils, die Fläche bis 0.5 ist blau: gesucht ist diese Wahrscheinlichkeit."}
+:::
+::::
+
+::: {.notes}
+q-Frage: Welcher Wasseranteil wird mit gegebener Wahrscheinlichkeit p nicht überschritten? p-Frage: Wie wahrscheinlich ist ein Wasseranteil von höchstens q?
+:::
 
 ::: footer
 Die Post-Verteilung befragen
@@ -241,11 +280,19 @@ Die Post-Verteilung befragen
 
 ## Modus, Mittelwert, Median der Post
 
-- Modus (häufigster/wahrscheinlichster Wert): `map_estimate()` — **MAP** = Maximum a posteriori: der Parameterwert, an dem die Post-Verteilung ihr Maximum hat
-- Mittelwert: `mean(p_grid)`
-- Median: `median(p_grid)`
+| Punktschätzer | Bedeutung | in R |
+|---|---|---|
+| **Modus** (MAP) | wahrscheinlichster Wert, Maximum der Post-Verteilung | `map_estimate()` |
+| **Mittelwert** | Durchschnitt der Stichproben | `mean(p_grid)` |
+| **Median** | teilt die Stichproben in zwei Hälften | `median(p_grid)` |
 
-Alle drei sind **Punktschätzer** der Post-Verteilung und liegen bei symmetrischen Verteilungen eng beieinander.
+: {tbl-colwidths="[24,46,30]"}
+
+Bei symmetrischen Verteilungen liegen alle drei eng beieinander.
+
+::: {.notes}
+MAP = Maximum a posteriori.
+:::
 
 ::: footer
 Die Post-Verteilung befragen
@@ -295,7 +342,7 @@ Die Post-Verteilung befragen
 Intervalle, die die "abzuschneidende" Wahrscheinlichkeitsmasse hälftig auf beide Ränder aufteilen, nennt man **Perzentilintervalle** (PI) oder (synonym) **Equal-Tails-Intervalle** (ETI).
 :::
 
-![Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit](../0600-Post_files/figure-html/fig-eti-hdi-1.png){width="35%"}
+![Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit](../0600-Post_files/figure-html/fig-eti-hdi-1.png){width="54%"}
 
 ::: footer
 Visualisierung der Verteilungen
@@ -315,10 +362,23 @@ Visualisierung der Verteilungen
 
 ## PI vs. HDI bei schiefer Verteilung {.smaller}
 
-![Schiefe Intervalle: Das PI enthält den wahrscheinlichsten Wert nicht, das HDI schon](../0600-Post_files/figure-html/fig-schief-1.png){width="32%"} ![](../0600-Post_files/figure-html/fig-schief-2.png){width="32%"}
+:::: {.vergleich}
+::: {.seite}
+**Perzentilintervall (PI)**
 
-- Ein **Perzentilintervall** kann bei schiefen Verteilungen den wahrscheinlichsten Parameterwert ausschließen — das ergibt wenig Sinn
-- Ein **Highest-Density-Intervall (HDI)** ist schmäler und enthält immer den wahrscheinlichsten Wert
+![Schiefe Intervalle: Das PI enthält den wahrscheinlichsten Wert nicht, das HDI schon](../0600-Post_files/figure-html/fig-schief-1.png){width="72%"}
+
+Kann den wahrscheinlichsten Wert **ausschließen**: wenig sinnvoll
+:::
+
+::: {.seite}
+**Highest-Density-Intervall (HDI)**
+
+![](../0600-Post_files/figure-html/fig-schief-2.png){width="72%" fig-alt="Schiefe Post-Verteilung mit HDI, das den wahrscheinlichsten Wert am rechten Rand enthält."}
+
+Schmäler, enthält immer den **wahrscheinlichsten** Wert
+:::
+::::
 
 ::: footer
 Visualisierung der Verteilungen
@@ -339,9 +399,9 @@ Visualisierung der Verteilungen
 
 ## Punktschätzer bei schiefer Verteilung
 
-![Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung](../0600-Post_files/figure-html/fig-post-pointestimates-1.png){width="65%"}
+![Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung](../0600-Post_files/figure-html/fig-post-pointestimates-1.png){width="75%"}
 
-Je unsymmetrischer die Verteilung, desto weiter liegen die Punktschätzer auseinander.
+Je schiefer, desto weiter liegen die Punktschätzer auseinander.
 
 ::: footer
 Visualisierung der Verteilungen
@@ -365,10 +425,9 @@ Visualisierung der Verteilungen
 
 ## Fazit: PI vs. HDI
 
-- Bei **symmetrischer** Posteriori-Verteilung sind PI und HDI ähnlich oder identisch
-- Perzentilintervalle sind in der Praxis verbreiteter
-- **Intervalle höchster Dichte (HDI)** sind bei **schiefen** Post-Verteilungen zu bevorzugen
-- HDI sind die **schmalsten** Intervalle für eine gegebene Wahrscheinlichkeitsmasse
+![](mermaid/0600-Post-pi-oder-hdi.png){width="860px" fig-alt="Entscheidungshilfe: Ist die Post-Verteilung symmetrisch, sind PI und HDI ähnlich und beide geeignet. Ist sie schief, ist das HDI zu bevorzugen."}
+
+HDI sind die **schmalsten** Intervalle für eine gegebene Wahrscheinlichkeitsmasse, PI sind in der Praxis verbreiteter.
 
 ::: footer
 Fazit
@@ -387,7 +446,8 @@ samples_6w_9v %>% summarise(mean = mean(p_grid), median = median(p_grid))
 **Streuungsparameter** — wie unsicher ist die Schätzung?
 
 ```r
-samples_6w_9v %>% summarise(p_sd = sd(p_grid), p_iqr = IQR(p_grid), p_mad = mad(p_grid))
+samples_6w_9v %>% 
+  summarise(p_sd = sd(p_grid), p_iqr = IQR(p_grid), p_mad = mad(p_grid))
 ```
 
 Üblicher als reine Streuungsmaße: ein HDI oder PI für den Parameter angeben.

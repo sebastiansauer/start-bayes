@@ -5,7 +5,7 @@ author: "Sebastian Sauer"
 lang: de
 format:
   revealjs:
-    theme: [default, start-bayes.scss]
+    theme: [default, start-bayes.scss, folien-typen.scss]
     lightbox: true
     slide-number: true
     chalkboard: true
@@ -41,13 +41,15 @@ Taxonomie von Forschungsfragen
 
 ## Nomenklatur
 
-Skalenniveaus der beteiligten Variablen:
+| Symbol | Variable |
+|---|---|
+| `y` | metrische AV |
+| `g` | Gruppierungsvariable (nominal, mehrstufig) |
+| `b` | binäre UV |
+| `x` | metrische UV |
+| `u` | ungemessene (unbekannte) Variable |
 
-- `y`: metrische AV
-- `g`: Gruppierungsvariable (nominal, mehrstufig)
-- `b`: binäre UV
-- `x`: metrische UV
-- `u`: ungemessene (unbekannte) Variable
+: {tbl-colwidths="[20,80]"}
 
 ::: {.fragment}
 Für jede Forschungsfrage: Beispiel, Modellformel, Kausalgraph, Auswertung.
@@ -129,15 +131,20 @@ $$\begin{aligned}
 Fallbeispiel 1: `y ~ b`
 :::
 
-## Ergebnis m_kid_hs
+## Ergebnis m_kid_hs {.smaller .nostretch}
 
+:::: {.bild-text}
+::: {.bild}
+![](abbildungen/1000-metrische-AV-beta-binaer.png){width="100%" fig-alt="Mittlerer IQ des Kindes ohne Schulabschluss der Mutter: 78, das ist Beta 0. Mit Schulabschluss rund 89 bis 90. Der Unterschied von 12 Punkten ist Beta 1."}
+:::
+::: {.text}
 `kid_score = 78 + 12*mom_hs + error`
 
-- *Achsenabschnitt* ($\beta_0 = 78$): geschätzter IQ bei `mom_hs = 0`
-- *Regressionsgewicht* ($\beta_1 = 12$): Unterschied im IQ zwischen den Gruppen
+- *Achsenabschnitt* ($\beta_0$): geschätzter IQ bei `mom_hs = 0`
+- *Regressionsgewicht* ($\beta_1$): Unterschied im IQ zwischen den Gruppen (89.4 vs. 77.6)
 - `error`: Vorhersagefehler ($y - \hat{y}$)
-
-Gruppenmittelwerte unterscheiden sich um ca. 12 Punkte (89.4 vs. 77.6).
+:::
+::::
 
 ::: footer
 Fallbeispiel 1: `y ~ b`
@@ -145,19 +152,26 @@ Fallbeispiel 1: `y ~ b`
 
 ## Visualisierung
 
-![Kinder von Müttern mit Schulabschluss haben im Mittel einen höheren IQ-Wert laut m_kid_hs](../1000-metrische-AV_files/figure-html/fig-momkid-1.png){width="70%"}
+![Kinder von Müttern mit Schulabschluss haben im Mittel einen höheren IQ-Wert laut m_kid_hs](../1000-metrische-AV_files/figure-html/fig-momkid-1.png){width="75%"}
 
 ::: footer
 Fallbeispiel 1: `y ~ b`
 :::
 
-## ROPE-Verfahren {.smaller}
+## ROPE-Verfahren {.smaller .nostretch}
 
-Prüfung mit `rope(m_kid_hs, range = c(-5, 5))`: 0 % Überlappung von ROPE und 95 %-HDI.
+:::: {.bild-text}
+::: {.bild}
+![Der Bereich plausibler Werte liegt komplett außerhalb des ROPE-Bereichs](../1000-metrische-AV_files/figure-html/fig-rope-m101-1.png)
+:::
+::: {.text}
+Prüfung mit `rope(m_kid_hs,` `range = c(-5, 5))`
+
+0 % Überlappung von ROPE und 95 %-HDI
 
 **Fazit:** Praktisch-Null-Hypothese wird verworfen.
-
-![Der Bereich plausibler Werte liegt komplett außerhalb des ROPE-Bereichs](../1000-metrische-AV_files/figure-html/fig-rope-m101-1.png){width="38%"}
+:::
+::::
 
 ::: footer
 Fallbeispiel 1: `y ~ b`
@@ -209,19 +223,23 @@ Fallbeispiel 2: `y ~ x + b`
 
 `kid_score = 26 + 0.6*mom_iq + 6*mom_hs + error`
 
-![Effekt von mütterlicher Intelligenz und mütterlichem Schulabschluss](../1000-metrische-AV_files/figure-html/fig-m103-1.png){width="42%"}
+![Effekt von mütterlicher Intelligenz und mütterlichem Schulabschluss](../1000-metrische-AV_files/figure-html/fig-m103-1.png){width="70%"}
 
 ::: footer
 Fallbeispiel 2: `y ~ x + b`
 :::
 
-## Interpretation m_kid_iq_hs
+## Interpretation m_kid_iq_hs {.smaller}
 
-- *Achsenabschnitt*: IQ-Schätzung für IQ-Mutter = 0, ohne Abschluss (26 — nicht sinnvoll interpretierbar)
-- *`mom_hs`*: Unterschied von 6 Punkten bei gleichem mütterlichem IQ
-- *`mom_iq`*: 0.6 Punkte Unterschied pro IQ-Punkt der Mutter, bei gleichem Schulabschluss
+| Koeffizient | Wert | Bedeutung |
+|---|---|---|
+| *Achsenabschnitt* | 26 | IQ des Kindes bei IQ-Mutter = 0, ohne Abschluss (nicht sinnvoll interpretierbar) |
+| *`mom_hs`* | 6 | Unterschied bei gleichem mütterlichem IQ |
+| *`mom_iq`* | 0.6 | Unterschied pro IQ-Punkt der Mutter, bei gleichem Schulabschluss |
 
-95 %-ETI schließt für beide UV die Null aus — Nulleffekt wird abgelehnt.
+: {tbl-colwidths="[25,10,65]"}
+
+95 %-ETI schließt für beide UV die Null aus — Nulleffekt wird abgelehnt.
 
 ::: footer
 Fallbeispiel 2: `y ~ x + b`
@@ -235,11 +253,11 @@ Fallbeispiel 2: `y ~ x + b`
 
 > Gibt es einen Interaktionseffekt zwischen mütterlichem Schulabschluss und mütterlichem IQ?
 
-::: {.callout-important}
-Liegt eine Interaktion vor, unterscheidet sich die Steigung der Geraden zwischen den Gruppen. Liegt keine Interaktion vor, sind die Geraden parallel.
-:::
+![](abbildungen/1000-metrische-AV-interaktion.png){width="72%" fig-alt="Links ohne Interaktion: Die Geraden für Mütter mit und ohne Schulabschluss sind parallel. Rechts mit Interaktion: Die Steigungen unterscheiden sich, die Geraden sind nicht parallel."}
 
+::: {style="font-size: 0.75em;"}
 Modell `m_kid_iq_x_hs`: `kid_score ~ mom_iq + mom_hs + mom_hs:mom_iq`
+:::
 
 ::: footer
 Fallbeispiel 3: Interaktion
@@ -247,7 +265,7 @@ Fallbeispiel 3: Interaktion
 
 ## Modellgleichung {.smaller}
 
-::: {style="font-size: 0.7em;"}
+::: {style="font-size: 0.9em;"}
 $$\text{kid score} = \beta_0 + \beta_1 \cdot \text{mom hs} + \beta_2 \cdot \text{mom iq} + \beta_3 \cdot \text{mom hs} \cdot \text{mom iq}$$
 :::
 
@@ -283,29 +301,36 @@ Modell `m_kid_hs_x_iqc`: `kid_score ~ mom_hs + mom_iq_c + mom_hs:mom_iq_c`
 Fallbeispiel 4: Zentrierung
 :::
 
-## Interpretation m_kid_hs_x_iqc {.smaller}
+## Interpretation m_kid_hs_x_iqc {.smaller .nostretch}
 
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Mit zentrierten Prädiktoren ist der Achsenabschnitt gut interpretierbar](../1000-metrische-AV_files/figure-html/fig-m105-1.png)
+:::
+::: {.text}
 - *Achsenabschnitt*: mittlerer IQ des Kindes bei Mutter *mittlerer* Intelligenz, *ohne* Abschluss
 - `mom_hs`: Unterschied bei Müttern *mittlerer* Intelligenz, mit/ohne Abschluss
 - `mom_iq_c`: Unterschied pro IQ-Punkt der Mutter, *ohne* Abschluss
 - Interaktion: Unterschied im Koeffizienten von `mom_iq_c` zwischen den Gruppen
-
-![Mit zentrierten Prädiktoren ist der Achsenabschnitt gut interpretierbar](../1000-metrische-AV_files/figure-html/fig-m105-1.png){width="34%"}
+:::
+::::
 
 ::: footer
 Fallbeispiel 4: Zentrierung
 :::
 
-## Wichtig: Zentrieren ändert nichts an...
+## Wichtig: Zentrieren ändert nichts an... {.smaller}
 
-- den Vorhersagen des Modells
-- der Streuung der Vorhersagen ($\sigma$)
-- der Steigung von `mom_iq` und dem Interaktionseffekt
+| Bleibt gleich | Ändert sich |
+|---|---|
+| Vorhersagen des Modells | **Achsenabschnitt** |
+| Streuung der Vorhersagen ($\sigma$) | Koeffizient von `mom_hs` (wegen der Interaktion) |
+| Steigung von `mom_iq`, Interaktionseffekt | |
 
-Es ändert den **Achsenabschnitt** und (wegen der Interaktion) den Koeffizienten von `mom_hs`: Beide gelten nun bei *mittlerem* IQ statt bei IQ = 0.
+Beide gelten nun bei *mittlerem* IQ statt bei IQ = 0.
 
 ::: {.callout-important}
-Kausalaussagen (z. B. im DAG postuliert) benötigen eine explizite Begründung aus der Literatur — sonst nicht haltbar.
+Kausalaussagen (z. B. im DAG postuliert) benötigen eine explizite Begründung aus der Literatur — sonst nicht haltbar.
 :::
 
 ::: footer
@@ -346,20 +371,25 @@ Fallbeispiel 5: `y ~ g`
 
 ## Verteilung des Gewichts
 
-![Verteilung des Körpergewichts der drei Pinguinarten](../1000-metrische-AV_files/figure-html/fig-penguines1-1.png){width="60%"}
+![Verteilung des Körpergewichts der drei Pinguinarten](../1000-metrische-AV_files/figure-html/fig-penguines1-1.png){width="75%"}
 
 ::: footer
 Fallbeispiel 5: `y ~ g`
 :::
 
-## Modell m_mass_species {.smaller}
+## Modell m_mass_species {.smaller .nostretch}
 
 `stan_glm(body_mass_g ~ species, data = penguins)`
 
-- Referenzkategorie (`Adelie`, im Achsenabschnitt): mittleres Gewicht ca. 3700 g
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Unterschiede zur Referenzgruppe (95 %-HDI)](../1000-metrische-AV_files/figure-html/fig-m106-params-1.png)
+:::
+::: {.text}
+- Referenzkategorie (`Adelie`, im Achsenabschnitt): mittleres Gewicht ca. 3700 g
 - Koeffizienten für `Chinstrap`/`Gentoo`: Unterschied zur Referenzgruppe
-
-![Unterschiede zur Referenzgruppe (95 %-HDI)](../1000-metrische-AV_files/figure-html/fig-m106-params-1.png){width="34%"}
+:::
+::::
 
 ::: footer
 Fallbeispiel 5: `y ~ g`
@@ -396,9 +426,11 @@ Fallbeispiel 6: `y ~ x1 + x2`
 
 ## Zusammenhänge explorieren
 
-![Korrelationsmatrix als Heatmap](../1000-metrische-AV_files/figure-html/fig-kidiq-heatmap-1.png){width="55%"}
+![Korrelationsmatrix als Heatmap](../1000-metrische-AV_files/figure-html/fig-kidiq-heatmap-1.png){width="64%"}
 
+::: {.quelle}
 Sterne = Effektwahrscheinlichkeit `pd`, keine p-Werte: \* > 97 %, \*\* > 99 %, \*\*\* > 99.9 %
+:::
 
 ::: footer
 Fallbeispiel 6: `y ~ x1 + x2`
@@ -408,7 +440,7 @@ Fallbeispiel 6: `y ~ x1 + x2`
 
 Univariate Modelle: `kid_score ~ mom_iq` (m_kid_iq), `kid_score ~ mom_age` (m_kid_age)
 
-![Zwei univariate Regressionen](../1000-metrische-AV_files/figure-html/fig-regr-one-pred-1.png){width="46%"}
+![Zwei univariate Regressionen](../1000-metrische-AV_files/figure-html/fig-regr-one-pred-1.png){width="60%"}
 
 ::: footer
 Fallbeispiel 6: `y ~ x1 + x2`
@@ -418,13 +450,13 @@ Fallbeispiel 6: `y ~ x1 + x2`
 
 `stan_glm(kid_score ~ mom_iq + mom_age, data = kidiq)`
 
+![m_kid_iq_age: Farbverlauf zeigt die AV in Abhängigkeit beider UV](../1000-metrische-AV_files/figure-html/fig-m109-color-1.png){width="62%"}
+
+`mom_iq` erklärt sichtbar mehr Variation als `mom_age`.
+
 ::: {.callout-important}
 Regressionsgewichte im multiplen Modell unterscheiden sich (potenziell) von den univariaten Modellen — sie sind "bereinigt" um den jeweils anderen Prädiktor.
 :::
-
-![m_kid_iq_age: Farbverlauf zeigt die AV in Abhängigkeit beider UV](../1000-metrische-AV_files/figure-html/fig-m109-color-1.png){width="34%"}
-
-`mom_iq` erklärt sichtbar mehr Variation als `mom_age`.
 
 ::: footer
 Fallbeispiel 6: `y ~ x1 + x2`
@@ -476,11 +508,18 @@ Fallbeispiel 7: Standardisierung
 `y_z ~ x1_z + x2_z`
 :::
 
-## Ergebnisdarstellung {.smaller}
+## Ergebnisdarstellung {.smaller .nostretch}
 
-![95%-Intervall (ETI) für m_kidz_iqz_agez](../1000-metrische-AV_files/figure-html/fig-m1011hdi-1.png){width="34%"}
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![95%-Intervall (ETI) für m_kidz_iqz_agez](../1000-metrische-AV_files/figure-html/fig-m1011hdi-1.png)
+:::
+::: {.text}
+**Fazit:** Intelligenz der Mutter ist statistisch relevant, Alter der Mutter eher nicht.
 
-**Fazit:** Intelligenz der Mutter ist statistisch relevant, Alter der Mutter eher nicht. $R^2 \approx 0.2$.
+$R^2 \approx 0.2$
+:::
+::::
 
 ::: {.callout-important}
 "Statistischer Effekt" statt "Effekt" betonen — kausale Sprache nur mit Begründung (Theorie/Literatur/Experiment).
@@ -519,7 +558,7 @@ Vertiefung
 
 Multiple Regressionskoeffizienten = Regression der **Residuen** eines Prädiktors (nach Herausrechnen des anderen) auf die AV.
 
-![Obere Reihe: Regression der Prädiktoren untereinander. Untere Reihe: Residuen vs. AV](../1000-metrische-AV_files/figure-html/fig-bereinigt-1.png){width="40%"}
+![Obere Reihe: Regression der Prädiktoren untereinander. Untere Reihe: Residuen vs. AV](../1000-metrische-AV_files/figure-html/fig-bereinigt-1.png){width="64%"}
 
 `mom_iq`-Residuen sind stark mit der AV assoziiert, `mom_age`-Residuen kaum.
 

@@ -5,7 +5,7 @@ author: "Sebastian Sauer"
 lang: de
 format:
   revealjs:
-    theme: [default, start-bayes.scss]
+    theme: [default, start-bayes.scss, folien-typen.scss]
     lightbox: true
     slide-number: true
     chalkboard: true
@@ -33,20 +33,23 @@ Lernziele: Sie können ...
 
 ## Überblick
 
-- Wann addiert man Wahrscheinlichkeiten zweier Ereignisse?
-- Wann multipliziert man sie?
-- Was bedeutet (Un-)Abhängigkeit zweier Ereignisse?
+![](mermaid/0350-wskt2-addieren-oder-multiplizieren.png){width="940px" fig-alt="Entscheidungshilfe: Ist die Wahrscheinlichkeit gesucht, dass mindestens eines von A und B eintritt, addiert man. Ist die Wahrscheinlichkeit gesucht, dass beide eintreten, multipliziert man."}
 
-::: {.fragment}
-Klingt wild — ist aber oft ganz einfach.
+Wie genau, hängt davon ab, ob $A$ und $B$ disjunkt bzw. **(un-)abhängig** sind.
+
+::: {.notes}
+Leitfragen: Wann addiert man Wahrscheinlichkeiten zweier Ereignisse? Wann multipliziert man sie? Was bedeutet (Un-)Abhängigkeit zweier Ereignisse? Klingt wild, ist aber oft ganz einfach.
 :::
 
 # Additionssatz {.center footer=false}
 
-## Additionssatz — Beispiel {.smaller}
+## Additionssatz — Beispiel
 
-- Würfelwurf: Wahrscheinlichkeit für eine gerade Zahl, $A=\{2,4,6\}$?
-- $Pr(\text{gerade Zahl}) = 1/6 + 1/6 + 1/6 = 3/6 = 1/2$
+Würfelwurf: Wahrscheinlichkeit für eine gerade Zahl, $A=\{2,4,6\}$?
+
+![](abbildungen/0350-wskt2-wuerfel-gerade.png){width="80%" fig-alt="Sechs Felder für die Augenzahlen 1 bis 6 mit je einem Sechstel Wahrscheinlichkeit. Die geraden Zahlen 2, 4 und 6 sind blau."}
+
+$$Pr(\text{gerade Zahl}) = 1/6 + 1/6 + 1/6 = 3/6 = 1/2$$
 
 ::: {.fragment}
 Gezinkter Würfel mit $Pr(\text{6}) = 1/3$: Wie hoch ist die Wahrscheinlichkeit, *keine* 6 zu würfeln? — $2/3$
@@ -60,11 +63,13 @@ Additionssatz
 
 ## Addition disjunkter Ereignisse
 
-- $\Omega = \{1,2,3,4,5,6\}$ beim Würfelwurf
-- Gesucht: $Pr(A)$ für $A=\{1,2\}$
-- 1 und 2 sind **disjunkt**: wirft man eine 1, hat man keine 2 geworfen
+Gesucht: $Pr(A)$ für $A=\{1,2\}$ beim Würfelwurf
+
+![](abbildungen/0350-wskt2-wuerfel-disjunkt.png){width="80%" fig-alt="Sechs Felder für die Augenzahlen 1 bis 6 mit je einem Sechstel Wahrscheinlichkeit. Die 1 und die 2 sind blau."}
 
 $$Pr(1 \cup 2) = \frac{1}{6} + \frac{1}{6} = \frac{2}{6}$$
+
+1 und 2 sind **disjunkt**: Wirft man eine 1, hat man keine 2 geworfen.
 
 ::: footer
 Vereinigung von Ereignissen: Additionssatz
@@ -86,10 +91,9 @@ Vereinigung von Ereignissen: Additionssatz
 
 ## Addition allgemeiner (nicht-disjunkter) Ereignisse
 
-- Bei nicht disjunkten Ereignissen wird der Schnitt $A \cap B$ bei einfacher Addition **doppelt** gezählt
-- Der Überlappungsbereich muss daher abgezogen werden
+![Der allgemeine Additionssatz](../img/addition-rule.png){width="100%"}
 
-![Der allgemeine Additionssatz](../img/addition-rule.png){width="55%"}
+Bei einfacher Addition wird der Schnitt $A \cap B$ **doppelt** gezählt, daher muss er einmal abgezogen werden.
 
 ::: footer
 Vereinigung von Ereignissen: Additionssatz
@@ -145,9 +149,9 @@ Bedingte Wahrscheinlichkeit
 ## Illustration: unbedingte, gemeinsame, bedingte Wahrscheinlichkeit {.smaller}
 
 ::: {layout-ncol=2}
-![$Pr(A)$: 50 %](../0350-wskt2_files/figure-html/fig-pr-a-1.png){width="65%"}
+![$Pr(A)$: 50 %](../0350-wskt2_files/figure-html/fig-pr-a-1.png){width="95%"}
 
-![$Pr(B|A)$: 50 %](../0350-wskt2_files/figure-html/fig-b-geg-a-1.png){width="65%"}
+![$Pr(B|A)$: 50 %](../0350-wskt2_files/figure-html/fig-b-geg-a-1.png){width="95%"}
 :::
 
 $Pr(A \cap B)$ (auch $Pr(AB)$) wird analog dargestellt.
@@ -158,7 +162,7 @@ Bedingte Wahrscheinlichkeit
 
 ## Gemeinsame Wahrscheinlichkeit $Pr(A \cap B)$
 
-![Beide Ereignisse A und B sind eingetreten: $Pr(AB)=1/4$](../0350-wskt2_files/figure-html/fig-ab-1.png){width="45%"}
+![Beide Ereignisse A und B sind eingetreten: $Pr(AB)=1/4$](../0350-wskt2_files/figure-html/fig-ab-1.png){width="66%"}
 
 ::: footer
 Bedingte Wahrscheinlichkeit
@@ -177,13 +181,36 @@ Bedingte Wahrscheinlichkeit
 Bedingte Wahrscheinlichkeit
 :::
 
-## Bedingte Wahrscheinlichkeit als Filtern einer Tabelle
+## Bedingte Wahrscheinlichkeit als Filtern einer Tabelle {.smaller}
 
-- 4 Tage, jeweils kalt (oder nicht) und Regen (oder nicht)
-- Filtert man auf "kalt", gibt der Anteil der Zeilen mit "Regen" die bedingte Wahrscheinlichkeit $Pr(\text{Regen}|\text{kalt})$ an
+:::: {.vergleich}
+::: {.seite}
+**Alle Tage**
 
-::: {style="font-size: 0.65em;"}
-$$Pr(A) = 2/4;\; Pr(B) = 2/4;\; Pr(A \cap B) = 1/4;\; Pr(A|B) = 1/2$$
+| Tag | kalt | Regen |
+|---|---|---|
+| 1 | nein | nein |
+| 2 | nein | ja |
+| 3 | ja | nein |
+| 4 | ja | ja |
+
+$Pr(\text{Regen}) = 2/4$
+:::
+
+::: {.seite}
+**Gefiltert auf "kalt"**
+
+| Tag | kalt | Regen |
+|---|---|---|
+| 3 | ja | nein |
+| 4 | ja | **ja** |
+
+$Pr(\text{Regen}|\text{kalt}) = 1/2$
+:::
+::::
+
+::: {.notes}
+Filtert man auf "kalt", gibt der Anteil der Zeilen mit "Regen" die bedingte Wahrscheinlichkeit an. Mit A = Regen und B = kalt: Pr(A) = 2/4, Pr(B) = 2/4, Pr(A und B) = 1/4, Pr(A|B) = 1/2.
 :::
 
 ::: footer
@@ -269,9 +296,9 @@ Stochastische (Un-)Abhängigkeit
 ## Titanic-Beispiel {.smaller}
 
 ::: {layout-ncol=2}
-![Überleben und Passagierklasse sind abhängig](../0350-wskt2_files/figure-html/fig-abh-1.png){width="60%"}
+![Überleben und Passagierklasse sind abhängig](../0350-wskt2_files/figure-html/fig-abh-1.png){width="70%"}
 
-![Überleben und "Alter ist Primzahl" sind unabhängig](../0350-wskt2_files/figure-html/fig-abh-2.png){width="60%"}
+![Überleben und "Alter ist Primzahl" sind unabhängig](../0350-wskt2_files/figure-html/fig-abh-2.png){width="70%"}
 :::
 
 - Links: $Pr(Ü|K_1) \ne Pr(Ü|K_2) \ne Pr(Ü|K_3) \ne Pr(Ü)$ — abhängig
@@ -305,15 +332,28 @@ Stochastische (Un-)Abhängigkeit
 
 ## Stochastisch abhängig heißt nicht kausal abhängig {.smaller}
 
-Stochastische und kausale (Un-)Abhängigkeit sind unterschiedliche Dinge [@henze2019] — in *beide* Richtungen:
+:::: {.vergleich}
+::: {.seite}
+**Abhängig, aber nicht kausal**
 
-- $Pr(A|B) \ne Pr(A)$ heißt **nicht**, dass $B$ die Ursache von $A$ ist (oder umgekehrt)
-  - Eiskonsum und Sonnenbrand sind abhängig — wegen einer gemeinsamen Ursache (heißes, sonniges Wetter)
-- $Pr(A|B) = Pr(A)$ heißt **nicht**, dass $B$ keinen Einfluss auf $A$ hat
-  - Ein Medikament senkt direkt den Blutdruck, eine Nebenwirkung erhöht ihn — heben sich beide auf, sind Medikament und Blutdruck unabhängig
+![](mermaid/0350-wskt2-dag-eis.png){width="400px" fig-alt="Heißes, sonniges Wetter ist die gemeinsame Ursache von Eiskonsum und Sonnenbrand. Zwischen Eiskonsum und Sonnenbrand gibt es keinen Pfeil."}
 
-::: {.fragment}
-Stochastische Abhängigkeit ist höchstens ein *Hinweis* auf einen kausalen Zusammenhang, kein Beweis. Kausale Aussagen brauchen zusätzliche Annahmen oder ein geeignetes Studiendesign (z. B. Randomisierung).
+$Pr(A|B) \ne Pr(A)$ trotz fehlender Ursache-Wirkung
+:::
+
+::: {.seite}
+**Kausal, aber unabhängig**
+
+![](mermaid/0350-wskt2-dag-blutdruck.png){width="205px" fig-alt="Ein Medikament senkt den Blutdruck direkt, seine Nebenwirkung erhöht ihn."}
+
+Heben sich beide Pfade auf: $Pr(A|B) = Pr(A)$
+:::
+::::
+
+Stochastische Abhängigkeit ist nur ein *Hinweis* auf Kausalität [@henze2019].
+
+::: {.notes}
+Pr(A|B) ungleich Pr(A) heißt nicht, dass B die Ursache von A ist (oder umgekehrt). Pr(A|B) = Pr(A) heißt nicht, dass B keinen Einfluss auf A hat. Kausale Aussagen brauchen zusätzliche Annahmen oder ein geeignetes Studiendesign (z. B. Randomisierung).
 :::
 
 ::: footer
@@ -322,15 +362,16 @@ Stochastische (Un-)Abhängigkeit
 
 # Wahrscheinlichkeit gemeinsamer Ereignisse: Multiplikationssatz {.center footer=false}
 
-## Multiplikationssatz — gemeinsame Wahrscheinlichkeit {.smaller}
+## Multiplikationssatz — gemeinsame Wahrscheinlichkeit
 
-- Interessiert an der Wahrscheinlichkeit, dass **beide** Ereignisse $A$ und $B$ eintreten
-- Schreibweise: $A \cap B$ ("A und B") bzw. $AB$
+Gesucht: die Wahrscheinlichkeit, dass **beide** Ereignisse eintreten, $A \cap B$ ("A und B") bzw. $AB$
 
-Beispiel Regen/Kälte:
+| Beispiel | Wahrscheinlichkeit, dass es ... |
+|---|---|
+| $Pr(K \cap R)$ | *gleichzeitig* kalt ist und regnet |
+| $Pr(K \mid R)$ | kalt ist, *gegeben*, dass es regnet |
 
-- $Pr(K|R)$: Wahrscheinlichkeit für Kälte, *gegeben*, dass es regnet
-- $Pr(K \cap R)$: Wahrscheinlichkeit, dass es *gleichzeitig* kalt ist und regnet
+: {tbl-colwidths="[28,72]"}
 
 ::: footer
 Wahrscheinlichkeit gemeinsamer Ereignisse: Multiplikationssatz
@@ -423,7 +464,15 @@ Wahrscheinlichkeit gemeinsamer Ereignisse: Multiplikationssatz
 
 ## Totale Wahrscheinlichkeit — Beispiel
 
-3 Maschinen produzieren einen Artikel (Anteil 60/10/30 %), mit Ausschussquote 5/2/4 %.
+3 Maschinen produzieren einen Artikel:
+
+| Maschine | Anteil an der Produktion | Ausschussquote |
+|---|---|---|
+| $M_1$ | 60 % | 5 % |
+| $M_2$ | 10 % | 2 % |
+| $M_3$ | 30 % | 4 % |
+
+Wie hoch ist der Ausschuss **insgesamt**?
 
 ::: footer
 Totale Wahrscheinlichkeit
@@ -441,9 +490,9 @@ Totale Wahrscheinlichkeit
 
 ## Totale Wahrscheinlichkeit — Rechnung {.smaller}
 
-![Anteile von Produktion und Ausschuss](../0350-wskt2_files/figure-html/fig-ausschuss-1.png){width="42%"}
+![Anteile von Produktion und Ausschuss](../0350-wskt2_files/figure-html/fig-ausschuss-1.png){width="65%"}
 
-::: {style="font-size: 0.75em;"}
+::: {style="font-size: 0.9em;"}
 $$Pr(S) = 0.6 \cdot 0.05 + 0.1 \cdot 0.02 + 0.3 \cdot 0.04 = 0.044 = 4.4\,\%$$
 :::
 
@@ -467,11 +516,15 @@ Totale Wahrscheinlichkeit
 
 ## Zusammenfassung {.smaller}
 
-- **Additionssatz**: $Pr(A \cup B) = Pr(A) + Pr(B) - Pr(A\cap B)$ ("mindestens eines von A, B")
-- **Bedingte Wahrscheinlichkeit**: $Pr(A|B) = \dfrac{Pr(A \cap B)}{Pr(B)}$
-- **(Un-)Abhängigkeit**: $Pr(A) = Pr(A|B)$ bei Unabhängigkeit
-- **Multiplikationssatz / Kettenregel**: $Pr(A \cap B) = Pr(A) \cdot Pr(B|A)$ ("beide von A, B")
-- **Totale Wahrscheinlichkeit**: gewichtete Summe über ein vollständiges Ereignissystem
+| Regel | Formel | Bedeutung |
+|---|---|---|
+| **Additionssatz** | $Pr(A \cup B) = Pr(A) + Pr(B) - Pr(A\cap B)$ | A oder B |
+| **Bedingte Wahrscheinlichkeit** | $Pr(A \mid B) = Pr(A \cap B) / Pr(B)$ | A, wenn B |
+| **Unabhängigkeit** | $Pr(A) = Pr(A \mid B)$ | B ändert nichts an A |
+| **Multiplikationssatz** (Kettenregel) | $Pr(A \cap B) = Pr(A) \cdot Pr(B \mid A)$ | A und B |
+| **Totale Wahrscheinlichkeit** | $Pr(S) = \sum_i Pr(M_i) \cdot Pr(S \mid M_i)$ | gewichtete Summe |
+
+: {tbl-colwidths="[28,46,26]"}
 
 ::: footer
 Totale Wahrscheinlichkeit

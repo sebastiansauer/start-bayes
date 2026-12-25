@@ -126,13 +126,9 @@ Ein erster Versuch: Wir werfen den Globus
 
 ## Das Prinzip: Bayes-Update
 
-Der Bayes-Golem denkt vernünftig:
+![](mermaid/0500-Globusversuch-das-prinzip-bayes-update.png){width="940px" fig-alt="Kreislauf des Bayes-Updates: Die Priori wird mit der Likelihood zur Aposteriori aktualisiert. Diese kann als neue Priori dienen."}
 
-1. **Priori**: Vorwissen zum Wasseranteil (hier: alle Werte gleich plausibel)
-2. **Likelihood**: Wie wahrscheinlich sind die Daten unter einer Hypothese?
-3. **Aposteriori**: abschließende, aktualisierte Meinung
-
-![](mermaid/0500-Globusversuch-das-prinzip-bayes-update.png){width="65%"}
+Der Bayes-Golem denkt vernünftig: Er **aktualisiert** sein Vorwissen anhand der Daten.
 
 ::: footer
 Ein erster Versuch: Wir werfen den Globus
@@ -203,12 +199,14 @@ Ein erster Versuch: Wir werfen den Globus
 
 ## Likelihood für verschiedene Hypothesen
 
-- $\pi = .7$: $\binom{9}{6}\cdot(.7)^6\cdot(.3)^3 = 0.267$ — Daten passen gut
-- $\pi = 1/3$: deutlich kleiner — schlechte Hypothese
-- $\pi = 0$: Likelihood $= 0$ — Daten sind unmöglich unter dieser Hypothese
+![](abbildungen/0500-Globusversuch-likelihood-hypothesen.png){width="85%" fig-alt="Binomialverteilungen für 9 Würfe unter drei Hypothesen, 6 Treffer jeweils blau. Bei Pi gleich 0.7 beträgt die Wahrscheinlichkeit 0.267, bei einem Drittel 0.034, bei 0 ist sie null."}
 
 ::: {.callout-note title="Merksatz"}
 Je höher die Likelihood, desto besser passt die Hypothese zu den beobachteten Daten.
+:::
+
+::: {.notes}
+Für 0.7: Binomialkoeffizient 9 über 6 mal 0.7 hoch 6 mal 0.3 hoch 3 ergibt 0.267, die Daten passen gut. Für 1/3 deutlich kleiner: schlechte Hypothese. Für 0 ist die Likelihood 0: Die Daten sind unter dieser Hypothese unmöglich.
 :::
 
 ::: footer
@@ -235,9 +233,13 @@ Ein erster Versuch: Wir werfen den Globus
 
 Ein Bayes-Modell besteht aus mindestens drei Komponenten:
 
-1. **Likelihood**: Wahrscheinlichkeit der Daten unter der Hypothese
-2. **Priori-Verteilung(en)**: Wahrscheinlichkeit der Hypothese vor den Daten
-3. **Aposteriori-Verteilung**: Wahrscheinlichkeit der Hypothese nach den Daten
+| Komponente | Symbol | Wahrscheinlichkeit ... |
+|---|---|---|
+| **Likelihood** | $Pr(D \mid H)$ | der Daten unter der Hypothese |
+| **Priori-Verteilung(en)** | $Pr(H)$ | der Hypothese *vor* den Daten |
+| **Aposteriori-Verteilung** | $Pr(H \mid D)$ | der Hypothese *nach* den Daten |
+
+: {tbl-colwidths="[36,20,44]"}
 
 ::: footer
 Ein erster Versuch: Wir werfen den Globus
@@ -318,13 +320,22 @@ Sind alle Priori-Wahrscheinlichkeiten gleich, ist die standardisierte Post-Verte
 Bayes' Theorem
 :::
 
-## Golems können lernen
+## Golems können lernen {.nostretch}
 
-Nach jedem Wurf verändert sich die Post-Verteilung:
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung nach 1 bis 9 Würfen](../0500-Globusversuch_files/figure-html/fig-lernen-golem-1.png)
+:::
+::: {.text}
+- Vor dem 1. Wurf: jeder Wert gleich plausibel
+- Mit jedem Wurf wird die Verteilung **schärfer**
+- Gestrichelt: vor dem Wurf, blau: danach
+:::
+::::
 
-- Priori (vor dem 1. Wurf): jeder Parameterwert gleich wahrscheinlich
-- Mit jedem Datenpunkt (Wurf) wird die Verteilung schärfer/informativer
-- Das Modell "lernt" — ob es *nützlich* ist, ist eine andere Frage
+::: {.notes}
+Nach jedem Wurf verändert sich die Post-Verteilung. Das Modell "lernt". Ob es nützlich ist, ist eine andere Frage.
+:::
 
 ::: footer
 Bayes' Theorem
@@ -336,11 +347,11 @@ Bayes' Theorem
 
 Eine kleine Tabelle ("Bayesbox", "Gitter-Methode"), um Post-Wahrscheinlichkeiten zu berechnen:
 
-1. Wertebereich des Parameters in ein Gitter aufteilen (z. B. $0, 0.1, \ldots, 1$)
-2. Priori-Wahrscheinlichkeit je Parameterwert festlegen
-3. Likelihood je Parameterwert berechnen
-4. Unstandardisierte Post = Priori × Likelihood
-5. Standardisieren: durch die Summe aller unstandardisierten Werte teilen (Evidenz)
+![](mermaid/0500-Globusversuch-bayesbox-schritte.png){width="940px" fig-alt="Ablauf der Bayesbox: Den Parameter in ein Gitter von 0 bis 1 aufteilen, je Wert Priori und Likelihood bestimmen, beide multiplizieren und durch die Evidenz teilen. Ergebnis ist die Post-Verteilung."}
+
+::: {.notes}
+Schritte: 1. Wertebereich des Parameters in ein Gitter aufteilen. 2. Priori-Wahrscheinlichkeit je Parameterwert festlegen. 3. Likelihood je Parameterwert berechnen. 4. Unstandardisierte Post = Priori mal Likelihood. 5. Standardisieren: durch die Summe aller unstandardisierten Werte teilen (Evidenz).
+:::
 
 ::: footer
 Die Post berechnen mit der Bayesbox
@@ -414,13 +425,18 @@ Die Post berechnen mit der Bayesbox
 
 # Abschluss {.center footer=false}
 
-## Der Globusversuch als allgemeines Modell
+## Der Globusversuch als allgemeines Modell {.smaller}
 
 Prototypisch für viele zweiwertige Zufallsversuche:
 
-- Produkt: von $n$ Exemplaren wurden $k$ verkauft — wie hoch ist die Akzeptanzrate $p$?
-- Chat-Bot: von $n$ Fragen $k$ richtig beantwortet — wie hoch ist die Verständnisrate $p$?
-- Krebstherapie: von $n$ Patient:innen wurden $k$ geheilt — wie hoch ist die Erfolgsrate $p$?
+| Beispiel | $n$ Versuche | $k$ Treffer | Gesucht: $p$ |
+|---|---|---|---|
+| Globus | Würfe | Wasser | Wasseranteil |
+| Produkt | Exemplare | verkauft | Akzeptanzrate |
+| Chat-Bot | Fragen | richtig beantwortet | Verständnisrate |
+| Krebstherapie | Patient:innen | geheilt | Erfolgsrate |
+
+: {tbl-colwidths="[24,24,28,24]"}
 
 ::: footer
 Abschluss
@@ -478,7 +494,7 @@ Vertiefung
 Bayes' Theorem funktioniert auch für zusammengesetzte Hypothesen $H = H_1 \cap H_2$:
 
 $$
-Pr(R \cap B \mid K) = \frac{Pr(R) \cdot Pr(B) \cdot Pr(K\mid R \cap B)}{Pr(D)}
+Pr(R \cap B \mid K) = \frac{Pr(R) \cdot Pr(B) \cdot Pr(K\mid R \cap B)}{Pr(K)}
 $$
 
 Beispiel: Wahrscheinlichkeit von Regen ($R$) *und* Blitzeis ($B$), wenn es kalt ($K$) ist — gültig, wenn $R$ und $B$ unabhängig sind.

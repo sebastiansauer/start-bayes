@@ -5,7 +5,7 @@ author: "Sebastian Sauer"
 lang: de
 format:
   revealjs:
-    theme: [default, start-bayes.scss]
+    theme: [default, start-bayes.scss, folien-typen.scss]
     lightbox: true
     slide-number: true
     chalkboard: true
@@ -53,8 +53,7 @@ Einstieg
 
 ## Zwei Arten, Forschungsfragen zu beantworten
 
-1. **Hypothesen testen**: "Die Daten widerlegen die Hypothese (nicht)"
-2. **Parameter schätzen**: "Der Effekt von X auf Y liegt zwischen A und B"
+![](mermaid/1050-Schaetzen-Testen-zwei-arten.png){width="860px" fig-alt="Eine Forschungsfrage lässt sich auf zwei Arten beantworten: Hypothesen testen (die Daten widerlegen die Hypothese oder nicht) oder Parameter schätzen (der Effekt von X auf Y liegt zwischen A und B)."}
 
 ::: footer
 Was ist Testen? Was ist Schätzen?
@@ -64,12 +63,12 @@ Was ist Testen? Was ist Schätzen?
 
 Beispiel: "Lernen erhöht den Prüfungserfolg!"
 
-1. 🟥 Die Daten *widersprechen* der Hypothese — Ablehnung (Falsifikation)
-2. 🟢 Die Daten *unterstützen* die Hypothese — Annahme
-3. ❓ Die Datenlage ist *unklar* — kein Erkenntnisgewinn
+![](mermaid/1050-Schaetzen-Testen-drei-ergebnisse.png){width="620px" fig-alt="Widersprechen die Daten der Hypothese, wird sie abgelehnt. Unterstützen sie die Hypothese, wird sie angenommen. Sind sie unklar, gibt es keinen Erkenntnisgewinn."}
 
-::: {.fragment}
-Hypothesentests sind **binär**: Sie führen zu Schwarz-Weiß-Ergebnissen.
+Hypothesentests führen zu **Schwarz-Weiß-Ergebnissen**.
+
+::: {.notes}
+Widersprechen die Daten der Hypothese: Ablehnung (Falsifikation). Hypothesentests sind binär.
 :::
 
 ::: footer
@@ -113,30 +112,36 @@ Was ist Testen? Was ist Schätzen?
 
 ## Parameter schätzen
 
-Beim Schätzen fragt man **wie groß** ein Effekt ist — ein "wieviel", kein "ja/nein".
+Beim Schätzen fragt man **wie groß** ein Effekt ist: "wie viel?", nicht "ja/nein".
 
-Zwei Varianten:
-
-a) ⚫ **Punktschätzung**: ein einzelner Parameterwert ("Best Guess")
-b) 📏 **Bereichsschätzung**: ein Bereich plausibler Parameterwerte
+![](abbildungen/1050-Schaetzen-Testen-punkt-und-bereich.png){width="80%" fig-alt="Zwei Varianten des Schätzens: Die Punktschätzung ist ein einzelner Wert, die Bereichsschätzung eine Strecke plausibler Werte darum. Beide liegen rechts der Null."}
 
 ::: {.fragment}
-Liegt ein bestimmter Wert (z. B. null) *nicht* im Schätzbereich, kann man die entsprechende Hypothese verwerfen. Das Hypothesentesten steckt also implizit im Schätzen.
+Liegt die Null *nicht* im Schätzbereich, kann man die Nullhypothese verwerfen.
+:::
+
+::: {.notes}
+Punktschätzung: ein einzelner Parameterwert ("Best Guess"). Bereichsschätzung: ein Bereich plausibler Parameterwerte. Allgemein: Liegt ein bestimmter Wert (z. B. null) nicht im Schätzbereich, kann man die entsprechende Hypothese verwerfen. Das Hypothesentesten steckt also implizit im Schätzen.
 :::
 
 ::: footer
 Was ist Testen? Was ist Schätzen?
 :::
 
-## Beispiel: Geschlecht und Pinguingewicht {.smaller}
+## Beispiel: Geschlecht und Pinguingewicht {.smaller .nostretch}
 
-![Die Pinguine](../img/penguins.png){width="22%"}
-
-Forschungsfrage: Um welchen Wert sind männliche Pinguine im Schnitt schwerer als weibliche?
+:::: {.bild-text .bild-klein}
+::: {.bild}
+![Die Pinguine](../img/penguins.png)
+:::
+::: {.text}
+Um welchen Wert sind männliche Pinguine im Schnitt schwerer als weibliche?
 
 - Modell: `body_mass_g ~ sex`
-- Ergebnis: Punktschätzer ca. 700 g Unterschied
-- 95 %-ETI: ca. 500 g bis 800 g
+- Ergebnis: Punktschätzer ca. 700 g Unterschied
+- 95 %-ETI: ca. 500 g bis 800 g
+:::
+::::
 
 ::: footer
 Was ist Testen? Was ist Schätzen?
@@ -163,11 +168,16 @@ Was ist Testen? Was ist Schätzen?
 
 # ROPE: Bereich von "praktisch null" {.center footer=false .zentral}
 
-## Nullhypothesen sind fast immer falsch {.smaller}
+## Nullhypothesen sind fast immer falsch {.smaller .nostretch}
 
-![Du testest EXAKTE Nullhypothesen?](../img/5v5531.jpg){width="20%"}
-
+:::: {.bild-text .bild-klein}
+::: {.bild}
+![Du testest EXAKTE Nullhypothesen?](../img/5v5531.jpg)
+:::
+::: {.text}
 > We do not generally use null hypothesis significance testing in our own work. [...] just about every treatment one might consider will have *some* effect, and no comparison or regression coefficient of interest will be exactly zero. [@gelman2021]
+:::
+::::
 
 ::: footer
 ROPE: Bereich von "praktisch null"
@@ -204,13 +214,15 @@ ROPE: Bereich von "praktisch null"
 
 ## ROPE-Entscheidungsregel
 
-Nach @kruschke2018:
+Wo liegt das 95 %-HDI der Post-Verteilung? [nach @kruschke2018]
 
-- Großteil der Post-Verteilung liegt **innerhalb** des ROPE $\rightarrow$ *Annahme* der "praktisch kein Effekt"-Hypothese
-- Großteil liegt **außerhalb** des ROPE $\rightarrow$ *Ablehnung* dieser Hypothese
-- Sonst $\rightarrow$ **keine Entscheidung** — Datenlage uneindeutig
+![](abbildungen/1050-Schaetzen-Testen-rope-regel.png){width="82%" fig-alt="Drei Lagen des 95-Prozent-HDI zum ROPE: Liegt es innerhalb, wird die Praktisch-kein-Effekt-Hypothese angenommen. Liegt es außerhalb, wird sie abgelehnt. Überlappt es teilweise, gibt es keine Entscheidung."}
 
-"Großteil" = per Default das 95 %-HDI der Posteriori-Verteilung.
+Entschieden wird über die Hypothese "**praktisch kein Effekt**".
+
+::: {.notes}
+Großteil der Post-Verteilung innerhalb des ROPE: Annahme. Großteil außerhalb: Ablehnung. Sonst keine Entscheidung, die Datenlage ist uneindeutig. "Großteil" = per Default das 95 %-HDI der Posteriori-Verteilung.
+:::
 
 ::: footer
 ROPE: Bereich von "praktisch null"
@@ -252,22 +264,35 @@ ROPE: Bereich von "praktisch null"
 
 ## Rope-Werte visualisiert {.smaller}
 
-![Rope und HDI überlappen bei Chinstrap, aber nicht bei Gentoo](../1050-Schaetzen-Testen_files/figure-html/fig-rope-penguins-1.png){width="35%"} ![Parameterdarstellung mit ROPE-Band](../1050-Schaetzen-Testen_files/figure-html/fig-rope-penguins-2.png){width="35%"}
+:::: {.vergleich}
+::: {.seite}
+![Rope und HDI überlappen bei Chinstrap, aber nicht bei Gentoo](../1050-Schaetzen-Testen_files/figure-html/fig-rope-penguins-1.png){width="82%"}
 
-- Chinstrap: ROPE durchkreuzt die Verteilung deutlich — HDI liegt nicht komplett im ROPE $\rightarrow$ keine klare Entscheidung
-- Gentoo: liegt weit außerhalb des ROPE-Bands $\rightarrow$ substanzieller Unterschied zu Adelie
+**Chinstrap:** ROPE und HDI überlappen, keine klare Entscheidung
+:::
+
+::: {.seite}
+![Parameterdarstellung mit ROPE-Band](../1050-Schaetzen-Testen_files/figure-html/fig-rope-penguins-2.png){width="82%"}
+
+**Gentoo:** weit außerhalb des ROPE, substanzieller Unterschied zu Adelie
+:::
+::::
 
 ::: footer
 ROPE: Bereich von "praktisch null"
 :::
 
-## Finetuning des ROPE {.smaller}
+## Finetuning des ROPE {.smaller .nostretch}
 
-Die ROPE-Grenzen lassen sich anpassen, z. B. auf ±200 g:
-
-![ROPE mit eigener Grenze von ±200 g](../1050-Schaetzen-Testen_files/figure-html/fig-rope-range-1.png){width="40%"}
-
-Auch das Kredibilitätsintervall ist wählbar (z. B. 89 % statt 95 %).
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![ROPE mit eigener Grenze von ±200 g](../1050-Schaetzen-Testen_files/figure-html/fig-rope-range-1.png)
+:::
+::: {.text}
+- Die ROPE-Grenzen lassen sich anpassen, z. B. auf ±200 g
+- Auch das Kredibilitätsintervall ist wählbar (z. B. 89 % statt 95 %)
+:::
+::::
 
 ::: footer
 ROPE: Bereich von "praktisch null"
@@ -286,14 +311,22 @@ ROPE: Bereich von "praktisch null"
 Modellgüte
 :::
 
-## Modellgüte mit $R^2$ {.smaller}
+## Modellgüte mit $R^2$ {.smaller .nostretch}
 
-- $R^2$ gibt den Anteil der Gesamtvarianz der AV an, den das Modell erklärt
-- Höhere Werte $\rightarrow$ das Modell erklärt die Daten besser
-- Klassisches $R^2$: nur ein Punktschätzer — Ungewissheit bleibt unberücksichtigt
-- **Bayes-$R^2$**: liefert eine ganze Post-Verteilung von $R^2$
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung von R² im Modell m_penguins_species](../1050-Schaetzen-Testen_files/figure-html/fig-m106-r2-1.png)
+:::
+::: {.text}
+- $R^2$: Anteil der Gesamtvarianz der AV, den das Modell erklärt
+- Klassisches $R^2$: nur ein Punktschätzer, ohne Ungewissheit
+- **Bayes-$R^2$**: eine ganze Post-Verteilung von $R^2$
+:::
+::::
 
-![Post-Verteilung von R² im Modell m_penguins_species](../1050-Schaetzen-Testen_files/figure-html/fig-m106-r2-1.png){width="38%"}
+::: {.notes}
+Höhere Werte: Das Modell erklärt die Daten besser.
+:::
 
 ::: footer
 Modellgüte
@@ -301,9 +334,13 @@ Modellgüte
 
 ## $R^2$ und $\sigma$
 
-- $R^2$ und $\sigma$ sind **negativ assoziiert**: hohes $R^2$ $\leftrightarrow$ geringes $\sigma$
-- Beide Kennwerte dienen demselben Zweck: Abschätzung der Modellgüte
-- Bayesianisch: nicht nur ein Punktschätzer, sondern ein Schätzbereich für $R^2$
+![](abbildungen/1050-Schaetzen-Testen-r2-und-sigma.png){width="85%" fig-alt="Zwei Streudiagramme mit gleicher Geraden. Links liegen die Punkte eng an der Geraden: hohes R-Quadrat, kleines Sigma. Rechts streuen sie weit: geringes R-Quadrat, großes Sigma."}
+
+Beide Kennwerte schätzen die Modellgüte ab, sie sind **negativ assoziiert**.
+
+::: {.notes}
+Bayesianisch erhält man nicht nur einen Punktschätzer, sondern einen Schätzbereich für R-Quadrat. Die Daten im Bild sind simuliert.
+:::
 
 ::: footer
 Modellgüte

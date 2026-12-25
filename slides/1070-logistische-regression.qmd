@@ -5,7 +5,7 @@ author: "Sebastian Sauer"
 lang: de
 format:
   revealjs:
-    theme: [default, start-bayes.scss]
+    theme: [default, start-bayes.scss, folien-typen.scss]
     lightbox: true
     slide-number: true
     chalkboard: true
@@ -39,11 +39,16 @@ R-Pakete: `tidyverse`, `easystats`, `rstanarm`, `palmerpenguins`
 
 # Einstieg {.center footer=false}
 
-## Männchen oder Weibchen?
+## Männchen oder Weibchen? {.smaller .nostretch}
 
-![Die Pinguine](../img/penguins.png){width="22%"}
-
+:::: {.bild-text .bild-klein}
+::: {.bild}
+![Die Pinguine](../img/penguins.png)
+:::
+::: {.text}
 Sie stehen vor einer Kolonie Adelie-Pinguine. Die Geschlechter sehen fast gleich aus — aber Sie haben eine Waage dabei, und Männchen sind im Schnitt schwerer [@gorman2014].
+:::
+::::
 
 > *Forschungsfrage:* Wie gut lässt sich am Körpergewicht eines Pinguins erkennen, ob es ein Männchen ist?
 
@@ -130,16 +135,13 @@ Warum nicht einfach eine Gerade?
 
 ## Drei Bausteine des linearen Modells {.smaller}
 
-$$
-\begin{aligned}
-y_i &\sim \operatorname{Normal}(\mu_i, \sigma) && \text{Wie streuen die Daten?} \\
-\mu_i &= \beta_0 + \beta_1 x_i && \text{Wie hängt der Mittelwert von der UV ab?}
-\end{aligned}
-$$
+| Baustein | Frage | Lineares Modell | Im GLM |
+|---|---|---|---|
+| 1. **Verteilung** | Aus welcher Verteilung stammt die AV? | $y_i \sim \operatorname{Normal}(\mu_i, \sigma)$ | austauschbar |
+| 2. **Linearer Prädiktor** | Wie gehen die UV ein? | $\beta_0 + \beta_1 x_1 + \ldots$ | bleibt |
+| 3. **Linkfunktion** | Wie hängt der Prädiktor mit dem Parameter der Verteilung zusammen? | direkt: $\mu_i = \beta_0 + \beta_1 x_i$ | austauschbar |
 
-1. **Verteilung**: Aus welcher Verteilung stammt die AV? Bisher: Normalverteilung
-2. **Linearer Prädiktor**: $\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots$
-3. **Linkfunktion**: Wie hängt der lineare Prädiktor mit dem Parameter der Verteilung zusammen? Bisher: direkt — beide sind *gleich*
+: {tbl-colwidths="[23,31,29,17]"}
 
 ::: {.fragment}
 Idee des GLM: Baustein 2 bleibt, die Bausteine 1 und 3 darf man **austauschen**.
@@ -213,8 +215,7 @@ $$\text{Odds} = \frac{p}{1-p}$$
 :::
 
 - Beispiel: $p = 0.8$ $\rightarrow$ Odds $= 0.8/0.2 = 4$, also "4 zu 1"
-- Odds sind nie negativ, aber nach oben unbegrenzt
-- Obergrenze weg — Untergrenze (0) noch nicht
+- Nie negativ, aber nach oben unbegrenzt: Obergrenze weg, Untergrenze (0) noch nicht
 
 ::: footer
 Wahrscheinlichkeit, Odds und Logit
@@ -235,20 +236,22 @@ $$\operatorname{logit}(p) = \log\left(\frac{p}{1-p}\right)$$
 Wahrscheinlichkeit, Odds und Logit
 :::
 
-## Und zurück: die logistische Funktion
+## Und zurück: die logistische Funktion {.smaller}
+
+![](mermaid/1070-logistische-regression-drei-skalen.png){width="800px" fig-alt="Kreislauf der drei Skalen am Beispiel: Aus der Wahrscheinlichkeit 0.8 werden durch p durch 1 minus p die Odds 4, durch Logarithmieren der Logit 1.39. Die logistische Funktion plogis() führt vom Logit zurück zur Wahrscheinlichkeit."}
 
 :::{.callout-note title="Satz: Logistische Funktion"}
-Ist $L = \operatorname{logit}(p)$, so gilt:
-
-$$p = \frac{e^L}{1 + e^L}$$
+Ist $L = \operatorname{logit}(p)$, so gilt: $\quad p = \dfrac{e^L}{1 + e^L}$
 :::
-
-Diese Umkehrfunktion des Logits heißt *logistische Funktion* — daher der Name logistische Regression.
 
 ```r
 qlogis(0.8)   # p -> Logit: 1.39
 plogis(1.39)  # Logit -> p: 0.8
 ```
+
+::: {.notes}
+Diese Umkehrfunktion des Logits heißt logistische Funktion, daher der Name logistische Regression.
+:::
 
 ::: footer
 Wahrscheinlichkeit, Odds und Logit
@@ -277,7 +280,7 @@ Wahrscheinlichkeit, Odds und Logit
 Wahrscheinlichkeit, Odds und Logit
 :::
 
-## Drei Dinge zum Merken
+## Drei Dinge zum Merken {.smaller}
 
 - Logit 0 $\leftrightarrow$ $p = 0.5$; negativer Logit: $p < 0.5$, positiver: $p > 0.5$
 - Logit 4: "fast sicher" ($p \approx 0.98$); Logit $-4$: "fast nie" ($p \approx 0.02$)
@@ -295,9 +298,11 @@ Wahrscheinlichkeit, Odds und Logit
 
 ## Die Bausteine zusammensetzen
 
+![](mermaid/1070-logistische-regression-bausteine.png){width="930px" fig-alt="Das Gewicht geht in den linearen Prädiktor ein. Die logistische Funktion macht daraus die Trefferwahrscheinlichkeit, und die Binomialverteilung mit einem Versuch liefert Männchen: 1 oder 0."}
+
 - AV binär $\rightarrow$ **Binomialverteilung**
-- Jeder Pinguin einzeln: pro Zeile nur *ein* Versuch, $n = 1$ (auch: *Bernoulli-Verteilung*)
-- Die Trefferwahrscheinlichkeit $p_i$ darf für jeden Pinguin anders sein: Sie hängt vom Gewicht ab
+- Pro Zeile nur *ein* Versuch, $n = 1$ (auch: *Bernoulli-Verteilung*)
+- $p_i$ darf für jeden Pinguin anders sein: Sie hängt vom Gewicht ab
 
 ::: footer
 Modelldefinition
@@ -343,15 +348,13 @@ Modelldefinition
 
 Ist $\operatorname{Normal}(0, 10)$ für $\beta_0$ nicht "bescheidener" als $\operatorname{Normal}(0, 1.5)$? Prüfen wir es auf der Skala der Wahrscheinlichkeit:
 
-```r
-prior_b0 <- tibble(
-  breit   = plogis(rnorm(1e5, mean = 0, sd = 10)),
-  moderat = plogis(rnorm(1e5, mean = 0, sd = 1.5)))
-```
-
-![Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1](../1070-logistische-regression_files/figure-html/fig-prior-logit-1.png){width="65%"}
+![Was zwei Priori-Verteilungen für den Achsenabschnitt über die Wahrscheinlichkeit p behaupten: Die breite Priori häuft sich bei 0 und 1](../1070-logistische-regression_files/figure-html/fig-prior-logit-1.png){width="74%"}
 
 Breite Priori: 70 % der Stichproben liegen unter 0.02 oder über 0.98 — moderate Priori: nur 1 %.
+
+::: {.notes}
+Simuliert mit plogis(rnorm(1e5, mean = 0, sd = 10)) für die breite und plogis(rnorm(1e5, mean = 0, sd = 1.5)) für die moderate Priori.
+:::
 
 ::: footer
 Prioris auf der Logit-Skala
@@ -588,13 +591,14 @@ Faustregel [@gelman2021]: $\beta_1/4$ ist ungefähr der *größtmögliche* Ansti
 Koeffizienten deuten
 :::
 
-## Vorsicht, Kausalität
+## Vorsicht, Kausalität {.smaller}
 
 Macht Fressen männlich? Wohl kaum.
 
-- Wenn überhaupt: `sex` $\rightarrow$ `body_mass`, nicht umgekehrt
-- Das Modell ist trotzdem in Ordnung: Die Forschungsfrage zielt auf eine **Vorhersage** — Gewicht bekannt, Geschlecht gesucht
-- Für Vorhersagen darf man auch "rückwärts" von der Wirkung auf die Ursache schließen
+![](mermaid/1070-logistische-regression-kausalitaet.png){width="640px" fig-alt="Das Geschlecht (sex) ist Ursache des Körpergewichts (body_mass). Die Vorhersage läuft in Gegenrichtung vom Gewicht auf das Geschlecht."}
+
+- Die Forschungsfrage zielt auf eine **Vorhersage**: Gewicht bekannt, Geschlecht gesucht
+- Dafür darf man auch "rückwärts" von der Wirkung auf die Ursache schließen
 
 ::: {.fragment}
 Ein Regressionskoeffizient verrät nicht, in welche Richtung die Ursache wirkt.
@@ -718,7 +722,7 @@ m_sex_agg <- stan_glm(cbind(n_m, n_w) ~ body_mass_kg_c,  # Treffer, Nieten
 Aggregierte Daten: Treffer pro Gruppe
 :::
 
-## Gleiches Ergebnis
+## Gleiches Ergebnis {.smaller}
 
 | Daten                    | $\beta_0$ | $\beta_1$ |
 |:-------------------------|----------:|----------:|

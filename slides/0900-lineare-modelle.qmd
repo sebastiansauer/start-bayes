@@ -5,7 +5,7 @@ author: "Sebastian Sauer"
 lang: de
 format:
   revealjs:
-    theme: [default, start-bayes.scss]
+    theme: [default, start-bayes.scss, folien-typen.scss]
     lightbox: true
     slide-number: true
     chalkboard: true
@@ -43,10 +43,15 @@ Einstieg
 
 ## Überblick
 
-- Modell: Flossenlänge vorhergesagt durch Körpermasse (Adelie-Pinguine)
-- Neu ggü. Frequentistischer Regression (`lm`): Die drei Parameter $\beta_0$, $\beta_1$, $\sigma$ haben jetzt eine **Post-Verteilung**
-- Frequentistisch: nur Punktschätzer pro Parameter
-- Bayes: eine ganze Verteilung pro Parameter — informationsreicher
+Modell: Flossenlänge vorhergesagt durch Körpermasse (Adelie-Pinguine)
+
+![](abbildungen/0900-lineare-modelle-punkt-vs-verteilung.png){width="78%" fig-alt="Links Frequentistisch: Für den Parameter gibt es nur einen einzelnen Punkt. Rechts Bayes: Für den Parameter gibt es eine ganze Verteilung."}
+
+Bei Bayes hat jeder der drei Parameter $\beta_0$, $\beta_1$, $\sigma$ eine **Post-Verteilung**.
+
+::: {.notes}
+Neu gegenüber der Frequentistischen Regression (`lm`): Statt nur eines Punktschätzers pro Parameter erhält man eine ganze Verteilung pro Parameter. Das ist informationsreicher.
+:::
 
 ::: footer
 Einstieg
@@ -54,13 +59,18 @@ Einstieg
 
 # Den Datensatz verstehen {.center footer=false}
 
-## Der Datensatz: Adelie-Pinguine {.smaller}
+## Der Datensatz: Adelie-Pinguine {.smaller .nostretch}
 
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Verteilung der numerischen Variablen im Adelie-Datensatz](../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png){fig-alt="Drei Histogramme mit Dichtekurve: Schnabellänge (Gipfel um 39 mm), Flossenlänge (um 190 mm), Körpermasse (um 3.6 kg, leicht rechtsschief)."}
+:::
+::: {.text}
 - Datensatz `penguins` aus `palmerpenguins` [@gorman2014; @horst2020]
 - Nur Adelie-Pinguine ($N = 151$ mit vollständigen Angaben)
 - Variablen u. a.: `flipper_length_mm` (Flossenlänge), `body_mass_kg` (Körpermasse), `bill_length_mm`, `sex`
-
-![Verteilung der numerischen Variablen im Adelie-Datensatz](../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png){width="50%" fig-alt="Drei Histogramme mit Dichtekurve: Schnabellänge (Gipfel um 39 mm), Flossenlänge (um 190 mm), Körpermasse (um 3.6 kg, leicht rechtsschief)."}
+:::
+::::
 
 ::: footer
 Den Datensatz verstehen
@@ -77,32 +87,52 @@ Den Datensatz verstehen
 Den Datensatz verstehen
 :::
 
-## Zusammenhänge in den Daten {.smaller}
+## Zusammenhänge in den Daten {.smaller .nostretch}
 
-![Korrelationsmatrix der numerischen Variablen](../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png){width="55%" fig-alt="Korrelationsmatrix (Heatmap) von Flossenlänge, Körpermasse, Schnabellänge und Schnabeltiefe; alle Korrelationen positiv und mittelstark."}
-
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Korrelationsmatrix der numerischen Variablen](../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png){fig-alt="Korrelationsmatrix (Heatmap) von Flossenlänge, Körpermasse, Schnabellänge und Schnabeltiefe; alle Korrelationen positiv und mittelstark."}
+:::
+::: {.text}
 Mittelstarke Zusammenhänge, u. a. zwischen Flossenlänge und Körpermasse ($r = 0.47$).
+:::
+::::
 
 ::: footer
 Den Datensatz verstehen
 :::
 
-## Körpermasse und Flossenlänge: linearer Zusammenhang
+## Körpermasse und Flossenlänge: linearer Zusammenhang {.smaller .nostretch}
 
-- Regression prüft, inwieweit zwei Variablen $Y$ und $X$ **linear** zusammenhängen
+:::: {.bild-text}
+::: {.bild}
+![](abbildungen/0900-lineare-modelle-linear.png){width="100%" fig-alt="Gerade mit drei gleich hohen Stufen: Bei jedem Schritt von X um eine Einheit steigt Y um denselben Betrag b."}
+:::
+::: {.text}
+- *Linear*: Steigt $X$ um 1 Einheit, steigt $Y$ immer um $b$ Einheiten
 - Je stärker der Zusammenhang, desto besser lässt sich $X$ zur Vorhersage von $Y$ nutzen
 - Zusammenhang $\neq$ Kausalität
-- *Linear*: Zuwachs in $Y$ relativ zu $X$ ist konstant — steigt $X$ um 1 Einheit, steigt $Y$ um $b$ Einheiten
+:::
+::::
+
+::: {.notes}
+Regression prüft, inwieweit zwei Variablen Y und X linear zusammenhängen.
+:::
 
 ::: footer
 Den Datensatz verstehen
 :::
 
-## Körpermasse (X) und Flossenlänge (Y)
+## Körpermasse (X) und Flossenlänge (Y) {.nostretch}
 
-![Zusammenhang zwischen Körpermasse und Flossenlänge](../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png){width="65%" fig-alt="Streudiagramm: Körpermasse (x) gegen Flossenlänge (y) der Adelie-Pinguine mit ansteigender Punktwolke und Trendlinie."}
-
-Mittelstarker linearer Zusammenhang: je schwerer, desto längere Flossen.
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Zusammenhang zwischen Körpermasse und Flossenlänge](../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png){fig-alt="Streudiagramm: Körpermasse (x) gegen Flossenlänge (y) der Adelie-Pinguine mit ansteigender Punktwolke und Trendlinie."}
+:::
+::: {.text}
+Mittelstarker linearer Zusammenhang: je schwerer, desto **längere** Flossen.
+:::
+::::
 
 ::: footer
 Den Datensatz verstehen
@@ -123,7 +153,7 @@ Den Datensatz verstehen
 
 ## Zentrieren — visualisiert
 
-![Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form](../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png){width="70%" fig-alt="Verteilung der Körpermasse vor und nach dem Zentrieren: gleiche Form, nur auf der x-Achse verschoben."}
+![Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form](../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png){width="100%" fig-alt="Verteilung der Körpermasse vor und nach dem Zentrieren: gleiche Form, nur auf der x-Achse verschoben."}
 
 Der Mittelwert von `body_mass_kg_c` liegt danach bei 0.
 
@@ -133,21 +163,35 @@ Den Datensatz verstehen
 
 # Modell m_adelie_masse_c: zentrierter Prädiktor {.center footer=false}
 
-## Das Kruschke-Diagramm: wie die Prioris zusammenkommen {.smaller}
+## Das Kruschke-Diagramm: wie die Prioris zusammenkommen {.smaller .nostretch}
 
-![Von oben nach unten: Prioris → Parameter → $\mu_i$ → Daten $y_i$ (nach Kruschke, 2015)](../img/kruschke_regr_1UV.png){width="45%"}
-
+:::: {.bild-text}
+::: {.bild}
+![Von oben nach unten: Prioris → Parameter → $\mu_i$ → Daten $y_i$ (nach Kruschke, 2015)](../img/kruschke_regr_1UV.png)
+:::
+::: {.text}
 - **Oben:** je eine Priori für $\beta_0$, $\beta_1$ und $\sigma$
 - **Mitte:** $\mu_i = \beta_0 + \beta_1 x_i$ (deterministisch)
 - **Unten:** Likelihood: $y_i \sim \operatorname{Normal}(\mu_i, \sigma)$
+:::
+::::
 
 ::: footer
 Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
-## Vorhergesagte Flossenlängen als Normalverteilungen {.smaller}
+## Vorhergesagte Flossenlängen als Normalverteilungen {.smaller .nostretch}
 
-![Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um $\mu$ herum liegt eine Normalverteilung mit Streuung $\sigma$](../img/regression-normal-dist-gray.png){width="48%"}
+:::: {.bild-text}
+::: {.bild}
+![Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um $\mu$ herum liegt eine Normalverteilung mit Streuung $\sigma$](../img/regression-normal-dist-gray.png)
+:::
+::: {.text}
+Die Flossenlänge (AV) hängt von der Körpermasse (UV) ab.
+
+Um $\mu$ herum liegt eine Normalverteilung mit Streuung $\sigma$.
+:::
+::::
 
 ::: footer
 Modell m_adelie_masse_c: zentrierter Prädiktor
@@ -162,7 +206,7 @@ $$\begin{align*}
 \color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(200, 20)} && \color{blue}{\text{Priori}} \\
 \color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 10)}  && \color{blue}{\text{Priori}}\\
 \color{blue}\sigma & \color{blue}\sim \color{blue}{\operatorname{Exp}(0.1)}  && \color{blue}{\text{Priori}}
-\end{align*}\quad \square$$
+\end{align*}$$
 :::
 
 ::: footer
@@ -175,7 +219,7 @@ $$
 \color{red}{\text{flipper}_i} \sim \operatorname{Normal}(\mu_i, \sigma)
 $$
 
-- Jetzt ein Index $i$ an $\mu$ und $h$: nicht mehr **ein** Mittelwert, sondern **pro Beobachtung** ein $\mu_i$
+- Jetzt ein Index $i$ an $\mu$ und $\text{flipper}$: nicht mehr **ein** Mittelwert, sondern **pro Beobachtung** ein $\mu_i$
 
 > "Die Wahrscheinlichkeit, eine bestimmte Flossenlänge $f$ bei Pinguin $i$ zu beobachten, gegeben $\mu$ und $\sigma$, ist normalverteilt."
 
@@ -183,17 +227,26 @@ $$
 Modell m_adelie_masse_c: zentrierter Prädiktor
 :::
 
-## Das lineare Modell lesen
+## Das lineare Modell lesen {.smaller .nostretch}
 
+:::: {.bild-text}
+::: {.bild}
+![](abbildungen/0900-lineare-modelle-beta0-beta1.png){width="100%" fig-alt="Regressionsgerade mit zentrierter Körpermasse: Beta 0 ist die Höhe der Geraden bei 0, etwa 190 mm. Beta 1 ist der Anstieg der mittleren Flossenlänge je Kilogramm."}
+:::
+::: {.text}
 $$
 \color[RGB]{0,158,115}{\mu_i} = \beta_0 + \beta_1\cdot \text{mass-c}_i
 $$
 
-- $\mu$ wird jetzt **deterministisch berechnet**, nicht geschätzt
-- $\beta_1$: Unterschied in `flipper_length_mm` bei einer Einheit (1 kg) Unterschied in `body_mass_kg` (Steigung)
-- $\beta_0$: Wert von $\mu$, wenn `body_mass_kg_c` = 0 (Achsenabschnitt)
+- $\mu$ wird **deterministisch berechnet**, nicht geschätzt
+- $\beta_0$: Wert von $\mu$ bei `body_mass_kg_c` = 0 (Achsenabschnitt)
+- $\beta_1$: Unterschied in $\mu$ bei 1 kg Unterschied in der Körpermasse (Steigung)
+:::
+::::
 
-> "Der vorhergesagte mittlere Wert der Flossenlänge, $\mu_i$, berechnet sich als Summe von $\beta_0$ und $\beta_1 \cdot \text{mass-c}_i$."
+::: {.notes}
+"Der vorhergesagte mittlere Wert der Flossenlänge berechnet sich als Summe von Beta 0 und Beta 1 mal mass-c."
+:::
 
 ::: footer
 Modell m_adelie_masse_c: zentrierter Prädiktor
@@ -244,11 +297,20 @@ Die Kennzahl `pd` (*probability of direction*) gibt an, mit welcher Wahrscheinli
 Die Post-Verteilung befragen
 :::
 
-## Effektwahrscheinlichkeit visualisiert {.smaller}
+## Effektwahrscheinlichkeit visualisiert {.smaller .nostretch}
 
-![Probability of Direction für m_adelie_starkes_beta1](../0900-lineare-modelle_files/figure-html/fig-pd1-1.png){width="50%" fig-alt="Dichtekurve der Post-Verteilung von body_mass_kg_c um 6.5, weit rechts der Null-Linie: Effekt eindeutig positiv."}
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Probability of Direction für m_adelie_starkes_beta1](../0900-lineare-modelle_files/figure-html/fig-pd1-1.png){fig-alt="Dichtekurve der Post-Verteilung von body_mass_kg_c um 6.5, weit rechts der Null-Linie: Effekt eindeutig positiv."}
+:::
+::: {.text}
+Die ganze Verteilung liegt rechts der Null: Der Effekt ist **eindeutig positiv**.
+:::
+::::
 
-- `Rhat`, `ESS`: Diagnosekennzahlen der Stichprobenziehung — bei einfachen Modellen i. d. R. unproblematisch
+::: {.notes}
+`Rhat`, `ESS`: Diagnosekennzahlen der Stichprobenziehung, bei einfachen Modellen in der Regel unproblematisch.
+:::
 
 ::: footer
 Die Post-Verteilung befragen
@@ -256,10 +318,9 @@ Die Post-Verteilung befragen
 
 ## Post-Verteilung befragen: die Bausteine
 
-- Post-Verteilung = viele Stichproben zu $\beta_0$, $\beta_1$, $\sigma$
-- `parameters(modell)`: Zusammenfassung der Post-Verteilung
-- `as_tibble(modell)`: Rohe Stichproben als Tabelle
-- Ergebnis für `m_adelie_starkes_beta1`: $\beta_1$ (Steigung) liegt bei ca. 6.5 mm pro kg (95 %-ETI etwa 4.5 bis 8.4)
+![](mermaid/0900-lineare-modelle-post-befragen.png){width="940px" fig-alt="Die Post-Verteilung besteht aus vielen Stichproben zu Beta 0, Beta 1 und Sigma. Die Funktion parameters() fasst sie zusammen, as_tibble() gibt die rohen Stichproben als Tabelle aus."}
+
+Ergebnis für `m_adelie_starkes_beta1`: $\beta_1$ (Steigung) liegt bei ca. **6.5 mm pro kg** (95 %-ETI etwa 4.5 bis 8.4)
 
 ::: footer
 Die Post-Verteilung befragen
@@ -267,38 +328,56 @@ Die Post-Verteilung befragen
 
 ## Die "mittlere" Regressionsgerade
 
-![Regressionsgerade auf Basis der Post-Verteilung (Median von $\beta_0$, $\beta_1$)](../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png){width="65%" fig-alt="Streudiagramm zentrierte Körpermasse gegen Flossenlänge mit blauer Gerade (Achsenabschnitt 190, Steigung 6.5)."}
+![Regressionsgerade auf Basis der Post-Verteilung (Median von $\beta_0$, $\beta_1$)](../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png){width="75%" fig-alt="Streudiagramm zentrierte Körpermasse gegen Flossenlänge mit blauer Gerade (Achsenabschnitt 190, Steigung 6.5)."}
 
 ::: footer
 Die Post-Verteilung befragen
 :::
 
-## Post-Verteilung des Regressionsgewichts {.smaller}
+## Post-Verteilung des Regressionsgewichts {.smaller .nostretch}
 
-![Post-Verteilung für den zentrierten Körpermasse-Parameter](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png){width="45%" fig-alt="Dichtekurve der Post-Verteilung von β1, eingipflig um 6.5."}
-
-- Mittelwert, Median und Modus (MAP) liegen eng beieinander
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung für den zentrierten Körpermasse-Parameter](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png){fig-alt="Dichtekurve der Post-Verteilung von β1, eingipflig um 6.5."}
+:::
+::: {.text}
+Mittelwert, Median und Modus (MAP) liegen eng beieinander.
+:::
+::::
 
 ::: footer
 Die Post-Verteilung befragen
 :::
 
-## Post-Verteilung von Sigma {.smaller}
+## Post-Verteilung von Sigma {.smaller .nostretch}
 
-![Post-Verteilung von sigma](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png){width="45%" fig-alt="Dichtekurve der Post-Verteilung von sigma, eingipflig um 5.8 mm."}
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung von sigma](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png){fig-alt="Dichtekurve der Post-Verteilung von sigma, eingipflig um 5.8 mm."}
+:::
+::: {.text}
+- *Priori* von $\sigma$: exponentialverteilt
+- *Post* von $\sigma$: normalverteilt
 
-- Interessant: Die *Post*-Verteilung von $\sigma$ ist normalverteilt, obwohl die *Priori*-Verteilung exponentialverteilt war — die Daten haben den Priori "überstimmt"
+Die Daten haben den Priori "überstimmt".
+:::
+::::
 
 ::: footer
 Die Post-Verteilung befragen
 :::
 
-## Ungewissheit sichtbar machen {.smaller}
+## Ungewissheit sichtbar machen {.smaller .nostretch}
 
-- Regressionsgeraden aus einzelnen Stichproben der Post-Verteilung übereinandergelegt
-- 10 Stichproben → breites Band; 1000 Stichproben → dichtes, informatives Band um die wahrscheinlichste Gerade
-
-![Regressionsgeraden aus 1000 Stichproben der Post-Verteilung](../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png){width="40%" fig-alt="Streudiagramm mit 1000 übereinandergelegten Regressionsgeraden aus der Post-Verteilung: ein schmales Band, das an den Rändern leicht auffächert."}
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Regressionsgeraden aus 1000 Stichproben der Post-Verteilung](../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png){fig-alt="Streudiagramm mit 1000 übereinandergelegten Regressionsgeraden aus der Post-Verteilung: ein schmales Band, das an den Rändern leicht auffächert."}
+:::
+::: {.text}
+- Jede Gerade: **eine** Stichprobe der Post-Verteilung
+- 1000 Stichproben ergeben ein dichtes, informatives Band um die wahrscheinlichste Gerade
+:::
+::::
 
 ::: footer
 Die Post-Verteilung befragen
@@ -306,7 +385,7 @@ Die Post-Verteilung befragen
 
 ## Erwartungswert mit Unsicherheitsband
 
-![Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png){width="65%" fig-alt="Streudiagramm mit Regressionsgerade und schmalem Unsicherheitsband."}
+![Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)](../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png){width="75%" fig-alt="Streudiagramm mit Regressionsgerade und schmalem Unsicherheitsband."}
 
 ::: footer
 Die Post-Verteilung befragen
@@ -361,22 +440,39 @@ Post-Verteilung bedingt auf einen Prädiktorwert
 Post-Verteilung bedingt auf einen Prädiktorwert
 :::
 
-## Beispiel: $\mu$ bei Körpermasse = 3.7 kg
+## Beispiel: $\mu$ bei Körpermasse = 3.7 kg {.nostretch}
 
-- 3.7 kg entspricht (gerundet) dem Mittelwert von `body_mass_kg` → `body_mass_kg_c = 0`
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung der mittleren Flossenlänge bei einer Körpermasse von 3.7 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png){fig-alt="Schmale eingipflige Dichtekurve der mittleren Flossenlänge um 190 mm."}
+:::
+::: {.text}
+3.7 kg entspricht (gerundet) dem Mittelwert von `body_mass_kg`
 
-![Post-Verteilung der mittleren Flossenlänge bei einer Körpermasse von 3.7 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png){width="55%" fig-alt="Schmale eingipflige Dichtekurve der mittleren Flossenlänge um 190 mm."}
+→ `body_mass_kg_c = 0`
+:::
+::::
 
 ::: footer
 Post-Verteilung bedingt auf einen Prädiktorwert
 :::
 
-## Beispiel: $\mu$ bei Körpermasse = 4.2 kg
+## Beispiel: $\mu$ bei Körpermasse = 4.2 kg {.smaller .nostretch}
 
-- 4.2 kg = 0.5 über dem Mittelwert → `body_mass_kg_c = 0.5`
-- `mu42 = (Intercept) + 0.5 * body_mass_kg_c`
+:::: {.bild-text .bild-gross}
+::: {.bild}
+![Post-Verteilung der mittleren Flossenlänge bei 4.2 kg — weiter rechts als bei 3.7 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png){fig-alt="Schmale Dichtekurve der mittleren Flossenlänge um 193 mm, rechts der Kurve bei 3.7 kg."}
+:::
+::: {.text}
+4.2 kg = 0.5 über dem Mittelwert
 
-![Post-Verteilung der mittleren Flossenlänge bei 4.2 kg — weiter rechts als bei 3.7 kg](../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png){width="55%" fig-alt="Schmale Dichtekurve der mittleren Flossenlänge um 193 mm, rechts der Kurve bei 3.7 kg."}
+→ `body_mass_kg_c = 0.5`
+
+`mu42 = (Intercept) +` `0.5 * body_mass_kg_c`
+
+Weiter rechts als bei 3.7 kg
+:::
+::::
 
 ::: footer
 Post-Verteilung bedingt auf einen Prädiktorwert
