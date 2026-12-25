@@ -124,7 +124,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="site_libs/revealjs/dist/theme/quarto-dcca5196378ed1e0dd4cc78cd887e992.css">
+  <link rel="stylesheet" href="site_libs/revealjs/dist/theme/quarto-3f2a1890910bd6231519374f529df72f.css">
   <link rel="stylesheet" href="../specifics/styles.css">
   <link href="site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="site_libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
@@ -236,7 +236,7 @@ Sebastian Sauer
 </div>
 </div>
 
-  <p class="date">Stand: 23.12.2026, 09:35 Uhr</p>
+  <p class="date">Stand: 25.12.2026, 23:17 Uhr</p>
 </section>
 <section id="die-post-befragen" class="slide level2">
 <h2>Die Post befragen</h2>
@@ -277,7 +277,7 @@ Sebastian Sauer
 <h2>Die Bayesbox als Grafik</h2>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0600-Post_files/figure-html/fig-post1b-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben"><img data-src="../0600-Post_files/figure-html/fig-post1b-1.png" style="width:70.0%" alt="Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben"></a></p>
+<p><a href="../0600-Post_files/figure-html/fig-post1b-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben"><img data-src="../0600-Post_files/figure-html/fig-post1b-1.png" style="width:75.0%" alt="Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben"></a></p>
 <figcaption>Postverteilung für W=6, N=9 — der wahrscheinlichste Wert ist hervorgehoben</figcaption>
 </figure>
 </div>
@@ -299,15 +299,49 @@ Sebastian Sauer
 </section>
 <section id="grenzen-der-bayesbox" class="slide level2">
 <h2>Grenzen der Bayesbox</h2>
-<ul>
-<li>Für einfache Modelle funktioniert die Bayesbox gut</li>
-<li>Bei einer Regression mit Parametern <span class="math inline">\(\beta_0, \beta_1, \sigma\)</span>: je 10 Ausprägungen <span class="math inline">\(\rightarrow\)</span> <span class="math inline">\(10 \cdot 10 \cdot 10 = 10^3\)</span> Zeilen</li>
-<li>Bei 100 Ausprägungen: <span class="math inline">\(100^3 = 10^6\)</span> Zeilen</li>
-<li>Bei 10 Parametern mit je 100 Ausprägungen: <span class="math inline">\(10^{100}\)</span> Zeilen — unmöglich zu berechnen</li>
-</ul>
+<p>Die Zahl der Zeilen wächst <strong>exponentiell</strong> mit der Zahl der Parameter:</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Parameter</th>
+<th style="text-align: right;">Ausprägungen je Parameter</th>
+<th style="text-align: right;">Zeilen der Bayesbox</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;"><span class="math inline">\(10^3 = 1000\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;"><span class="math inline">\(100^3 = 10^6\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;"><span class="math inline">\(100^{10} = 10^{20}\)</span></td>
+</tr>
+</tbody>
+</table>
 <div class="fragment">
-<p><strong>Wir brauchen eine andere Lösung.</strong></p>
+<p>Unmöglich zu berechnen: <strong>Wir brauchen eine andere Lösung.</strong></p>
 </div>
+<aside class="notes">
+<p>Für einfache Modelle funktioniert die Bayesbox gut. Eine Regression hat schon drei Parameter: Beta 0, Beta 1 und Sigma.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Zur Erinnerung: Bayesbox in R berechnen</p>
 </div>
@@ -319,12 +353,21 @@ Sebastian Sauer
 </section>
 <section id="der-trick-häufigkeiten-statt-wahrscheinlichkeiten" class="slide level2">
 <h2>Der Trick: Häufigkeiten statt Wahrscheinlichkeiten</h2>
-<ul>
-<li>Komplexere Bayes-Modelle lassen sich nicht mehr exakt ausrechnen</li>
-<li>Lösung: Wir arbeiten mit <strong>Stichproben (Häufigkeiten)</strong> statt mit exakten Wahrscheinlichkeiten</li>
-<li>In der Praxis übernehmen das Monte-Carlo-Markov-Ketten-Verfahren (MCMC), z. B. der R-Golem <strong>Stan</strong> (Paket <code>rstanarm</code>)</li>
-<li>Wie MCMC im Detail funktioniert, ist nicht Gegenstand dieses Kurses — wir wenden es einfach an</li>
-</ul>
+<p><a href="mermaid/0600-Post-stichproben-trick.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img data-src="mermaid/0600-Post-stichproben-trick.png" alt="Aus der Post-Verteilung werden per MCMC mit Stan viele Stichproben gezogen. Durch Auszählen der Stichproben erhält man die Antwort als Häufigkeit." width="940"></a></p>
+<p>Komplexere Bayes-Modelle lassen sich nicht mehr exakt ausrechnen. Daher arbeiten wir mit <strong>Stichproben (Häufigkeiten)</strong>.</p>
+<aside class="notes">
+<p>In der Praxis übernehmen das Monte-Carlo-Markov-Ketten-Verfahren (MCMC), z. B. der R-Golem Stan (Paket <code>rstanarm</code>). Wie MCMC im Detail funktioniert, ist nicht Gegenstand dieses Kurses, wir wenden es einfach an.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Mit Stichproben die Post-Verteilung zusammenfassen</p>
 </div>
@@ -344,65 +387,83 @@ Sebastian Sauer
 <p>Mit Stichproben die Post-Verteilung zusammenfassen</p>
 </div>
 </section>
-<section id="stichproben-bayesbox-als-balkendiagramm" class="slide level2 smaller">
+<section id="stichproben-bayesbox-als-balkendiagramm" class="slide level2 smaller nostretch">
 <h2>Stichproben-Bayesbox als Balkendiagramm</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0600-Post_files/figure-html/fig-samples1-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Stichprobenverteilung auf Basis von Stichproben"><img data-src="../0600-Post_files/figure-html/fig-samples1-1.png" style="width:45.0%" alt="Stichprobenverteilung auf Basis von Stichproben"></a></p>
+<p><a href="../0600-Post_files/figure-html/fig-samples1-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Stichprobenverteilung auf Basis von Stichproben"><img data-src="../0600-Post_files/figure-html/fig-samples1-1.png" alt="Stichprobenverteilung auf Basis von Stichproben"></a></p>
 <figcaption>Stichprobenverteilung auf Basis von Stichproben</figcaption>
 </figure>
 </div>
+</div>
+<div class="text">
 <ul>
-<li>Wasseranteile zwischen ca. 50 % und 70 % sind am wahrscheinlichsten</li>
-<li>Kleine Anteile (z. B. 25 %) sind nicht ausgeschlossen</li>
-<li>Die Stichprobenverteilung nähert sich gut an die exakte Bayesbox-Verteilung an</li>
+<li>Wasseranteile zwischen ca. 50 % und 70 % sind am wahrscheinlichsten</li>
+<li>Kleine Anteile (z. B. 25 %) sind nicht ausgeschlossen</li>
+<li>Gute Annäherung an die exakte Bayesbox-Verteilung</li>
 </ul>
+</div>
+</div>
 <div class="footer">
 <p>Mit Stichproben die Post-Verteilung zusammenfassen</p>
 </div>
 </section>
-<section id="feineres-gitter-g-100" class="slide level2 smaller">
+<section id="feineres-gitter-g-100" class="slide level2 smaller nostretch">
 <h2>Feineres Gitter: g = 100</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0600-Post_files/figure-html/fig-post100-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Post-Verteilung mit 100 Gitterwerten: exakt vs.&nbsp;auf Stichprobenbasis"><img data-src="../0600-Post_files/figure-html/fig-post100-1.png" style="width:35.0%" alt="Post-Verteilung mit 100 Gitterwerten: exakt vs.&nbsp;auf Stichprobenbasis"></a></p>
+<p><a href="../0600-Post_files/figure-html/fig-post100-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Post-Verteilung mit 100 Gitterwerten: exakt vs.&nbsp;auf Stichprobenbasis"><img data-src="../0600-Post_files/figure-html/fig-post100-1.png" alt="Post-Verteilung mit 100 Gitterwerten: exakt vs.&nbsp;auf Stichprobenbasis"></a></p>
 <figcaption>Post-Verteilung mit 100 Gitterwerten: exakt vs.&nbsp;auf Stichprobenbasis</figcaption>
 </figure>
 </div>
+</div>
+<div class="text">
 <ul>
-<li>Exakte Post-Verteilung (Linie) und Stichproben-Post-Verteilung (Histogramm) stimmen gut überein</li>
-<li>Zentrale Tendenz: ca. 70 % Wasseranteil ist der “typische” Wert</li>
-<li>Das Modell zeigt deutliche Streuung — es ist sich nicht sehr sicher</li>
+<li>Exakte Post-Verteilung (Linie) und Stichproben (Histogramm) stimmen gut überein</li>
+<li>“Typischer” Wert: ca. 70 % Wasseranteil</li>
+<li>Deutliche Streuung: Das Modell ist sich nicht sehr sicher</li>
 </ul>
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
 </div>
-<p><strong>Hinweis</strong></p>
 </div>
-<div class="callout-content">
+<aside class="notes">
 <p>Mehr Stichproben und mehr Gitterwerte glätten die Stichproben-Post-Verteilung.</p>
-</div>
-</div>
-</div>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Mit Stichproben die Post-Verteilung zusammenfassen</p>
 </div>
 </section>
-<section id="eine-million-stichproben" class="slide level2 smaller">
+<section id="eine-million-stichproben" class="slide level2 smaller nostretch">
 <h2>Eine Million Stichproben</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0600-Post_files/figure-html/fig-post-dk100-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten"><img data-src="../0600-Post_files/figure-html/fig-post-dk100-1.png" style="width:40.0%" alt="Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten"></a></p>
+<p><a href="../0600-Post_files/figure-html/fig-post-dk100-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten"><img data-src="../0600-Post_files/figure-html/fig-post-dk100-1.png" alt="Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten"></a></p>
 <figcaption>Post-Verteilung mit einer Million Stichproben, 100 Parameterwerten</figcaption>
 </figure>
 </div>
+</div>
+<div class="text">
 <ul>
 <li>Bei symmetrischer Verteilung liegen Modus, Mittelwert (MW) und Median (Md) eng beieinander</li>
 <li>Je mehr Stichproben, desto glatter die resultierende Verteilung</li>
 </ul>
+</div>
+</div>
 <div class="footer">
 <p>Mit Stichproben die Post-Verteilung zusammenfassen</p>
 </div>
@@ -414,49 +475,65 @@ Sebastian Sauer
 </section>
 <section id="zwei-arten-von-fragen-an-die-post" class="slide level2">
 <h2>Zwei Arten von Fragen an die Post</h2>
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Wichtig</strong></p>
-</div>
-<div class="callout-content">
-<p>Die Post-Verteilung ist das zentrale Ergebnis einer Bayes-Analyse. Wir können viele nützliche Fragen an sie stellen.</p>
-</div>
-</div>
-</div>
-<p>Zwei Arten von Fragen:</p>
-<p>A. Fragen nach <strong>Wahrscheinlichkeiten</strong> (p) B. Fragen nach <strong>Parameterwerten</strong> (Quantilen, q)</p>
+<p><a href="mermaid/0600-Post-zwei-arten-von-fragen.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="mermaid/0600-Post-zwei-arten-von-fragen.png" alt="An die Post-Verteilung kann man zwei Arten von Fragen stellen: Fragen nach einer Wahrscheinlichkeit p und Fragen nach einem Parameterwert, also einem Quantil q." width="860"></a></p>
+<p>Die Post-Verteilung ist das zentrale Ergebnis einer Bayes-Analyse.</p>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
 <section id="beispiele-für-fragen-an-die-post-verteilung" class="slide level2 smaller">
 <h2>Beispiele für Fragen an die Post-Verteilung</h2>
-<p><strong>A. Nach Wahrscheinlichkeiten (p):</strong></p>
+<div class="vergleich">
+<div class="seite">
+<p><strong>A. Wahrscheinlichkeit (p) gesucht</strong></p>
 <ul>
-<li>Mit welcher Wahrscheinlichkeit liegt der Parameter unter/über einem bestimmten Wert?</li>
-<li>Mit welcher Wahrscheinlichkeit liegt der Parameter zwischen zwei Werten?</li>
+<li>Wie wahrscheinlich liegt der Parameter unter/über einem bestimmten Wert?</li>
+<li>Wie wahrscheinlich liegt er zwischen zwei Werten?</li>
 </ul>
-<p><strong>B. Nach Parameterwerten (Quantilen, q):</strong></p>
+</div>
+<div class="seite">
+<p><strong>B. Parameterwert (Quantil, q) gesucht</strong></p>
 <ul>
-<li>Welcher Wert wird mit 95 % Wahrscheinlichkeit nicht überschritten?</li>
+<li>Welcher Wert wird mit 95 % Wahrscheinlichkeit nicht überschritten?</li>
 <li>Welcher Parameterwert hat die höchste Wahrscheinlichkeit?</li>
 <li>Wie ungewiss ist das Modell über die Parameterwerte?</li>
 </ul>
+</div>
+</div>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
 <section id="p-vs.-q-der-unterschied" class="slide level2 smaller">
 <h2>p vs.&nbsp;q — der Unterschied</h2>
-<p><img data-src="../0600-Post_files/figure-html/fig-p-vs-q-1.png" style="width:32.0%" alt="Unterschied zwischen Fragen nach Wahrscheinlichkeiten (p) und nach Parameterwerten (q)"> <img data-src="../0600-Post_files/figure-html/fig-p-vs-q-2.png" style="width:32.0%"></p>
-<ul>
-<li><strong>q-Frage:</strong> Welcher Wasseranteil wird mit gegebener Wahrscheinlichkeit <em>p</em> nicht überschritten? (gesucht: Parameterwert)</li>
-<li><strong>p-Frage:</strong> Wie wahrscheinlich ist ein Wasseranteil von höchstens q? (gesucht: Wahrscheinlichkeit)</li>
-</ul>
+<div class="vergleich">
+<div class="seite">
+<p><strong>q-Frage:</strong> gesucht ist der Parameterwert</p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="../0600-Post_files/figure-html/fig-p-vs-q-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Unterschied zwischen Fragen nach Wahrscheinlichkeiten (p) und nach Parameterwerten (q)"><img data-src="../0600-Post_files/figure-html/fig-p-vs-q-1.png" style="width:82.0%" alt="Unterschied zwischen Fragen nach Wahrscheinlichkeiten (p) und nach Parameterwerten (q)"></a></p>
+<figcaption>Unterschied zwischen Fragen nach Wahrscheinlichkeiten (p) und nach Parameterwerten (q)</figcaption>
+</figure>
+</div>
+</div>
+<div class="seite">
+<p><strong>p-Frage:</strong> gesucht ist die Wahrscheinlichkeit</p>
+<p><a href="../0600-Post_files/figure-html/fig-p-vs-q-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img data-src="../0600-Post_files/figure-html/fig-p-vs-q-2.png" style="width:82.0%" alt="Post-Verteilung des Wasseranteils, die Fläche bis 0.5 ist blau: gesucht ist diese Wahrscheinlichkeit."></a></p>
+</div>
+</div>
+<aside class="notes">
+<p>q-Frage: Welcher Wasseranteil wird mit gegebener Wahrscheinlichkeit p nicht überschritten? p-Frage: Wie wahrscheinlich ist ein Wasseranteil von höchstens q?</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
@@ -490,12 +567,51 @@ Sebastian Sauer
 </section>
 <section id="modus-mittelwert-median-der-post" class="slide level2">
 <h2>Modus, Mittelwert, Median der Post</h2>
-<ul>
-<li>Modus (häufigster/wahrscheinlichster Wert): <code>map_estimate()</code> — <strong>MAP</strong> = Maximum a posteriori: der Parameterwert, an dem die Post-Verteilung ihr Maximum hat</li>
-<li>Mittelwert: <code>mean(p_grid)</code></li>
-<li>Median: <code>median(p_grid)</code></li>
-</ul>
-<p>Alle drei sind <strong>Punktschätzer</strong> der Post-Verteilung und liegen bei symmetrischen Verteilungen eng beieinander.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 46%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Punktschätzer</th>
+<th>Bedeutung</th>
+<th>in R</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Modus</strong> (MAP)</td>
+<td>wahrscheinlichster Wert, Maximum der Post-Verteilung</td>
+<td><code>map_estimate()</code></td>
+</tr>
+<tr class="even">
+<td><strong>Mittelwert</strong></td>
+<td>Durchschnitt der Stichproben</td>
+<td><code>mean(p_grid)</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Median</strong></td>
+<td>teilt die Stichproben in zwei Hälften</td>
+<td><code>median(p_grid)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Bei symmetrischen Verteilungen liegen alle drei eng beieinander.</p>
+<aside class="notes">
+<p>MAP = Maximum a posteriori.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
@@ -558,7 +674,7 @@ Sebastian Sauer
 </div>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0600-Post_files/figure-html/fig-eti-hdi-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit"><img data-src="../0600-Post_files/figure-html/fig-eti-hdi-1.png" style="width:35.0%" alt="Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit"></a></p>
+<p><a href="../0600-Post_files/figure-html/fig-eti-hdi-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit"><img data-src="../0600-Post_files/figure-html/fig-eti-hdi-1.png" style="width:54.0%" alt="Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit"></a></p>
 <figcaption>Perzentilintervall: die mittleren 80 % der Wahrscheinlichkeit</figcaption>
 </figure>
 </div>
@@ -580,11 +696,23 @@ Sebastian Sauer
 </section>
 <section id="pi-vs.-hdi-bei-schiefer-verteilung" class="slide level2 smaller">
 <h2>PI vs.&nbsp;HDI bei schiefer Verteilung</h2>
-<p><img data-src="../0600-Post_files/figure-html/fig-schief-1.png" style="width:32.0%" alt="Schiefe Intervalle: Das PI enthält den wahrscheinlichsten Wert nicht, das HDI schon"> <img data-src="../0600-Post_files/figure-html/fig-schief-2.png" style="width:32.0%"></p>
-<ul>
-<li>Ein <strong>Perzentilintervall</strong> kann bei schiefen Verteilungen den wahrscheinlichsten Parameterwert ausschließen — das ergibt wenig Sinn</li>
-<li>Ein <strong>Highest-Density-Intervall (HDI)</strong> ist schmäler und enthält immer den wahrscheinlichsten Wert</li>
-</ul>
+<div class="vergleich">
+<div class="seite">
+<p><strong>Perzentilintervall (PI)</strong></p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="../0600-Post_files/figure-html/fig-schief-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10" title="Schiefe Intervalle: Das PI enthält den wahrscheinlichsten Wert nicht, das HDI schon"><img data-src="../0600-Post_files/figure-html/fig-schief-1.png" style="width:72.0%" alt="Schiefe Intervalle: Das PI enthält den wahrscheinlichsten Wert nicht, das HDI schon"></a></p>
+<figcaption>Schiefe Intervalle: Das PI enthält den wahrscheinlichsten Wert nicht, das HDI schon</figcaption>
+</figure>
+</div>
+<p>Kann den wahrscheinlichsten Wert <strong>ausschließen</strong>: wenig sinnvoll</p>
+</div>
+<div class="seite">
+<p><strong>Highest-Density-Intervall (HDI)</strong></p>
+<p><a href="../0600-Post_files/figure-html/fig-schief-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11"><img data-src="../0600-Post_files/figure-html/fig-schief-2.png" style="width:72.0%" alt="Schiefe Post-Verteilung mit HDI, das den wahrscheinlichsten Wert am rechten Rand enthält."></a></p>
+<p>Schmäler, enthält immer den <strong>wahrscheinlichsten</strong> Wert</p>
+</div>
+</div>
 <div class="footer">
 <p>Visualisierung der Verteilungen</p>
 </div>
@@ -616,11 +744,11 @@ Sebastian Sauer
 <h2>Punktschätzer bei schiefer Verteilung</h2>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0600-Post_files/figure-html/fig-post-pointestimates-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung"><img data-src="../0600-Post_files/figure-html/fig-post-pointestimates-1.png" style="width:65.0%" alt="Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung"></a></p>
+<p><a href="../0600-Post_files/figure-html/fig-post-pointestimates-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12" title="Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung"><img data-src="../0600-Post_files/figure-html/fig-post-pointestimates-1.png" style="width:75.0%" alt="Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung"></a></p>
 <figcaption>Punktschätzer (Mittelwert, Median, Modus) bei schiefer Post-Verteilung</figcaption>
 </figure>
 </div>
-<p>Je unsymmetrischer die Verteilung, desto weiter liegen die Punktschätzer auseinander.</p>
+<p>Je schiefer, desto weiter liegen die Punktschätzer auseinander.</p>
 <div class="footer">
 <p>Visualisierung der Verteilungen</p>
 </div>
@@ -642,12 +770,8 @@ Sebastian Sauer
 </section>
 <section id="fazit-pi-vs.-hdi" class="slide level2">
 <h2>Fazit: PI vs.&nbsp;HDI</h2>
-<ul>
-<li>Bei <strong>symmetrischer</strong> Posteriori-Verteilung sind PI und HDI ähnlich oder identisch</li>
-<li>Perzentilintervalle sind in der Praxis verbreiteter</li>
-<li><strong>Intervalle höchster Dichte (HDI)</strong> sind bei <strong>schiefen</strong> Post-Verteilungen zu bevorzugen</li>
-<li>HDI sind die <strong>schmalsten</strong> Intervalle für eine gegebene Wahrscheinlichkeitsmasse</li>
-</ul>
+<p><a href="mermaid/0600-Post-pi-oder-hdi.png" class="lightbox" data-gallery="quarto-lightbox-gallery-13"><img data-src="mermaid/0600-Post-pi-oder-hdi.png" alt="Entscheidungshilfe: Ist die Post-Verteilung symmetrisch, sind PI und HDI ähnlich und beide geeignet. Ist sie schief, ist das HDI zu bevorzugen." width="860"></a></p>
+<p>HDI sind die <strong>schmalsten</strong> Intervalle für eine gegebene Wahrscheinlichkeitsmasse, PI sind in der Praxis verbreiteter.</p>
 <div class="footer">
 <p>Fazit</p>
 </div>
@@ -658,7 +782,8 @@ Sebastian Sauer
 <p><strong>Lageparameter</strong> — welcher mittlere Wasseranteil ist zu erwarten?</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="" aria-label="1"></a>samples_6w_9v <span class="sc">%&gt;%</span> <span class="fu">summarise</span>(<span class="at">mean =</span> <span class="fu">mean</span>(p_grid), <span class="at">median =</span> <span class="fu">median</span>(p_grid))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>Streuungsparameter</strong> — wie unsicher ist die Schätzung?</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="" aria-label="1"></a>samples_6w_9v <span class="sc">%&gt;%</span> <span class="fu">summarise</span>(<span class="at">p_sd =</span> <span class="fu">sd</span>(p_grid), <span class="at">p_iqr =</span> <span class="fu">IQR</span>(p_grid), <span class="at">p_mad =</span> <span class="fu">mad</span>(p_grid))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="" aria-label="1"></a>samples_6w_9v <span class="sc">%&gt;%</span> </span>
+<span id="cb8-2"><a href="" aria-label="2"></a>  <span class="fu">summarise</span>(<span class="at">p_sd =</span> <span class="fu">sd</span>(p_grid), <span class="at">p_iqr =</span> <span class="fu">IQR</span>(p_grid), <span class="at">p_mad =</span> <span class="fu">mad</span>(p_grid))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Üblicher als reine Streuungsmaße: ein HDI oder PI für den Parameter angeben.</p>
 <div class="footer">
 <p>Fazit</p>

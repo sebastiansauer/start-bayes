@@ -58,7 +58,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="site_libs/revealjs/dist/theme/quarto-dcca5196378ed1e0dd4cc78cd887e992.css">
+  <link rel="stylesheet" href="site_libs/revealjs/dist/theme/quarto-3f2a1890910bd6231519374f529df72f.css">
   <link rel="stylesheet" href="../specifics/styles.css">
   <link href="site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="site_libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
@@ -170,7 +170,7 @@ Sebastian Sauer
 </div>
 </div>
 
-  <p class="date">Stand: 23.12.2026, 09:35 Uhr</p>
+  <p class="date">Stand: 25.12.2026, 23:17 Uhr</p>
 </section>
 <section>
 <section id="einstieg" class="title-slide slide level1 center" data-footer="false">
@@ -194,12 +194,22 @@ Sebastian Sauer
 </section>
 <section id="überblick" class="slide level2">
 <h2>Überblick</h2>
-<ul>
-<li>Modell: Flossenlänge vorhergesagt durch Körpermasse (Adelie-Pinguine)</li>
-<li>Neu ggü. Frequentistischer Regression (<code>lm</code>): Die drei Parameter <span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span>, <span class="math inline">\(\sigma\)</span> haben jetzt eine <strong>Post-Verteilung</strong></li>
-<li>Frequentistisch: nur Punktschätzer pro Parameter</li>
-<li>Bayes: eine ganze Verteilung pro Parameter — informationsreicher</li>
-</ul>
+<p>Modell: Flossenlänge vorhergesagt durch Körpermasse (Adelie-Pinguine)</p>
+<p><a href="abbildungen/0900-lineare-modelle-punkt-vs-verteilung.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img data-src="abbildungen/0900-lineare-modelle-punkt-vs-verteilung.png" style="width:78.0%" alt="Links Frequentistisch: Für den Parameter gibt es nur einen einzelnen Punkt. Rechts Bayes: Für den Parameter gibt es eine ganze Verteilung."></a></p>
+<p>Bei Bayes hat jeder der drei Parameter <span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span>, <span class="math inline">\(\sigma\)</span> eine <strong>Post-Verteilung</strong>.</p>
+<aside class="notes">
+<p>Neu gegenüber der Frequentistischen Regression (<code>lm</code>): Statt nur eines Punktschätzers pro Parameter erhält man eine ganze Verteilung pro Parameter. Das ist informationsreicher.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Einstieg</p>
 </div>
@@ -209,18 +219,24 @@ Sebastian Sauer
 <h1>Den Datensatz verstehen</h1>
 
 </section>
-<section id="der-datensatz-adelie-pinguine" class="slide level2 smaller">
+<section id="der-datensatz-adelie-pinguine" class="slide level2 smaller nostretch">
 <h2>Der Datensatz: Adelie-Pinguine</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Verteilung der numerischen Variablen im Adelie-Datensatz"><img data-src="../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png" alt="Drei Histogramme mit Dichtekurve: Schnabellänge (Gipfel um 39 mm), Flossenlänge (um 190 mm), Körpermasse (um 3.6 kg, leicht rechtsschief)."></a></p>
+<figcaption>Verteilung der numerischen Variablen im Adelie-Datensatz</figcaption>
+</figure>
+</div>
+</div>
+<div class="text">
 <ul>
 <li>Datensatz <code>penguins</code> aus <code>palmerpenguins</code> <span class="citation" data-cites="gorman2014 horst2020">(<a href="#/vielen-dank" role="doc-biblioref" onclick="">Gorman et al., 2014</a>; <a href="#/vielen-dank" role="doc-biblioref" onclick="">Horst et al., 2020</a>)</span></li>
 <li>Nur Adelie-Pinguine (<span class="math inline">\(N = 151\)</span> mit vollständigen Angaben)</li>
 <li>Variablen u. a.: <code>flipper_length_mm</code> (Flossenlänge), <code>body_mass_kg</code> (Körpermasse), <code>bill_length_mm</code>, <code>sex</code></li>
 </ul>
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Verteilung der numerischen Variablen im Adelie-Datensatz"><img data-src="../0900-lineare-modelle_files/figure-html/fig-adelie-hists-1.png" style="width:50.0%" alt="Drei Histogramme mit Dichtekurve: Schnabellänge (Gipfel um 39 mm), Flossenlänge (um 190 mm), Körpermasse (um 3.6 kg, leicht rechtsschief)."></a></p>
-<figcaption>Verteilung der numerischen Variablen im Adelie-Datensatz</figcaption>
-</figure>
+</div>
 </div>
 <div class="footer">
 <p>Den Datensatz verstehen</p>
@@ -238,40 +254,71 @@ Sebastian Sauer
 <p>Den Datensatz verstehen</p>
 </div>
 </section>
-<section id="zusammenhänge-in-den-daten" class="slide level2 smaller">
+<section id="zusammenhänge-in-den-daten" class="slide level2 smaller nostretch">
 <h2>Zusammenhänge in den Daten</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Korrelationsmatrix der numerischen Variablen"><img data-src="../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png" style="width:55.0%" alt="Korrelationsmatrix (Heatmap) von Flossenlänge, Körpermasse, Schnabellänge und Schnabeltiefe; alle Korrelationen positiv und mittelstark."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Korrelationsmatrix der numerischen Variablen"><img data-src="../0900-lineare-modelle_files/figure-html/fig-num-korrs-1.png" alt="Korrelationsmatrix (Heatmap) von Flossenlänge, Körpermasse, Schnabellänge und Schnabeltiefe; alle Korrelationen positiv und mittelstark."></a></p>
 <figcaption>Korrelationsmatrix der numerischen Variablen</figcaption>
 </figure>
 </div>
+</div>
+<div class="text">
 <p>Mittelstarke Zusammenhänge, u. a. zwischen Flossenlänge und Körpermasse (<span class="math inline">\(r = 0.47\)</span>).</p>
+</div>
+</div>
 <div class="footer">
 <p>Den Datensatz verstehen</p>
 </div>
 </section>
-<section id="körpermasse-und-flossenlänge-linearer-zusammenhang" class="slide level2">
+<section id="körpermasse-und-flossenlänge-linearer-zusammenhang" class="slide level2 smaller nostretch">
 <h2>Körpermasse und Flossenlänge: linearer Zusammenhang</h2>
+<div class="bild-text">
+<div class="bild">
+<p><a href="abbildungen/0900-lineare-modelle-linear.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img data-src="abbildungen/0900-lineare-modelle-linear.png" style="width:100.0%" alt="Gerade mit drei gleich hohen Stufen: Bei jedem Schritt von X um eine Einheit steigt Y um denselben Betrag b."></a></p>
+</div>
+<div class="text">
 <ul>
-<li>Regression prüft, inwieweit zwei Variablen <span class="math inline">\(Y\)</span> und <span class="math inline">\(X\)</span> <strong>linear</strong> zusammenhängen</li>
+<li><em>Linear</em>: Steigt <span class="math inline">\(X\)</span> um 1 Einheit, steigt <span class="math inline">\(Y\)</span> immer um <span class="math inline">\(b\)</span> Einheiten</li>
 <li>Je stärker der Zusammenhang, desto besser lässt sich <span class="math inline">\(X\)</span> zur Vorhersage von <span class="math inline">\(Y\)</span> nutzen</li>
 <li>Zusammenhang <span class="math inline">\(\neq\)</span> Kausalität</li>
-<li><em>Linear</em>: Zuwachs in <span class="math inline">\(Y\)</span> relativ zu <span class="math inline">\(X\)</span> ist konstant — steigt <span class="math inline">\(X\)</span> um 1 Einheit, steigt <span class="math inline">\(Y\)</span> um <span class="math inline">\(b\)</span> Einheiten</li>
 </ul>
+</div>
+</div>
+<aside class="notes">
+<p>Regression prüft, inwieweit zwei Variablen Y und X linear zusammenhängen.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Den Datensatz verstehen</p>
 </div>
 </section>
-<section id="körpermasse-x-und-flossenlänge-y" class="slide level2">
+<section id="körpermasse-x-und-flossenlänge-y" class="slide level2 nostretch">
 <h2>Körpermasse (X) und Flossenlänge (Y)</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Zusammenhang zwischen Körpermasse und Flossenlänge"><img data-src="../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png" style="width:65.0%" alt="Streudiagramm: Körpermasse (x) gegen Flossenlänge (y) der Adelie-Pinguine mit ansteigender Punktwolke und Trendlinie."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Zusammenhang zwischen Körpermasse und Flossenlänge"><img data-src="../0900-lineare-modelle_files/figure-html/adelie-zshg-ggplot-1.png" alt="Streudiagramm: Körpermasse (x) gegen Flossenlänge (y) der Adelie-Pinguine mit ansteigender Punktwolke und Trendlinie."></a></p>
 <figcaption>Zusammenhang zwischen Körpermasse und Flossenlänge</figcaption>
 </figure>
 </div>
-<p>Mittelstarker linearer Zusammenhang: je schwerer, desto längere Flossen.</p>
+</div>
+<div class="text">
+<p>Mittelstarker linearer Zusammenhang: je schwerer, desto <strong>längere</strong> Flossen.</p>
+</div>
+</div>
 <div class="footer">
 <p>Den Datensatz verstehen</p>
 </div>
@@ -303,7 +350,7 @@ Sebastian Sauer
 <h2>Zentrieren — visualisiert</h2>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form"><img data-src="../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png" style="width:70.0%" alt="Verteilung der Körpermasse vor und nach dem Zentrieren: gleiche Form, nur auf der x-Achse verschoben."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form"><img data-src="../0900-lineare-modelle_files/figure-html/fig-adelie_zentriert-center-1.png" style="width:100.0%" alt="Verteilung der Körpermasse vor und nach dem Zentrieren: gleiche Form, nur auf der x-Achse verschoben."></a></p>
 <figcaption>Zentrieren verschiebt die Verteilung, ändert aber nicht ihre Form</figcaption>
 </figure>
 </div>
@@ -317,30 +364,44 @@ Sebastian Sauer
 <h1>Modell m_adelie_masse_c: zentrierter Prädiktor</h1>
 
 </section>
-<section id="das-kruschke-diagramm-wie-die-prioris-zusammenkommen" class="slide level2 smaller">
+<section id="das-kruschke-diagramm-wie-die-prioris-zusammenkommen" class="slide level2 smaller nostretch">
 <h2>Das Kruschke-Diagramm: wie die Prioris zusammenkommen</h2>
+<div class="bild-text">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../img/kruschke_regr_1UV.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Von oben nach unten: Prioris → Parameter → \mu_i → Daten y_i (nach Kruschke, 2015)"><img data-src="../img/kruschke_regr_1UV.png" style="width:45.0%" alt="Von oben nach unten: Prioris → Parameter → \mu_i → Daten y_i (nach Kruschke, 2015)"></a></p>
+<p><a href="../img/kruschke_regr_1UV.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Von oben nach unten: Prioris → Parameter → \mu_i → Daten y_i (nach Kruschke, 2015)"><img data-src="../img/kruschke_regr_1UV.png" alt="Von oben nach unten: Prioris → Parameter → \mu_i → Daten y_i (nach Kruschke, 2015)"></a></p>
 <figcaption>Von oben nach unten: Prioris → Parameter → <span class="math inline">\(\mu_i\)</span> → Daten <span class="math inline">\(y_i\)</span> (nach Kruschke, 2015)</figcaption>
 </figure>
 </div>
+</div>
+<div class="text">
 <ul>
 <li><strong>Oben:</strong> je eine Priori für <span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span> und <span class="math inline">\(\sigma\)</span></li>
 <li><strong>Mitte:</strong> <span class="math inline">\(\mu_i = \beta_0 + \beta_1 x_i\)</span> (deterministisch)</li>
 <li><strong>Unten:</strong> Likelihood: <span class="math inline">\(y_i \sim \operatorname{Normal}(\mu_i, \sigma)\)</span></li>
 </ul>
+</div>
+</div>
 <div class="footer">
 <p>Modell m_adelie_masse_c: zentrierter Prädiktor</p>
 </div>
 </section>
-<section id="vorhergesagte-flossenlängen-als-normalverteilungen" class="slide level2 smaller">
+<section id="vorhergesagte-flossenlängen-als-normalverteilungen" class="slide level2 smaller nostretch">
 <h2>Vorhergesagte Flossenlängen als Normalverteilungen</h2>
+<div class="bild-text">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../img/regression-normal-dist-gray.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um \mu herum liegt eine Normalverteilung mit Streuung \sigma"><img data-src="../img/regression-normal-dist-gray.png" style="width:48.0%" alt="Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um \mu herum liegt eine Normalverteilung mit Streuung \sigma"></a></p>
+<p><a href="../img/regression-normal-dist-gray.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um \mu herum liegt eine Normalverteilung mit Streuung \sigma"><img data-src="../img/regression-normal-dist-gray.png" alt="Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um \mu herum liegt eine Normalverteilung mit Streuung \sigma"></a></p>
 <figcaption>Flossenlängen (AV) hängen von der Körpermasse (UV) ab; um <span class="math inline">\(\mu\)</span> herum liegt eine Normalverteilung mit Streuung <span class="math inline">\(\sigma\)</span></figcaption>
 </figure>
+</div>
+</div>
+<div class="text">
+<p>Die Flossenlänge (AV) hängt von der Körpermasse (UV) ab.</p>
+<p>Um <span class="math inline">\(\mu\)</span> herum liegt eine Normalverteilung mit Streuung <span class="math inline">\(\sigma\)</span>.</p>
+</div>
 </div>
 <div class="footer">
 <p>Modell m_adelie_masse_c: zentrierter Prädiktor</p>
@@ -363,7 +424,7 @@ Sebastian Sauer
 \color{blue}{\beta_0} &amp; \color{blue}\sim \color{blue}{\operatorname{Normal}(200, 20)} &amp;&amp; \color{blue}{\text{Priori}} \\
 \color{blue}{\beta_1}  &amp; \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 10)}  &amp;&amp; \color{blue}{\text{Priori}}\\
 \color{blue}\sigma &amp; \color{blue}\sim \color{blue}{\operatorname{Exp}(0.1)}  &amp;&amp; \color{blue}{\text{Priori}}
-\end{align*}\quad \square\]</span></p>
+\end{align*}\]</span></p>
 </div>
 </div>
 </div>
@@ -377,7 +438,7 @@ Sebastian Sauer
 \color{red}{\text{flipper}_i} \sim \operatorname{Normal}(\mu_i, \sigma)
 \]</span></p>
 <ul>
-<li>Jetzt ein Index <span class="math inline">\(i\)</span> an <span class="math inline">\(\mu\)</span> und <span class="math inline">\(h\)</span>: nicht mehr <strong>ein</strong> Mittelwert, sondern <strong>pro Beobachtung</strong> ein <span class="math inline">\(\mu_i\)</span></li>
+<li>Jetzt ein Index <span class="math inline">\(i\)</span> an <span class="math inline">\(\mu\)</span> und <span class="math inline">\(\text{flipper}\)</span>: nicht mehr <strong>ein</strong> Mittelwert, sondern <strong>pro Beobachtung</strong> ein <span class="math inline">\(\mu_i\)</span></li>
 </ul>
 <blockquote>
 <p>“Die Wahrscheinlichkeit, eine bestimmte Flossenlänge <span class="math inline">\(f\)</span> bei Pinguin <span class="math inline">\(i\)</span> zu beobachten, gegeben <span class="math inline">\(\mu\)</span> und <span class="math inline">\(\sigma\)</span>, ist normalverteilt.”</p>
@@ -386,19 +447,36 @@ Sebastian Sauer
 <p>Modell m_adelie_masse_c: zentrierter Prädiktor</p>
 </div>
 </section>
-<section id="das-lineare-modell-lesen" class="slide level2">
+<section id="das-lineare-modell-lesen" class="slide level2 smaller nostretch">
 <h2>Das lineare Modell lesen</h2>
+<div class="bild-text">
+<div class="bild">
+<p><a href="abbildungen/0900-lineare-modelle-beta0-beta1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="abbildungen/0900-lineare-modelle-beta0-beta1.png" style="width:100.0%" alt="Regressionsgerade mit zentrierter Körpermasse: Beta 0 ist die Höhe der Geraden bei 0, etwa 190 mm. Beta 1 ist der Anstieg der mittleren Flossenlänge je Kilogramm."></a></p>
+</div>
+<div class="text">
 <p><span class="math display">\[
 \color[RGB]{0,158,115}{\mu_i} = \beta_0 + \beta_1\cdot \text{mass-c}_i
 \]</span></p>
 <ul>
-<li><span class="math inline">\(\mu\)</span> wird jetzt <strong>deterministisch berechnet</strong>, nicht geschätzt</li>
-<li><span class="math inline">\(\beta_1\)</span>: Unterschied in <code>flipper_length_mm</code> bei einer Einheit (1 kg) Unterschied in <code>body_mass_kg</code> (Steigung)</li>
-<li><span class="math inline">\(\beta_0\)</span>: Wert von <span class="math inline">\(\mu\)</span>, wenn <code>body_mass_kg_c</code> = 0 (Achsenabschnitt)</li>
+<li><span class="math inline">\(\mu\)</span> wird <strong>deterministisch berechnet</strong>, nicht geschätzt</li>
+<li><span class="math inline">\(\beta_0\)</span>: Wert von <span class="math inline">\(\mu\)</span> bei <code>body_mass_kg_c</code> = 0 (Achsenabschnitt)</li>
+<li><span class="math inline">\(\beta_1\)</span>: Unterschied in <span class="math inline">\(\mu\)</span> bei 1 kg Unterschied in der Körpermasse (Steigung)</li>
 </ul>
-<blockquote>
-<p>“Der vorhergesagte mittlere Wert der Flossenlänge, <span class="math inline">\(\mu_i\)</span>, berechnet sich als Summe von <span class="math inline">\(\beta_0\)</span> und <span class="math inline">\(\beta_1 \cdot \text{mass-c}_i\)</span>.”</p>
-</blockquote>
+</div>
+</div>
+<aside class="notes">
+<p>“Der vorhergesagte mittlere Wert der Flossenlänge berechnet sich als Summe von Beta 0 und Beta 1 mal mass-c.”</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Modell m_adelie_masse_c: zentrierter Prädiktor</p>
 </div>
@@ -470,29 +548,42 @@ Sebastian Sauer
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
-<section id="effektwahrscheinlichkeit-visualisiert" class="slide level2 smaller">
+<section id="effektwahrscheinlichkeit-visualisiert" class="slide level2 smaller nostretch">
 <h2>Effektwahrscheinlichkeit visualisiert</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-pd1-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Probability of Direction für m_adelie_starkes_beta1"><img data-src="../0900-lineare-modelle_files/figure-html/fig-pd1-1.png" style="width:50.0%" alt="Dichtekurve der Post-Verteilung von body_mass_kg_c um 6.5, weit rechts der Null-Linie: Effekt eindeutig positiv."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-pd1-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10" title="Probability of Direction für m_adelie_starkes_beta1"><img data-src="../0900-lineare-modelle_files/figure-html/fig-pd1-1.png" alt="Dichtekurve der Post-Verteilung von body_mass_kg_c um 6.5, weit rechts der Null-Linie: Effekt eindeutig positiv."></a></p>
 <figcaption>Probability of Direction für m_adelie_starkes_beta1</figcaption>
 </figure>
 </div>
-<ul>
-<li><code>Rhat</code>, <code>ESS</code>: Diagnosekennzahlen der Stichprobenziehung — bei einfachen Modellen i. d.&nbsp;R. unproblematisch</li>
-</ul>
+</div>
+<div class="text">
+<p>Die ganze Verteilung liegt rechts der Null: Der Effekt ist <strong>eindeutig positiv</strong>.</p>
+</div>
+</div>
+<aside class="notes">
+<p><code>Rhat</code>, <code>ESS</code>: Diagnosekennzahlen der Stichprobenziehung, bei einfachen Modellen in der Regel unproblematisch.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
 <section id="post-verteilung-befragen-die-bausteine" class="slide level2">
 <h2>Post-Verteilung befragen: die Bausteine</h2>
-<ul>
-<li>Post-Verteilung = viele Stichproben zu <span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span>, <span class="math inline">\(\sigma\)</span></li>
-<li><code>parameters(modell)</code>: Zusammenfassung der Post-Verteilung</li>
-<li><code>as_tibble(modell)</code>: Rohe Stichproben als Tabelle</li>
-<li>Ergebnis für <code>m_adelie_starkes_beta1</code>: <span class="math inline">\(\beta_1\)</span> (Steigung) liegt bei ca. 6.5 mm pro kg (95 %-ETI etwa 4.5 bis 8.4)</li>
-</ul>
+<p><a href="mermaid/0900-lineare-modelle-post-befragen.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11"><img data-src="mermaid/0900-lineare-modelle-post-befragen.png" alt="Die Post-Verteilung besteht aus vielen Stichproben zu Beta 0, Beta 1 und Sigma. Die Funktion parameters() fasst sie zusammen, as_tibble() gibt die rohen Stichproben als Tabelle aus." width="940"></a></p>
+<p>Ergebnis für <code>m_adelie_starkes_beta1</code>: <span class="math inline">\(\beta_1\)</span> (Steigung) liegt bei ca. <strong>6.5 mm pro kg</strong> (95 %-ETI etwa 4.5 bis 8.4)</p>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
@@ -501,7 +592,7 @@ Sebastian Sauer
 <h2>Die “mittlere” Regressionsgerade</h2>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Regressionsgerade auf Basis der Post-Verteilung (Median von \beta_0, \beta_1)"><img data-src="../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png" style="width:65.0%" alt="Streudiagramm zentrierte Körpermasse gegen Flossenlänge mit blauer Gerade (Achsenabschnitt 190, Steigung 6.5)."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12" title="Regressionsgerade auf Basis der Post-Verteilung (Median von \beta_0, \beta_1)"><img data-src="../0900-lineare-modelle_files/figure-html/fig-adelie-zentiert-regr-line-1.png" style="width:75.0%" alt="Streudiagramm zentrierte Körpermasse gegen Flossenlänge mit blauer Gerade (Achsenabschnitt 190, Steigung 6.5)."></a></p>
 <figcaption>Regressionsgerade auf Basis der Post-Verteilung (Median von <span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span>)</figcaption>
 </figure>
 </div>
@@ -509,47 +600,65 @@ Sebastian Sauer
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
-<section id="post-verteilung-des-regressionsgewichts" class="slide level2 smaller">
+<section id="post-verteilung-des-regressionsgewichts" class="slide level2 smaller nostretch">
 <h2>Post-Verteilung des Regressionsgewichts</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="Post-Verteilung für den zentrierten Körpermasse-Parameter"><img data-src="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png" style="width:45.0%" alt="Dichtekurve der Post-Verteilung von β1, eingipflig um 6.5."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-13" title="Post-Verteilung für den zentrierten Körpermasse-Parameter"><img data-src="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post-1.png" alt="Dichtekurve der Post-Verteilung von β1, eingipflig um 6.5."></a></p>
 <figcaption>Post-Verteilung für den zentrierten Körpermasse-Parameter</figcaption>
 </figure>
 </div>
-<ul>
-<li>Mittelwert, Median und Modus (MAP) liegen eng beieinander</li>
-</ul>
+</div>
+<div class="text">
+<p>Mittelwert, Median und Modus (MAP) liegen eng beieinander.</p>
+</div>
+</div>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
-<section id="post-verteilung-von-sigma" class="slide level2 smaller">
+<section id="post-verteilung-von-sigma" class="slide level2 smaller nostretch">
 <h2>Post-Verteilung von Sigma</h2>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10" title="Post-Verteilung von sigma"><img data-src="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png" style="width:45.0%" alt="Dichtekurve der Post-Verteilung von sigma, eingipflig um 5.8 mm."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-14" title="Post-Verteilung von sigma"><img data-src="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-post2-1.png" alt="Dichtekurve der Post-Verteilung von sigma, eingipflig um 5.8 mm."></a></p>
 <figcaption>Post-Verteilung von sigma</figcaption>
 </figure>
 </div>
+</div>
+<div class="text">
 <ul>
-<li>Interessant: Die <em>Post</em>-Verteilung von <span class="math inline">\(\sigma\)</span> ist normalverteilt, obwohl die <em>Priori</em>-Verteilung exponentialverteilt war — die Daten haben den Priori “überstimmt”</li>
+<li><em>Priori</em> von <span class="math inline">\(\sigma\)</span>: exponentialverteilt</li>
+<li><em>Post</em> von <span class="math inline">\(\sigma\)</span>: normalverteilt</li>
 </ul>
+<p>Die Daten haben den Priori “überstimmt”.</p>
+</div>
+</div>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
 </div>
 </section>
-<section id="ungewissheit-sichtbar-machen" class="slide level2 smaller">
+<section id="ungewissheit-sichtbar-machen" class="slide level2 smaller nostretch">
 <h2>Ungewissheit sichtbar machen</h2>
-<ul>
-<li>Regressionsgeraden aus einzelnen Stichproben der Post-Verteilung übereinandergelegt</li>
-<li>10 Stichproben → breites Band; 1000 Stichproben → dichtes, informatives Band um die wahrscheinlichste Gerade</li>
-</ul>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11" title="Regressionsgeraden aus 1000 Stichproben der Post-Verteilung"><img data-src="../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png" style="width:40.0%" alt="Streudiagramm mit 1000 übereinandergelegten Regressionsgeraden aus der Post-Verteilung: ein schmales Band, das an den Rändern leicht auffächert."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-15" title="Regressionsgeraden aus 1000 Stichproben der Post-Verteilung"><img data-src="../0900-lineare-modelle_files/figure-html/Post-Regression-befragen-11-die-ersten-1000-1.png" alt="Streudiagramm mit 1000 übereinandergelegten Regressionsgeraden aus der Post-Verteilung: ein schmales Band, das an den Rändern leicht auffächert."></a></p>
 <figcaption>Regressionsgeraden aus 1000 Stichproben der Post-Verteilung</figcaption>
 </figure>
+</div>
+</div>
+<div class="text">
+<ul>
+<li>Jede Gerade: <strong>eine</strong> Stichprobe der Post-Verteilung</li>
+<li>1000 Stichproben ergeben ein dichtes, informatives Band um die wahrscheinlichste Gerade</li>
+</ul>
+</div>
 </div>
 <div class="footer">
 <p>Die Post-Verteilung befragen</p>
@@ -559,7 +668,7 @@ Sebastian Sauer
 <h2>Erwartungswert mit Unsicherheitsband</h2>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12" title="Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)"><img data-src="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png" style="width:65.0%" alt="Streudiagramm mit Regressionsgerade und schmalem Unsicherheitsband."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-16" title="Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)"><img data-src="../0900-lineare-modelle_files/figure-html/fig-m_adelie_starkes_beta1-estimate-expectation-1.png" style="width:75.0%" alt="Streudiagramm mit Regressionsgerade und schmalem Unsicherheitsband."></a></p>
 <figcaption>Regressionsgerade mit Unsicherheitsintervall (estimate_expectation)</figcaption>
 </figure>
 </div>
@@ -625,7 +734,7 @@ Sebastian Sauer
 <h2>Post-Verteilung von <span class="math inline">\(\mu\)</span> je Körpermasse</h2>
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-post42-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-13" title="Post-Verteilung von \mu bei 3.2, 3.7, 4.2 und 4.7 kg Körpermasse (A: an der Regressionsgeraden, B: vergrößert)"><img data-src="../0900-lineare-modelle_files/figure-html/fig-post42-1.png" alt="Zwei Panels: A Streudiagramm mit Regressionsgerade und vier Post-Verteilungen von μ bei 3.2, 3.7, 4.2 und 4.7 kg; B dieselben vier Dichtekurven bei etwa 187, 190, 193 und 196 mm." height="520"></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-post42-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-17" title="Post-Verteilung von \mu bei 3.2, 3.7, 4.2 und 4.7 kg Körpermasse (A: an der Regressionsgeraden, B: vergrößert)"><img data-src="../0900-lineare-modelle_files/figure-html/fig-post42-1.png" alt="Zwei Panels: A Streudiagramm mit Regressionsgerade und vier Post-Verteilungen von μ bei 3.2, 3.7, 4.2 und 4.7 kg; B dieselben vier Dichtekurven bei etwa 187, 190, 193 und 196 mm." height="520"></a></p>
 <figcaption>Post-Verteilung von <span class="math inline">\(\mu\)</span> bei 3.2, 3.7, 4.2 und 4.7 kg Körpermasse (A: an der Regressionsgeraden, B: vergrößert)</figcaption>
 </figure>
 </div>
@@ -633,32 +742,43 @@ Sebastian Sauer
 <p>Post-Verteilung bedingt auf einen Prädiktorwert</p>
 </div>
 </section>
-<section id="beispiel-mu-bei-körpermasse-3.7-kg" class="slide level2">
+<section id="beispiel-mu-bei-körpermasse-3.7-kg" class="slide level2 nostretch">
 <h2>Beispiel: <span class="math inline">\(\mu\)</span> bei Körpermasse = 3.7 kg</h2>
-<ul>
-<li>3.7 kg entspricht (gerundet) dem Mittelwert von <code>body_mass_kg</code> → <code>body_mass_kg_c = 0</code></li>
-</ul>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-14" title="Post-Verteilung der mittleren Flossenlänge bei einer Körpermasse von 3.7 kg"><img data-src="../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png" style="width:55.0%" alt="Schmale eingipflige Dichtekurve der mittleren Flossenlänge um 190 mm."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-18" title="Post-Verteilung der mittleren Flossenlänge bei einer Körpermasse von 3.7 kg"><img data-src="../0900-lineare-modelle_files/figure-html/fig-mu-at-37-1.png" alt="Schmale eingipflige Dichtekurve der mittleren Flossenlänge um 190 mm."></a></p>
 <figcaption>Post-Verteilung der mittleren Flossenlänge bei einer Körpermasse von 3.7 kg</figcaption>
 </figure>
+</div>
+</div>
+<div class="text">
+<p>3.7 kg entspricht (gerundet) dem Mittelwert von <code>body_mass_kg</code></p>
+<p>→ <code>body_mass_kg_c = 0</code></p>
+</div>
 </div>
 <div class="footer">
 <p>Post-Verteilung bedingt auf einen Prädiktorwert</p>
 </div>
 </section>
-<section id="beispiel-mu-bei-körpermasse-4.2-kg" class="slide level2">
+<section id="beispiel-mu-bei-körpermasse-4.2-kg" class="slide level2 smaller nostretch">
 <h2>Beispiel: <span class="math inline">\(\mu\)</span> bei Körpermasse = 4.2 kg</h2>
-<ul>
-<li>4.2 kg = 0.5 über dem Mittelwert → <code>body_mass_kg_c = 0.5</code></li>
-<li><code>mu42 = (Intercept) + 0.5 * body_mass_kg_c</code></li>
-</ul>
+<div class="bild-text bild-gross">
+<div class="bild">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-15" title="Post-Verteilung der mittleren Flossenlänge bei 4.2 kg — weiter rechts als bei 3.7 kg"><img data-src="../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png" style="width:55.0%" alt="Schmale Dichtekurve der mittleren Flossenlänge um 193 mm, rechts der Kurve bei 3.7 kg."></a></p>
+<p><a href="../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-19" title="Post-Verteilung der mittleren Flossenlänge bei 4.2 kg — weiter rechts als bei 3.7 kg"><img data-src="../0900-lineare-modelle_files/figure-html/fig-mu-at-42-1.png" alt="Schmale Dichtekurve der mittleren Flossenlänge um 193 mm, rechts der Kurve bei 3.7 kg."></a></p>
 <figcaption>Post-Verteilung der mittleren Flossenlänge bei 4.2 kg — weiter rechts als bei 3.7 kg</figcaption>
 </figure>
+</div>
+</div>
+<div class="text">
+<p>4.2 kg = 0.5 über dem Mittelwert</p>
+<p>→ <code>body_mass_kg_c = 0.5</code></p>
+<p><code>mu42 = (Intercept) +</code> <code>0.5 * body_mass_kg_c</code></p>
+<p>Weiter rechts als bei 3.7 kg</p>
+</div>
 </div>
 <div class="footer">
 <p>Post-Verteilung bedingt auf einen Prädiktorwert</p>
