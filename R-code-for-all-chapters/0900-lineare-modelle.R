@@ -2,677 +2,598 @@ library(tidyverse)
 library(easystats)
 library(rstanarm)  # Bayes-Golem
 library(ggpubr)  # Datenvisualisierung
+library(palmerpenguins)  # Pinguin-Daten
 
 library("latex2exp")
 library("patchwork")
 library("gt")
 
-theme_set(theme_modern())
+adelie <- penguins |>   # <1>
+  filter(species == "Adelie") |>   # <2>
+  drop_na(flipper_length_mm, body_mass_g) |>   # <3>
+  mutate(body_mass_kg = body_mass_g / 1000)  # <4>
 
-Kung_path <- "https://raw.githubusercontent.com/sebastiansauer/Lehre/main/data/Howell1a.csv"  # <1>
+adelie |> 
+  select(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_kg) |> 
+  describe_distribution()
 
-d <- read.csv(Kung_path)   # <2>
+adelie |> 
+  select(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_kg) |> 
+  describe_distribution() |> 
+  as.data.frame() |>
+  select(-Skewness, -Kurtosis, -n_Missing, -IQR) |>
+  knitr::kable()
 
-d2 <- d %>% filter(age > 18)  # <3>
+adelie |> 
+  select(flipper_length_mm, body_mass_kg, bill_length_mm, sex) |> 
+  summarise(across(everything(), ~ sum(is.na(.x)))) |> 
+  pivot_longer(everything(), names_to = "Variable", values_to = "Fehlende Werte") |>
+  mutate(Variable = recode(Variable, flipper_length_mm = "Flossenlänge", body_mass_kg = "Körpermasse",
+                           bill_length_mm = "Schnabellänge", sex = "Geschlecht")) |>
+  ggbarplot(x = "Variable", y = "Fehlende Werte")
 
-d2 %>% 
-  ggplot(
-       aes(x = weight, y = height)) +
-  geom_point(alpha = .7) +
-  geom_smooth(method = "lm")
+# adelie |>
+#   select(bill_length_mm, flipper_length_mm, body_mass_kg) |>
+#   pivot_longer(everything(), names_to = "Variable", values_to = "Wert") |>
+#   gghistogram(x = "Wert", facet.by = "Variable", scales = "free")
 
-ggscatter(d2,
-          x = "weight", y = "height",
-          add = "reg.line")
-
-rm(d)
-rm(d2)
-
-Kung_path <- "data/Howell1a.csv"  
-d <- read_csv(Kung_path)  
-
-d2 <- d %>% filter(age > 18)
-
-describe_distribution(d2)
-
-describe_distribution(d2) |> display()
-
-library(ggpubr)
-
-d2 %>% summarise(across(everything(), ~ sum(is.na(.x))))
-
-d2 %>% select(age, height, weight) %>% pivot_longer(everything(), names_to = "Variable", values_to = "Wert") %>% gghistogram(x = "Wert", facet.by = "Variable", scales = "free")
-
-d2 %>% count(male) %>% ggbarplot(x = "male", y = "n")
-
-d2 %>% correlation() %>% summary() %>% plot()
-
-d3 <- 
-  d2 %>% 
-  mutate(weight_c = as.numeric(center(weight)))
-
-## d3 <-
-##   d2 %>%
-##   mutate(weight_c = weight - mean(weight))
-
-d3 %>% 
-  slice_head(n=3) %>% 
-  gt() %>% 
-  fmt_number(columns = everything(), decimals = 0)
-
-d3 %>% 
-  select(weight, weight_c) %>% 
-  pivot_longer(everything()) %>% 
+adelie |> 
+  select(bill_length_mm, flipper_length_mm, body_mass_kg) |>
+  pivot_longer(cols = everything(), names_to = "variable", values_to = "value") |>  # Pivot to long format
   ggplot(aes(x = value)) +
-  geom_histogram() +
-  facet_wrap(~ name, scales = "free") + 
-  theme_minimal()
+  geom_histogram(aes(y = after_stat(density))) +  # Histogram with density scaling
+  geom_density(color = trendfarbe, linewidth = trend_linienbreite) +  # Dichte als Kernaussage (blau)
+  facet_wrap(~ variable, scales = "free") + # Faceting by variable, free scales for each facet
+  scale_y_continuous(breaks = NULL) +
+  labs(y = "Wahrscheinlichkeitsdichte")
+
+adelie |> 
+  count(sex) |> 
+  mutate(Anteil = n / sum(n))
+
+adelie |> 
+  count(sex) |> 
+  ggbarplot(x = "sex", y = "n")
+
+adelie |> 
+  select(flipper_length_mm, body_mass_kg, bill_length_mm, bill_depth_mm) |> 
+  correlation() |> 
+  summary() |> 
+  plot()
+
+adelie |>
+  ggplot(
+       aes(x = body_mass_kg, y = flipper_length_mm)) +
+  geom_point(alpha = .4) +
+  geom_smooth(method = "lm") +
+  labs(x = "Körpermasse [kg] (body_mass_kg)", y = "Flossenlänge [mm] (flipper_length_mm)")
+
+# ggscatter(adelie,
+#           x = "body_mass_kg", y = "flipper_length_mm",
+#           xlab = "Körpermasse [kg] (body_mass_kg)", ylab = "Flossenlänge [mm] (flipper_length_mm)",
+#           add = "reg.line")
+
+ggscatter(adelie,
+          x = "body_mass_kg", y = "flipper_length_mm",
+          add = "reg.line",
+          color = dunkelgrau,
+          alpha = .7,
+          add.params = list(color = blue, se = TRUE))  # color for the regression line
+
+
+adelie |>
+  ggplot(aes(x = body_mass_kg, y = flipper_length_mm)) +
+  geom_point(alpha = .4) +
+  geom_smooth(method = "lm") +
+  labs(x = "Körpermasse [kg] (body_mass_kg)", y = "Flossenlänge [mm] (flipper_length_mm)")
+
+# adelie_zentriert <-
+#   adelie |>
+#   mutate(body_mass_kg_c = body_mass_kg - mean(body_mass_kg))
+
+adelie_zentriert <- 
+  adelie |> 
+  mutate(body_mass_kg_c = as.numeric(center(body_mass_kg)))
+
+adelie_zentriert |> 
+  mutate(id = 1:n()) |> 
+  select(id, body_mass_kg, body_mass_kg_c, flipper_length_mm) |> 
+  slice_head(n=3) |> 
+  gt() |> 
+  fmt_number(columns = c(body_mass_kg, body_mass_kg_c), decimals = 2) |> 
+  fmt_number(columns = flipper_length_mm, decimals = 0)
+
+adelie_zentriert |> 
+  select(body_mass_kg, body_mass_kg_c) |> 
+  ggplot() +
+  geom_histogram(aes(x = body_mass_kg), bins = 20) +
+  geom_histogram(aes(x = body_mass_kg_c), fill = dunkelgrau, bins = 20) +
+  geom_segment(x = mean(adelie_zentriert$body_mass_kg),
+               xend = 0, 
+               y = 20, yend = 20, 
+               arrow = arrow(length = unit(0.2, "cm"), type = "closed"),
+               color = orange, linewidth = trend_linienbreite) +
+  referenzlinie(xintercept = c(0, mean(adelie_zentriert$body_mass_kg)), colour = orange) +
+  annotate("label", x = 0, y = 5, label = "Körpermasse zentriert") +
+  annotate("label", x = mean(adelie_zentriert$body_mass_kg), y = 5, label = "Körpermasse")  +
+  labs(caption = "Die vertikalen gepunkteten Linien zeigen die Mittelwerte der Verteilungen.")
+
+m_adelie_masse_c <-
+  stan_glm(
+    flipper_length_mm ~ body_mass_kg_c,  # Regressionsformel
+    prior = normal(0, 10),  # Regressionsgewicht (beta 1)
+    prior_intercept = normal(200, 20),  # beta 0
+    prior_aux = exponential(0.1),  # sigma
+    refresh = 0,  # zeig mir keine Details
+    data = adelie_zentriert)
+
+parameters(m_adelie_masse_c)
+
+parameters(m_adelie_masse_c) |>
+  select(1,2,4,5) |>
+  print_md()
+
+m_adelie_starkes_beta1 <-
+  stan_glm(
+    flipper_length_mm ~ body_mass_kg_c,  # Regressionsformel
+    prior = normal(5, 3),  # Regressionsgewicht (beta 1)
+    prior_intercept = normal(200, 20),  # beta 0
+    prior_aux = exponential(0.1),  # sigma
+    refresh = 0,  # zeig mir keine Details
+    data = adelie_zentriert)
 
 # Posteriori-Vert. berechnen:
-m43a <-
+m_adelie_starkes_beta1 <-
   stan_glm(
-    height ~ weight_c,  # Regressionsformel
+    flipper_length_mm ~ body_mass_kg_c,  # Regressionsformel
     prior = normal(5, 3),  # Regressionsgewicht (beta 1)
-    prior_intercept = normal(178, 20),  # mu
+    prior_intercept = normal(200, 20),  # mu
     prior_aux = exponential(0.1),  # sigma
     refresh = 0,  # zeig mir keine Details
     seed = 42,  # lege die Zufallszahlen fest für Reproduzierbarkeit
-    data = d3)
+    data = adelie_zentriert)
 
-m43a %>%  
-  as_tibble() %>% 
-  mutate(id = 1:nrow(.), .before = 1) %>% 
-  head(n=3) %>% 
-  gt() %>% 
-  fmt_number(columns = 2:4, decimals = 1)
+# m_adelie_starkes_beta1_post <-
+# m_adelie_starkes_beta1 |>
+#   as_tibble() |>
+#   head()
 
-parameters(m43a)
-
-parameters(m43a) %>% 
-  display()
-
-plot(p_direction(m43a))
-
-m43a %>% 
-  as_tibble() %>% 
-  head()
-
-d3 %>% 
-  ggplot() +
-  aes(x = weight_c, y = height) +
-  geom_point() +
-  geom_abline(
-    slope = 0.9,  # Median beta 1
-    intercept = 154,  # Median beta 0
-    color = "blue")
-
-m43_expect <- estimate_expectation(m43a)   # aus {easystats}
-plot(m43_expect)
-
-## m43a %>%
-##   parameters() %>%
-##   display()
-
-m43a_post <- 
-  m43a %>% 
+m_adelie_starkes_beta1_post <- 
+m_adelie_starkes_beta1 |> 
   as_tibble()
 
-m43a_post %>% 
-  head()
+m_adelie_starkes_beta1 |>  
+  as_tibble() |> 
+  mutate(id = row_number(), .before = 1) |>
+  head(n=3) |> 
+  gt() |> 
+  fmt_number(columns = 2:4, decimals = 1)
 
-m43a_post %>% 
-  ggplot(aes(x = weight_c)) +
-  geom_density(fill = "orange")
+parameters(m_adelie_starkes_beta1) |> 
+  select(1,2,4,5, 6) |> 
+  display()
 
-## m43a_post %>%
-##   summarise(map_b1 = map_estimate(weight_c))
+plot(p_direction(m_adelie_starkes_beta1))
 
-m43a_post %>% 
+adelie_zentriert |>
+  ggplot() +
+  aes(x = body_mass_kg_c, y = flipper_length_mm) +
+  geom_point() +
+  geom_abline(
+    slope = 6.6,  # Median beta 1
+    intercept = 190,  # Median beta 0
+    color = beta1col)
+
+# m_adelie_starkes_beta1 |>
+#   parameters()
+
+m_adelie_starkes_beta1_post |>
+  ggplot(aes(x = body_mass_kg_c)) +
+  geom_density(fill = mittelgrau) +
+  labs(x = expression("Steigungskoeffizient für Körpermasse [mm/kg] (" * beta[1] * ")"), y = "Wahrscheinlichkeitsdichte (d)")
+
+# m_adelie_starkes_beta1_post |>
+#   summarise(map_b1 = map_estimate(body_mass_kg_c))
+
+m_adelie_starkes_beta1_post |>
   ggplot(aes(x = sigma)) +
-  geom_density(fill = "orange")
+  geom_density(fill = mittelgrau) +
+  labs(x = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"), y = "Wahrscheinlichkeitsdichte (d)")
 
-m43a_hdi <- hdi(m43a_post)  # analog mit eti(m43a)
+m_adelie_starkes_beta1_hdi <- 
+  m_adelie_starkes_beta1_post |> 
+  select(body_mass_kg_c) |>  # analog für `select(sigma)`
+  hdi()   # analog mit eti()
 
-plot(m43a_hdi)
+plot(m_adelie_starkes_beta1_hdi, data = m_adelie_starkes_beta1_post)
 
-d3 %>% 
-  ggplot(aes(x = weight_c, 
-             y = height)) +
+get_sigma(m_adelie_starkes_beta1)
+
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c,
+             y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m43a_post %>% 
+    data = m_adelie_starkes_beta1_post |>
       slice_head(n = 10),
-    aes(slope = weight_c,
+    aes(slope = body_mass_kg_c,
         intercept = `(Intercept)`),
-    alpha = .3)
+    alpha = .3) +
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 
-d3 %>% 
-  ggplot(aes(x = weight_c, 
-             y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c,
+             y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m43a_post %>% 
+    data = m_adelie_starkes_beta1_post |>
       slice_head(n = 100),
-     aes(slope = weight_c,
+     aes(slope = body_mass_kg_c,
         intercept = `(Intercept)`),
-    alpha = .1)
+    alpha = .1) +
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 
-d3 %>% 
-  ggplot(aes(x = weight_c, 
-             y = height)) +
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c,
+             y = flipper_length_mm)) +
   geom_point() +
   geom_abline(
-    data = m43a_post %>% 
+    data = m_adelie_starkes_beta1_post |>
       slice_head(n = 1e3),
-     aes(slope = weight_c,
+     aes(slope = body_mass_kg_c,
         intercept = `(Intercept)`),
-    alpha = .01)
+    alpha = .01) +
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 
-estimate_expectation(m43a, seed = 42) %>% plot()
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = m_adelie_starkes_beta1_post |> slice_head(n = 10),
+    aes(slope = body_mass_kg_c, intercept = `(Intercept)`),
+    alpha = .3) +
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
 
-m43a_post %>% 
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = m_adelie_starkes_beta1_post |> slice_head(n = 100),
+    aes(slope = body_mass_kg_c, intercept = `(Intercept)`),
+    alpha = .1) +
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
+
+adelie_zentriert |>
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = m_adelie_starkes_beta1_post |> slice_head(n = 1e3),
+    aes(slope = body_mass_kg_c, intercept = `(Intercept)`),
+    alpha = .01) +
+  labs(x = "Körpermasse zentriert [kg] (body_mass_kg_c)", y = "Flossenlänge [mm] (flipper_length_mm)")
+
+estimate_expectation(m_adelie_starkes_beta1, by = "body_mass_kg_c") |>  # Regressionsgerade
+  plot() +
+  geom_point(data = adelie_zentriert, aes(x = body_mass_kg_c, y = flipper_length_mm)) # Punkte
+
+m_adelie_starkes_beta1_post |> 
   summarise(
     q_50 = quantile(`(Intercept)`, prob = .5),
     q_90 = quantile(`(Intercept)`, prob = .9),
     q_05 = quantile(`(Intercept)`, prob = .95))
 
-m43a %>% 
+m_adelie_starkes_beta1 |> 
   eti(ci = .5)
 
-m43a_post %>% 
-  count(gross = `(Intercept)` >= 155) %>% 
+m_adelie_starkes_beta1_post |> 
+  count(gross = `(Intercept)` >= 190) |> 
   mutate(prop = n / sum(n))
 
 wskt_gross <- 
-  m43a_post %>% 
-  count(gross = `(Intercept)` >= 155) %>% 
-  mutate(prop = n / sum(n)) %>% 
-  pull(prop) %>% 
-  `[`(2) %>% 
+  m_adelie_starkes_beta1_post |> 
+  count(gross = `(Intercept)` >= 190) |> 
+  mutate(prop = n / sum(n)) |> 
+  pull(prop) |>
+  nth(2) |>
   round(2)
 
-m43a_post %>% 
-  count(klein = (`(Intercept)` <= 154.5)) %>% 
+m_adelie_starkes_beta1_post |> 
+  count(klein = (`(Intercept)` <= 189.5)) |> 
   mutate(prop = n / sum(n))
 
 wskt_klein <- 
-  m43a_post %>% 
-  count(klein = `(Intercept)` <= 154.5) %>% 
-  mutate(prop = n / sum(n)) %>% 
-  pull(prop) %>% 
-  `[`(2) %>% 
+  m_adelie_starkes_beta1_post |> 
+  count(klein = `(Intercept)` <= 189.5) |> 
+  mutate(prop = n / sum(n)) |> 
+  pull(prop) |>
+  nth(2) |>
   round(2)
 
-m42 <- read_rds(paste0(here::here(),"/objects/m42.rds"))
+# Eine Farbe pro Wert der Körpermasse, gemeinsam für Abb. A und B (Okabe-Ito, ohne Gelb)
+masse_werte <- c(3.2, 3.7, 4.2, 4.7)  # kg; 3.7 kg ist (gerundet) die mittlere Körpermasse
+farben_masse <- setNames(okabe_linie[1:4], as.character(masse_werte))
 
-m42_post <- as_tibble(m42)
-names(m42_post) <- c("mu", "sigma")
+adelie <-
+  adelie |> 
+  mutate(body_mass_kg_c = body_mass_kg - mean(body_mass_kg))
 
-plot_post_42 <- 
-  m42_post %>% 
-  ggplot() +
-  aes(x = mu) +
-  geom_density(fill = "grey60") +
-  labs(x = expression(mu),
-       title = TeX("Posteriori-Verteilung für $\\mu$, m42")) +
-  scale_y_continuous(breaks = NULL)
-
-lm1 <- lm(height ~ weight, data = d2)
-
-d_pred <-
-  tibble(weight = c(40, 45, 50, 55),
-         height = predict(lm1, newdata = data.frame(weight)))
-
-
-
-plot_condition <- 
-  d2 %>% 
-  #select(weight, height) %>% 
-  #drop_na() %>% 
-  ggplot(
-       aes(x = weight, y = height)) +
-  geom_point(alpha = .7) +
-  geom_smooth(method = "lm") +
-  geom_point(aes(color = as.factor(weight)), data = d_pred, size = 5, alpha = .5) +
-  labs(color = "Gewicht",
-       x = "Gewicht (weight)",
-       y = "Größe (height)") +
-  scale_color_okabeito()
-
-
-k <- 3
-n <- 50
-sigma <- sigma(lm1)
-ab <- coef(lm1); a <- ab[1]; b <- ab[2]
-
-x <- seq(-k*sigma, k*sigma, length.out = n)
-y <- dnorm(x, 0, sigma)/dnorm(0, 0, sigma) * 1
-
-x0 <- 40
-y0 <- a+b*x0
-path1 <- data.frame(x = y + x0, y = x + y0)
-segment1 <- data.frame(x = x0, y = y0 - k*sigma, xend = x0, yend = y0 + k*sigma)
-
-x0 <- 45
-y0 <- a+b*x0
-path2 <- data.frame(x = y + x0, y = x + y0)
-segment2 <- data.frame(x = x0, y = y0 - k*sigma, xend = x0, yend = y0 + k*sigma)
-
-x0 <- 50
-y0 <- a+b*x0
-path3 <- data.frame(x = y + x0, y = x + y0)
-segment3 <- data.frame(x = x0, y = y0 - k*sigma, xend = x0, yend = y0 + k*sigma)
-
-
-x0 <- 55
-y0 <- a+b*x0
-path4 <- data.frame(x = y + x0, y = x + y0)
-segment4 <- data.frame(x = x0, y = y0 - k*sigma, xend = x0, yend = y0 + k*sigma)
-
-plot_condition_with_cond_post <- 
-plot_condition +
-  geom_path(aes(x,y), data = path1, 
-            color = okabeito_colors()[1]) +
-  geom_segment(aes(x=x,y=y,xend=xend,yend=yend), 
-               data = segment1,
-               color = okabeito_colors()[1]) +
-  
-  geom_path(aes(x,y), data = path2, 
-            color = okabeito_colors()[2]) +
-  geom_segment(aes(x=x,y=y,xend=xend,yend=yend), 
-               data = segment2,
-               color = okabeito_colors()[2]) +
-  
-   geom_path(aes(x,y), data = path3, 
-            color = okabeito_colors()[3]) +
-  geom_segment(aes(x=x,y=y,xend=xend,yend=yend), 
-               data = segment3,
-               color = okabeito_colors()[3]) +
-  
-   geom_path(aes(x,y), data = path4, 
-            color = okabeito_colors()[4]) +
-  geom_segment(aes(x=x,y=y,xend=xend,yend=yend), 
-               data = segment4,
-               color = okabeito_colors()[4]) 
-
-
-d2 <-
-  d2 %>% 
-  mutate(weight_c = weight - mean(weight))
-
-m43 <- 
-  stan_glm(height ~ weight_c, 
+m_adelie_masse_c <- 
+  stan_glm(flipper_length_mm ~ body_mass_kg_c, 
            prior = normal(0, 10),
-           prior_intercept = normal(178, 20),  # mu
+           prior_intercept = normal(200, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE,  # bitte nicht so viel Ausgabe drucken
-           data = d2)
+           data = adelie)
 
-m43_prior_pred <-
-    stan_glm(height ~ weight_c, 
-           prior_intercept = normal(178, 20),  # mu
+m_adelie_masse_c_prior_pred <-
+    stan_glm(flipper_length_mm ~ body_mass_kg_c, 
+           prior_intercept = normal(200, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE, 
            prior_PD = TRUE,   # THIS LINE MAKES A PRIOR PRED
-           data = d2)
+           data = adelie)
 
-stan_glm(height ~ weight_c, 
+stan_glm(flipper_length_mm ~ body_mass_kg_c, 
            prior = normal(0, 10),
            prior_intercept = normal(0, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE,  # bitte nicht so viel Ausgabe drucken
-           data = d2)
+           data = adelie)
 
-m43a_prior_pred <-
-    stan_glm(height ~ weight_c, 
+m_adelie_masse_ca_prior_pred <-
+    stan_glm(flipper_length_mm ~ body_mass_kg_c, 
            prior_intercept = normal(0, 20),  # mu
            prior_aux = exponential(0.1),  # sigma
            refresh = FALSE, 
            prior_PD = TRUE,   # THIS LINE MAKES A PRIOR PRED
-           data = d2)
+           data = adelie)
 
-## # print(m43)
-## # summary(m43_prior_pred)
-## # write_rds(m43, "objects/m43.rds")
-## # write_rds(m43a, "objects/m43a.rds")
+# # print(m_adelie_masse_c)
+# # summary(m_adelie_masse_c_prior_pred)
+# # write_rds(m_adelie_masse_c, "objects/m_adelie_masse_c.rds")
+# # write_rds(m_adelie_masse_ca, "objects/m_adelie_masse_ca.rds")
 
-nd <- tibble(
-  weight_c = c(-5, 0, +5, 10)
-)
-
-m43_post <- 
-  m43 %>% 
+m_adelie_masse_c_post <- 
+  m_adelie_masse_c |> 
   as_tibble()
 
-m43_post <- 
-m43_post |> 
-  mutate(mu_at_45 = `(Intercept)`,
-         mu_at_40 = mu_at_45 - 5 * weight_c,
-         mu_at_50 = mu_at_45 + 5 * weight_c,
-         mu_at_55 = mu_at_45 + 10 * weight_c)
+m_adelie_masse_c_post <- 
+m_adelie_masse_c_post |> 
+  mutate(mu37 = `(Intercept)`,
+         mu32 = mu37 - 0.5 * body_mass_kg_c,
+         mu42 = mu37 + 0.5 * body_mass_kg_c,
+         mu47 = mu37 + 1.0 * body_mass_kg_c)
 
 
-m43_post_long <-
-  m43_post |> 
-  select(starts_with("mu_at_")) |> 
+m_adelie_masse_c_post_long <-
+  m_adelie_masse_c_post |>
+  select(mu32, mu37, mu42, mu47) |>
   pivot_longer(everything(),
-               names_to = "Gewicht",
-               values_to = "h")
+               names_to = "Masse",
+               values_to = "f") |> 
+  mutate(Masse = recode(Masse, mu32 = "3.2", mu37 = "3.7", mu42 = "4.2", mu47 = "4.7"))
 
-m43_post_long_summary <-
-  m43_post_long |> 
-  group_by(Gewicht) |> 
+m_adelie_masse_c_post_long_summary <-
+  m_adelie_masse_c_post_long |> 
+  group_by(Masse) |> 
   summarise(
-    m = mean(h),
-    s = sd(h)) |> 
+    m = mean(f),
+    s = sd(f)) |> 
   mutate(
     ci_low = m - 2*s,
     ci_high = m + 2*s)
 
 p_post_at <-
-  m43_post_long %>% 
+  m_adelie_masse_c_post_long |> 
   ggplot() +
-  aes(x = h) +
-  geom_density(aes(fill = Gewicht)) +
-  facet_wrap(~ Gewicht, nrow = 1, scales = "free") +
-  scale_y_continuous(breaks = NULL) +
+  aes(x = f) +
+  geom_density(aes(fill = Masse), color = NA, alpha = .8) +
+  geom_segment(data = m_adelie_masse_c_post_long_summary,
+               aes(x = ci_low, xend = ci_high, y = 0, yend = 0),
+               color = dunkelgrau, linewidth = 1.2) +
+  geom_text(data = m_adelie_masse_c_post_long_summary |> 
+              mutate(farbe_text = okabe_text[1:4]),
+            aes(x = m, y = Inf, label = paste(sub(".", ",", Masse, fixed = TRUE), "kg"), color = farbe_text),
+            vjust = 1.2, fontface = "bold") +
+  scale_fill_manual(values = farben_masse, guide = "none") +
+  scale_color_identity() +
+  scale_y_continuous(breaks = NULL, expand = expansion(mult = c(0.02, 0.15))) +
   labs(
-       caption = "Horizontale Balken zeigen MW±2sd",
-       x = "Größe",
-       y = "Post-Wskt") +
-  geom_point(data = m43_post_long_summary,
-             aes(x = m,
-                 y = 0),
-             size = 2, color = "blue", alpha = .5) +
-  geom_segment(data = m43_post_long_summary,
-               aes(x = m-2*s,
-                   xend = m+2*s),
-               y = 0,
-               yend = 0,
-               color = "blue",
-               alpha = .5,
-               linewidth = 2) +
-  scale_x_continuous(breaks = NULL) +
-  scale_fill_okabeito()
+       caption = "Graue Balken: Mittelwert ± 2 SD der Post-Verteilung",
+       x = expression("Mittlere Flossenlänge [mm] (" * mu * ")"),
+       y = "Wahrscheinlichkeitsdichte (d)") +
+  tufte_aus()
 
+# Panel A: Gerade und 95%-Band aus der Post-Verteilung von m_adelie_masse_c,
+# dazu die Post-Verteilungen von mu bei 3.2, 3.7, 4.2, 4.7 kg -- dieselben wie in Panel B,
+# nur horizontal überhöht (sonst wären sie unsichtbar schmal)
+ueberhoehung_kg <- 0.25
 
-plots(plot_condition_with_cond_post, p_post_at, 
+mu_band <-
+  tibble(body_mass_kg = seq(min(adelie$body_mass_kg), max(adelie$body_mass_kg),
+                      length.out = 100)) |>
+  mutate(mu = map(body_mass_kg, \(w) m_adelie_masse_c_post$`(Intercept)` +
+                    m_adelie_masse_c_post$body_mass_kg_c * (w - mean(adelie$body_mass_kg))),
+         m  = map_dbl(mu, mean),
+         lo = map_dbl(mu, \(x) quantile(x, .025)),
+         hi = map_dbl(mu, \(x) quantile(x, .975)))
+
+dichte_tab <- function(h) {
+  d <- density(h, n = 128)
+  tibble(f = d$x, dichte = d$y)
+}
+
+dichten_A <-
+  m_adelie_masse_c_post_long |>
+  group_by(Masse) |>
+  reframe(dichte_tab(f)) |>
+  mutate(w = as.numeric(Masse),
+         x = w + dichte / max(dichte) * ueberhoehung_kg)
+
+mu_punkte <-
+  m_adelie_masse_c_post_long_summary |>
+  mutate(w = as.numeric(Masse))
+
+plot_condition_with_cond_post <-
+  adelie |>
+  ggplot(aes(x = body_mass_kg, y = flipper_length_mm)) +
+  geom_point(alpha = .4) +
+  geom_ribbon(data = mu_band, aes(x = body_mass_kg, ymin = lo, ymax = hi),
+              inherit.aes = FALSE, fill = trendfarbe, alpha = .2) +
+  geom_line(data = mu_band, aes(x = body_mass_kg, y = m), inherit.aes = FALSE,
+            color = trendfarbe, linewidth = trend_linienbreite) +
+  geom_polygon(data = dichten_A, aes(x = x, y = f, fill = Masse, group = Masse),
+               inherit.aes = FALSE, alpha = .35) +
+  geom_path(data = dichten_A, aes(x = x, y = f, color = Masse, group = Masse),
+            inherit.aes = FALSE) +
+  geom_point(data = mu_punkte, aes(x = w, y = m, color = Masse),
+             inherit.aes = FALSE, size = 3) +
+  scale_color_manual(values = farben_masse, guide = "none") +
+  scale_fill_manual(values = farben_masse, guide = "none") +
+  labs(x = "Körpermasse [kg] (body_mass_kg)",
+       y = "Flossenlänge [mm] (flipper_length_mm)",
+       caption = "Blaues Band: 95 % der Post-Verteilung von μ; Breite der Verteilungen überhöht")
+
+plots(plot_condition_with_cond_post, p_post_at,
       n_rows = 2, tags = "A")
 
-mu_at_45 <-
-  m43a_post %>% 
-  mutate(mu_at_45 = `(Intercept)`)
+mu37 <- 
+  m_adelie_masse_c |> 
+  as_tibble() |> 
+  mutate(mu37 = `(Intercept)`)
 
-## mu_at_45 %>%
-##   ggplot(aes(x = mu_at_45)) +
-##   geom_density()
+mu37 |>
+  ggplot(aes(x = mu37)) +
+  geom_density() +
+  labs(y = "Wahrscheinlichkeitsdichte")
 
-mu_at_45 %>% 
-  ggplot(aes(x = mu_at_45)) +
+mu37 |>
+  ggplot(aes(x = mu37)) +
   geom_density() +
   scale_y_continuous(NULL, breaks = NULL) +
-  xlab(expression(mu["height | weight = 45"])) +
-  scale_x_continuous(limits = c(150, 160))
+  xlab(expression(mu["flipper | mass = 3.7"])) +
+  scale_x_continuous(limits = c(186, 198))
 
-mu_at_50 <-
-  mu_at_45 %>% 
-  mutate(mu_at_50 = `(Intercept)` + 5 * weight_c)
+mu42 <-
+  mu37 |>
+  mutate(mu42 = `(Intercept)` + 0.5 * body_mass_kg_c)
 
-head(mu_at_50)
+head(mu42)
 
-## mu_at_50 %>%
-##   ggplot(aes(x = mu_at_50)) +
-##   geom_density()
-
-mu_at_50 %>% 
-  ggplot(aes(x = mu_at_50)) +
+mu42 |>
+  ggplot(aes(x = mu42)) +
   geom_density() +
   scale_y_continuous(NULL, breaks = NULL) +
-  xlab(expression(mu["height | weight = 50"])) +
-  scale_x_continuous(limits = c(150, 160))
+  xlab(expression(mu["flipper | mass = 4.2"])) +
+  scale_x_continuous(limits = c(186, 198))
 
-mu_at_50 %>% 
-  eti(mu_at_50, ci = .9)
+#|echo: false
+mu42 |>
+  eti(ci = .9)
 
-mu_at_45 %>% 
-  summarise(q_95 = quantile(mu_at_45, prob = .95))
+mu42_eti <- quantile(mu42$mu42, probs = c(.05, .95))
 
-m43_prior_pred <-
-    stan_glm(height ~ weight_c, 
-             prior = normal(0, 10),
-             prior_intercept = normal(178, 20),  # mu
-             prior_aux = exponential(0.1),  # sigma
-             refresh = FALSE, 
-             prior_PD = TRUE,  # Schalter für Prior-Pred-Verteilung
-             data = d3)
+mu37 |>
+  summarise(q_95 = quantile(mu37, prob = .95))
 
-
-m43_prior_pred_draws <- 
-  m43_prior_pred %>% 
-  as_tibble() %>% 
-  rename(a = `(Intercept)`,
-         b = weight_c) %>% 
-  slice_sample(n = 50)
-
-m43_prior_pred_draws %>% 
-  slice_head(n=5) %>% 
-  gt() %>% 
-  fmt_number(everything(), decimals = 1)
-
-## m43_prior_pred <-
-##     stan_glm(height ~ weight_c,
-##              prior = normal(0, 10),  # beta
-##              prior_intercept = normal(178, 20),  # alpha
-##              prior_aux = exponential(0.1),  # sigma
-##              refresh = FALSE,
-##              prior_PD = TRUE,  # DIESER Schalter macht's
-##              data = d3)
-## 
-## m43_prior_pred_draws <-
-##   m43_prior_pred %>%
-##   as_tibble() %>%
-##   rename(a = `(Intercept)`,
-##          b = weight_c) %>%
-##   slice_sample(n = 50)
-
-## m43a_prior_pred <-
-##     stan_glm(height ~ weight_c,
-##              prior = normal(0, 10),  # beta
-##              prior_intercept = normal(0, 20),  # alpha
-##              prior_aux = exponential(0.1),  # sigma
-##              refresh = FALSE,
-##              prior_PD = TRUE,  # DIESER Schalter machts
-##              data = d3)
-## 
-## m43a_prior_pred_draws <-
-##   m43a_prior_pred %>%
-##   as_tibble() %>%
-##   rename(a = `(Intercept)`,
-##          b = weight_c) %>%
-##   slice_sample(n = 50)
-
-## d3 %>% ggplot() +
-##   geom_point(aes(x = weight_c, y = height)) +
-##   geom_abline(data = m43_prior_pred_draws,
-## aes(intercept = a, slope = b), color = "skyblue", size = 0.2) +
-##   scale_y_continuous(limits = c(0, 500)) +
-##   geom_hline(yintercept = 272, size = .5) +
-##   geom_hline(yintercept = 0, linetype = "dashed")
-
-
-
-d <-
-  tibble(
-    x = seq(-30,30,.1),
-    y = dnorm(x, mean = 0, sd = 10)
-  )
-
-d %>% 
-  ggplot(aes(x,y)) +
-  geom_line() +
-  scale_y_continuous(breaks = NULL) +
-  labs(title = "mu=0, s=10")
-
-d <-
-  tibble(
-    x = seq(-30,30,.1),
-    y = dnorm(x, mean = 3, sd = 2)
-  )
-
-d %>% 
-  ggplot(aes(x,y)) +
-  geom_line() +
-  scale_y_continuous(breaks = NULL) +
-  labs(title = "mu=5, sd = 3")
-
-m43a_prior_pred <-
-    stan_glm(
-      height ~ weight_c, 
-      prior = normal(2, 2),  # Regressionsgewicht
-      prior_intercept = normal(178, 20),  # mu
-      prior_aux = exponential(0.1),  # sigma
-      refresh = FALSE, 
-      # Schalter für Prior-Pred-Verteilung:
-      prior_PD = TRUE, 
-      data = d3)
-
-
-m43a_prior_pred_draws <- 
-  m43a_prior_pred %>% 
-  as_tibble() %>% 
-  # Spaltennamen kürzen: 
-  rename(a = `(Intercept)`) %>%  
-  rename(b = weight_c,
-         s = sigma)
-
-m43a_prior_pred_draws %>% 
-  slice_head(n=5) %>% 
-  gt() %>% 
-  fmt_number(everything(), decimals = 1)
-
-d3 %>% 
-  ggplot(aes(x = weight_c, y = height)) +
-  geom_point() +
-  geom_abline(data = {m43a_prior_pred_draws %>% slice_head(n=50)},
-              aes(slope = b,
-                  intercept = a),
-              color = "skyblue",
-              size = .2,
-              alpha = .7) +
-  geom_hline(yintercept = 272, size = .5) +
-  geom_hline(yintercept = 0, linetype = "dashed")+
-  scale_y_continuous(limits = c(0, 500)) 
-
-# Posteriori-Vert. berechnen:
-m43a <-
+m_adelie_prior_pred <-
   stan_glm(
-    height ~ weight_c,  # Regressionsformel
-    prior = normal(5, 3),  # Regressionsgewicht (beta 1)
-    prior_intercept = normal(178, 20),  # mu
+    flipper_length_mm ~ body_mass_kg_c,
+    prior = normal(0, 10),  # beta 1
+    prior_intercept = normal(200, 20),  # beta 0
     prior_aux = exponential(0.1),  # sigma
-    refresh = 0,  # zeig mir keine Details
-    seed = 42,  # Zufallszahlen festlegen
-    data = d3)
+    prior_PD = TRUE,  # Schalter für die Priori-Prädiktiv-Verteilung
+    refresh = 0,
+    seed = 42,
+    data = adelie_zentriert)
 
-## m43a %>%
-##   parameters()
+m_adelie_prior_pred_draws <- 
+  m_adelie_prior_pred |> 
+  as_tibble() |> 
+  rename(b0 = `(Intercept)`,
+         b1 = body_mass_kg_c)
 
-m43a %>% 
-  parameters() %>% 
-  display()
+adelie_zentriert |> 
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = slice_sample(m_adelie_prior_pred_draws, n = 50),
+    aes(intercept = b0, slope = b1),
+    alpha = .3) +
+  coord_cartesian(ylim = c(100, 300))
 
-estimate_prediction(m43a) %>% plot()
-estimate_relation(m43a) %>% plot()
+m_adelie_prior_pred2 <-
+  stan_glm(
+    flipper_length_mm ~ body_mass_kg_c,
+    prior = normal(5, 3),  # beta 1
+    prior_intercept = normal(200, 20),  # beta 0
+    prior_aux = exponential(0.1),  # sigma
+    prior_PD = TRUE,
+    refresh = 0,
+    seed = 42,
+    data = adelie_zentriert)
 
-set.seed(42)
-estimate_prediction(m43a, data = tibble(weight_c = 0), seed = 42)
+m_adelie_prior_pred2_draws <- 
+  m_adelie_prior_pred2 |> 
+  as_tibble() |> 
+  rename(b0 = `(Intercept)`,
+         b1 = body_mass_kg_c)
 
-weight_df <- tibble(weight_c = seq(-20,20, by = 5))
+adelie_zentriert |> 
+  ggplot(aes(x = body_mass_kg_c, y = flipper_length_mm)) +
+  geom_point() +
+  geom_abline(
+    data = slice_sample(m_adelie_prior_pred2_draws, n = 50),
+    aes(intercept = b0, slope = b1),
+    alpha = .3) +
+  coord_cartesian(ylim = c(100, 300))
 
-mus <- 
-  estimate_prediction(m43a, data = weight_df) 
+# estimate_prediction(m_adelie_masse_c, by = "body_mass_kg_c") |> plot()
+# estimate_relation(m_adelie_masse_c, by = "body_mass_kg_c") |> plot()
 
-head(mus)
+estimate_prediction(m_adelie_masse_c, by = "body_mass_kg_c") |> plot()
+estimate_relation(m_adelie_masse_c, by = "body_mass_kg_c") |> plot()
 
-ppv_m43a <- estimate_prediction(
-  m43a,
-  data = weight_df)
+estimate_prediction(
+  m_adelie_masse_c, 
+  data = tibble(body_mass_kg_c = 0), 
+  seed = 42)
 
-mus 
+masse_df <- tibble(body_mass_kg_c = seq(-1, 1, by = .5))
 
-mus <- 
-  mus %>% 
-  mutate(height = 154.6 + 0.9*weight_c)
+estimate_prediction(
+  m_adelie_masse_c, 
+  data = masse_df,
+  seed = 42)
 
-d3 %>% 
-  ggplot(aes(x = weight_c, y = height)) +
-  geom_point(color = "grey60") +
-  geom_abline(slope = coef(m43a)[2], intercept = coef(m43a)[1], color = "blue") +
-  geom_errorbar(data = mus,
-                aes(ymin = CI_low,
-                    ymax = CI_high),
-                size = .5,
-                width = .5,
-                color = "firebrick")
+pp_check(m_adelie_masse_c)  # aus rstanarm
 
-ppv_m43_weight_df <-
-  posterior_predict(m43a,
-                    newdata = weight_df) %>% 
-  as_tibble() %>% 
-  pivot_longer(everything(),
-               names_to = "weight_condition",
-               values_to = "height")
+ppv_mittel <- 
+  posterior_predict(
+    m_adelie_masse_c, 
+    newdata = tibble(body_mass_kg_c = 0)) |> 
+  as_tibble() |> 
+  rename(flipper_length_mm = `1`)
 
-weight_df <-
-  weight_df %>% 
-  mutate(weight_condition = as.character(c(1:9)))
-
-ppv_m43_weight_df <- 
-  ppv_m43_weight_df %>% 
-  full_join(weight_df, by = "weight_condition")
-
-d3 %>% 
-  ggplot() +
-  geom_violin(data = ppv_m43_weight_df,
-              aes(x = weight_c, y = height, group = weight_c),
-                fill = "grey80",
-              width = 1) +
-    geom_point(aes(x = weight_c, y = height)) +
-  geom_abline(slope = coef(m43a)[2], intercept = coef(m43a)[1], color = "blue")
-
-check_predictions(m43a)  # aus easystatss
-
-ppv_m43a <- posterior_predict(
-  m43a,
-  newdata = weight_df,
-  draws = 100) %>% 
-  as_tibble() %>% 
-  pivot_longer(
-    cols = everything(),
-    names_to = "weight_condition",
-    values_to = "height")
-head(ppv_m43a)
-
-ppv_m43a <-
-  ppv_m43a <- posterior_predict(
-  m43a,
-  newdata = weight_df,
-  draws = 100) %>% 
-  as_tibble() %>% 
-  pivot_longer(
-    cols = everything(),
-    names_to = "weight_condition",
-    values_to = "height")
-
-head(ppv_m43a)
-
-ppv_m43a %>% 
+ppv_mittel |> 
   summarise(
-    q_10 = quantile(height, prob = .1),
-    height_mean = mean(height),
-    q_50 = quantile(height, prob = .5),
-    q_90 = quantile(height, prob = .9)
-  )
+    q_10 = quantile(flipper_length_mm, prob = .1),
+    q_50 = quantile(flipper_length_mm, prob = .5),
+    q_90 = quantile(flipper_length_mm, prob = .9))
 
-ppv_m43a %>% 
-  eti(ci = .5)
+library(exams2forms)
+
+quiz_lineare_modelle_files <- list(
+  "exr/praediktor-zentrieren-schoice/praediktor-zentrieren-schoice.Rmd",
+  "exr/regressionsmodell-struktur-schoice/regressionsmodell-struktur-schoice.Rmd",
+  "exr/beta1-interpretation-schoice/beta1-interpretation-schoice.Rmd",
+  "exr/mu-bedingt-berechnen-schoice/mu-bedingt-berechnen-schoice.Rmd",
+  "exr/probability-of-direction-schoice/probability-of-direction-schoice.Rmd",
+  "exr/linearer-zshg-nicht-kausal-schoice/linearer-zshg-nicht-kausal-schoice.Rmd",
+  "exr/post-wskt-achsenabschnitt-schoice/post-wskt-achsenabschnitt-schoice.Rmd",
+  "exr/prior-wahl-beta1-vergleich-schoice/prior-wahl-beta1-vergleich-schoice.Rmd",
+  "exr/regressionsgeraden-ungewissheit-schoice/regressionsgeraden-ungewissheit-schoice.Rmd",
+  "exr/estimate-expectation-schoice/estimate-expectation-schoice.Rmd"
+)
+
+exams2forms(quiz_lineare_modelle_files, n = 1)

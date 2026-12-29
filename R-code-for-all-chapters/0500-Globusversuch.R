@@ -7,111 +7,111 @@ library(ggraph)
 library(tidygraph)
 
 source("funs/binomial_plot.R")
+source("funs/plot_binom_likelihood.R")
 
-theme_set(theme_modern())
+source("_common.R")
 
-## graph LR
-## A[Priori-Vert.]-->B[Likelihood]-->C[Post-Vert.]-->A
+dbinom(x = 6, size = 9, prob = .1)
+dbinom(x = 6, size = 9, prob = .2)
+dbinom(x = 6, size = 9, prob = .3)
+dbinom(x = 6, size = 9, prob = .4)
+dbinom(x = 6, size = 9, prob = .5)
+dbinom(x = 6, size = 9, prob = .6)
+dbinom(x = 6, size = 9, prob = .7)
+dbinom(x = 6, size = 9, prob = .8)
+dbinom(x = 6, size = 9, prob = .9)
 
-dbinom(x = 2, size = 3, prob = 1/2)
+plot_binom_likelihood(x = 6, n = 9)
 
-## flowchart TD
-##   A[A - Start] -. 1/2 .-> B[B - 0]
-##   A -. 1/2 .-> C[C - 1]
-##   B -. 1/2 .-> D[D - 0]
-##   B -. 1/2 .-> E[E - 1]
-##   C -. 1/2 .-> F[F - 0]
-##   C -. 1/2 .-> G[G - 1]
-##   D -. 1/2 .-> H[H - 0]
-##   D -. 1/2 .-> J[I - 1]
-##   E -. 1/2 .-> K[K - 0]
-##   E -. 1/2 .-> L[L - 1]
-##   F -. 1/2 .-> M[M - 0]
-##   F -. 1/2 .-> N[N - 1]
-##   G -. 1/2 .-> O[O - 0]
-##   G -. 1/2 .-> P[P - 1]
-
-dbinom(x = 6, size = 9, prob = 1/2)
-
-binomial_plot(n = 9, p = 1/2)
+anz_pfade <- choose(9, 6)
+wskt_pro_pfad <- (1/2)^6 * (1/2)^3
+gesamt_wskt <- anz_pfade * wskt_pro_pfad
+gesamt_wskt
 
 my_tree <- tidygraph::create_tree(1023, 2, mode = "out")
 
-my_tree %>%
-  mutate(lab = 1:1023) %>% 
+my_tree |>
+  mutate(lab = 1:1023) |> 
   ggraph(circular = TRUE) +
   geom_edge_link() +
   geom_node_label(mapping = aes(label = lab), size = 1) +
   coord_flip() +
   scale_y_reverse() +
-  theme_void()
+  theme_leer()
 
+dbinom(x = 6, size = 9, prob = .7)
 
-dbinom(x = 9, size = 9, prob = 1/2)
+choose(9, 6) * (.7)^6 * (.3)^3
 
-## 
-## uniform_Plot <- function(a, b){
-##   xvals <- data.frame(x = c(a, b)) #Range for x-values
-## 
-##   ggplot(data.frame(x = xvals),
-##          aes(x = x)) + xlim(c(a, b)) + ylim(0, 1/(b - a)) +
-##     stat_function(fun = dunif, args = list(min = a, max = b),
-##                   geom = "area",
-##                   fill = "green", alpha = 0.35) +
-##     stat_function(fun = dunif, args = list(min = a, max = b)) +
-##     labs(x = "X", y = "Wahrscheinlichkeitsdichte")  +
-##     geom_vline(xintercept = a, linetype = "dashed", colour = "red") +
-##     geom_vline(xintercept = b, linetype = "dashed", colour = "red")
-## 
-## }
-## uniform_Plot(0, 1)
+factorial(9)/(factorial(6)*factorial(3)) * (.7)^6 * (.3)^3
 
-## flowchart LR
-##   A[Start] -->|0.6|B[A1]
-##   A -.->|0.1|C[A2]
-##   A -.->|0.3|D[A3]
-##   B --->|0.05|E[B]
-##   B -.->|0.95|F[Nicht-B]
-##   C -.->|0.02|G[B]
-##   C -.->|0.98|H[Nicht-B]
-##   D -.->|0.04|I[B]
-##   D -.->|0.96|J[Nicht-B]
+dbinom(x = 6, size = 9, prob = 1/3)
 
-p_Gitter <- seq(from = 0, to = 1, by = 0.1)
-p_Gitter
+dbinom(x = 6, size = 9, prob = 0)
 
-Likelihood <- dbinom(6, size = 9, prob = p_Gitter)
+factorial(9)/(factorial(6)*factorial(3)) * (.7)^6 * (.3)^3
+
+source("funs/uniform_plot.R")
+
+uniform_plot(0, 1)
+
+source("R-Code/img241.R")
+
+source("R-Code/img221.R")
+
+wasseranteile <- seq(from = 0, to = 1, by = 0.1)  # Parameterwerte
+wasseranteile
+
+Likelihood <- dbinom(6, size = 9, prob = wasseranteile)
 Likelihood
 
-d <-
+bayesbox_globusversuch <-
   tibble(
-    # definiere die Hypothesen (das "Gitter"): 
-    p_Gitter = p_Gitter,
-    # bestimme den Priori-Wert:       
-    Priori  = .1) %>%  
+    # definiere die Hypothesen (die Parameterwerte, p): 
+    p = wasseranteile,
+    # Lege den Priori-Wert für alle Parameterwerte auf 1/11 fest:
+    Priori  = 1/11) |> 
     mutate(
-      # berechne Likelihood für jeden Gitterwert:
+      # berechne Likelihood für jeden Wasseranteil (Parameterwert):
       Likelihood = Likelihood,
-      # berechne unstand. Posteriori-Werte:
+      # berechne unstand. Aposteriori-Werte:
       unstd_Post = Likelihood * Priori,
       # berechne Evidenz, d.i. die Summe aller unstand. Post-Werte:
       Evidenz = sum(unstd_Post),
-      # berechne stand. Posteriori-Werte (summiert zu 1):
+      # berechne stand. Aposteriori-Werte (summiert zu 1):
       Post = unstd_Post / Evidenz)  
 
-d %>% 
-  mutate(id = 1:11) %>% 
-  relocate(id, .before = 1) %>% 
-  knitr::kable(digits = 2)
-
-## library(ggpubr)
-## 
-## ggline(d,
-##        x = "p_Gitter",
-##        y = "Post")
+bayesbox_globusversuch |> 
+  mutate(id = 1:11) |> 
+  relocate(id, .before = 1) |> 
+  knitr::kable(digits = 3)
 
 library(ggpubr)
 
-ggline(d,
-       x = "p_Gitter",
-       y = "Post")
+ggline(bayesbox_globusversuch,
+       x = "p",
+       y = "Post") +
+  geom_point(data = dplyr::slice_max(bayesbox_globusversuch, Post, n = 1),
+             aes(x = factor(p), y = Post),
+             color = blue, size = 5)
+
+source("R-Code/img242.R")
+
+print(plot242)
+
+library(exams2forms)
+
+quiz_globusversuch_files <- list(
+  "exr/kleine-grosse-welt-schoice/kleine-grosse-welt-schoice.Rmd",
+  "exr/bayes-begriffe-apriori-likelihood-post-schoice/bayes-begriffe-apriori-likelihood-post-schoice.Rmd",
+  "exr/likelihood-globusversuch-berechnung-schoice/likelihood-globusversuch-berechnung-schoice.Rmd",
+  "exr/bayesbox-standardisierung-schoice/bayesbox-standardisierung-schoice.Rmd",
+  "exr/evidenz-maschinen-schoice/evidenz-maschinen-schoice.Rmd",
+  "exr/bayes-theorem-maschinen-schoice/bayes-theorem-maschinen-schoice.Rmd",
+  "exr/evidenz-funktion-schoice/evidenz-funktion-schoice.Rmd",
+  "exr/bayes-post-aussagen-schoice/bayes-post-aussagen-schoice.Rmd",
+  "exr/post-bei-uniformer-priori-schoice/post-bei-uniformer-priori-schoice.Rmd",
+  "exr/bayesbox-post-berechnung-schoice/bayesbox-post-berechnung-schoice.Rmd"
+)
+
+exams2forms(quiz_globusversuch_files, n = 1)

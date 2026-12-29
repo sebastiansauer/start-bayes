@@ -394,7 +394,7 @@ m_mass_species_zprior <- stan_glm(
   prior = normal(location = c(0, 0),  # betas, Mittelwert
                  scale = c(2.5, 2.5),  # betas, Streuung
                  autoscale = TRUE),  # in z-Einheiten
-  prior_intercept = normal(3000, 2.5,   # Achsenabschnitt, Mittelwert und Streuung
+  prior_intercept = normal(3000, 2.5,   # Achsenabschnitt bei zentrierten UV, Mittelwert und Streuung
                            autoscale = TRUE), 
   prior_aux = exponential(1, autoscale = TRUE)
 )

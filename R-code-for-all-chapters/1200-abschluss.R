@@ -4,18 +4,16 @@ library(rstanarm)
 
 library(dagitty)
 
-theme_set(theme_modern())
-
 m1 <- stan_glm(mpg ~ hp, data = mtcars, refresh = 0)
 
-post_verteilung <- m1 %>% 
+post_verteilung <- m1 |> 
   as_tibble()
 head(post_verteilung)
 
-ppv <- posterior_predict(m1) %>% as_tibble()
+ppv <- posterior_predict(m1) |> as_tibble()
 
-ppv %>% 
-  pivot_longer(everything()) %>% 
+ppv |> 
+  pivot_longer(everything()) |> 
   slice_head(n=5)
 
 funcShaded_low <- function(x, lower_bound) {
@@ -35,28 +33,31 @@ ggplot(tibble(x = -3:3)) +
   aes(x) + 
   stat_function(fun = dnorm, n = 100) +
   stat_function(fun = funcShaded_up, args = list(upper_bound = 0),
-                geom = "area", fill = "grey", alpha = .5) +
-  theme(axis.text.x = element_text(color = "red", size = 20)) +
+                geom = "area", fill = mittelgrau, alpha = .5) +
+  theme(axis.text.x = element_text(color = orange_text, face = "bold", size = rel(1.6))) +
   scale_x_continuous(breaks = 0)
 
 ggplot(tibble(x = -3:3)) +
   aes(x) + 
   stat_function(fun = dnorm, n = 100) +
   stat_function(fun = funcShaded_up, args = list(upper_bound = 0),
-                geom = "area", fill = "red", alpha = .5) +
+                geom = "area", fill = mittelgrau, alpha = .5) +
   scale_x_continuous(breaks = 0)
 
 m2 <- stan_glm(mpg ~ hp*vs, data = mtcars)  # mit Interaktionseffekt
 
-## parameters(m2)
+# parameters(m2)
 
-parameters(m2) %>% display()
+parameters(m2) |>
+  select(1,2,4,5) |>
+  print_md()
 
 plot(parameters(m2))
 
 m3 <- stan_glm(mpg ~ hp, data = mtcars)
 
-plot(hdi(m3)) + scale_fill_okabeito()
+plot(hdi(m3)) +
+  scale_fill_intervall()
 
 dag2_raw <-
   'dag {
@@ -75,7 +76,7 @@ Z -> E
 }
 '
 
-dag2_raw %>% dagitty() %>% plot()
+dag2_raw |> dagitty() |> plot()
 
 dag3_raw <-
   'dag {
@@ -118,7 +119,7 @@ E -> D
 }
 '
 
-dag3_raw %>% dagitty() %>% plot()
+dag3_raw |> dagitty() |> plot()
 
 dad_van_kampen_raw <-
   'dag {
@@ -161,4 +162,21 @@ SUS -> HOS
 }
 '
 
-dad_van_kampen_raw %>% dagitty() %>% plot()
+dad_van_kampen_raw |> dagitty() |> plot()
+
+library(exams2forms)
+
+quiz_abschluss_files <- list(
+  "exr/ppv-post-verwechslung-schoice/ppv-post-verwechslung-schoice.Rmd",
+  "exr/quantil-verteilungsfunktion-unterschied-schoice/quantil-verteilungsfunktion-unterschied-schoice.Rmd",
+  "exr/interaktion-falsch-interpretiert-schoice/interaktion-falsch-interpretiert-schoice.Rmd",
+  "exr/prioris-nicht-zentrieren-interaktion-schoice/prioris-nicht-zentrieren-interaktion-schoice.Rmd",
+  "exr/koeffizienten-kausal-ohne-fundierung-schoice/koeffizienten-kausal-ohne-fundierung-schoice.Rmd",
+  "exr/doppelte-konfundierung-adjustment-set-schoice/doppelte-konfundierung-adjustment-set-schoice.Rmd",
+  "exr/minimale-adjustierungsmenge-definition-schoice/minimale-adjustierungsmenge-definition-schoice.Rmd",
+  "exr/kuehne-hypothesen-forschungsfeld-schoice/kuehne-hypothesen-forschungsfeld-schoice.Rmd",
+  "exr/kochrezept-forschungsfrage-phasen-schoice/kochrezept-forschungsfrage-phasen-schoice.Rmd",
+  "exr/post-verteilung-vollstaendig-zusammenfassen-schoice/post-verteilung-vollstaendig-zusammenfassen-schoice.Rmd"
+)
+
+exams2forms(quiz_abschluss_files, n = 1)

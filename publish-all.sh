@@ -14,6 +14,10 @@
 #   5. docs/ 1:1 auf gh-pages veröffentlichen, ohne erneut zu rendern
 #      (--no-render), da Schritt 1-3 den Stand bereits hergestellt haben.
 #
+# Vorab wird der R-Code aller Kapitel nach R-code-for-all-chapters/ geschrieben
+# (funs/write_r_code_to_files.R). Der Ordner liegt im Repo: Aenderungen danach
+# committen.
+#
 # Option --skip-slide-pdfs: Schritt 2 ohne PDF-Export (spart einige
 # Minuten, wenn sich an den Folien nichts geaendert hat; die vorhandenen
 # slides/*.pdf werden dann unveraendert veroeffentlicht).
@@ -73,7 +77,7 @@ fi
 # Jeder Schritt meldet sich als "[n/N] Text" mit der bisher verstrichenen
 # Zeit; am Ende (oder bei Abbruch) die Gesamtdauer und ggf. der Schritt, in
 # dem es schiefging. Farbig nur, wenn die Ausgabe ein Terminal ist.
-TOTAL_STEPS=9
+TOTAL_STEPS=10
 current_step=0
 current_label="Start"
 start_time=$(date +%s)
@@ -195,6 +199,9 @@ on_exit() {
   fi
 }
 trap on_exit EXIT
+
+step "R-Code aller Kapitel nach R-code-for-all-chapters/ schreiben"
+run Rscript -e 'source("funs/write_r_code_to_files.R"); write_r_code_to_files()'
 
 step "Buch rendern (PDF, dann HTML)"
 # NICHT "quarto render" (bare CLI): Das Buch definiert zwei Formate
