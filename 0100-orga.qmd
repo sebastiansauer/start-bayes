@@ -1,5 +1,9 @@
-
-
+---
+execute:
+  # Die Folientabelle liest _quarto.yml und slides/*.qmd; mit "freeze: auto"
+  # bliebe sie bei Änderungen dort veraltet.
+  freeze: false
+---
 
 # Organisatorisches
 
@@ -233,7 +237,53 @@ um ein PDF-Dokument eines Kapitels dieses Buchs zu erstellen.
 
 
 
-Alternativ steht in jedem Kapitel ein Foliensatz zur Verfügung (als HTML-Version und als PDF).
+Alternativ gibt es zu den Inhaltskapiteln Folien, auch als PDF, siehe @sec-folien.
+
+:::
+
+
+::: {.content-visible when-format="html"}
+
+## Folien {#sec-folien}
+
+@tbl-folien führt alle Foliensätze zu diesem Buch auf, in der Reihenfolge der Kapitel.
+Die HTML-Folien öffnen sich im Browser; die PDF-Folien eignen sich zum Ausdrucken und Kommentieren.
+Alle PDF-Folien zusammen können Sie als ZIP-Datei herunterladen (ca. 45&#8239;MB).
+
+::: {.folien-buttons}
+[Alle Folien herunterladen (PDF, ZIP-Datei)](slides/start-bayes-folien.zip){.btn .btn-primary .btn-sm role="button" download="start-bayes-folien.zip"}
+:::
+
+```{r}
+#| label: tbl-folien
+#| tbl-cap: "Alle Foliensätze im Überblick"
+#| echo: false
+#| cache: false
+# Reihenfolge und Buchteile aus _quarto.yml, Themen aus dem Untertitel der Decks.
+# Das Einführungsdeck (slides/index.qmd) gehört zum Orga-Kapitel.
+folien_zeile <- function(kapitel, teil) {
+  deck <- if (kapitel == "0100-orga.qmd") "index" else tools::file_path_sans_ext(kapitel)
+  quelle <- file.path("slides", paste0(deck, ".qmd"))
+  if (kapitel == "index.qmd" || !file.exists(quelle)) return(NULL)
+  thema <- rmarkdown::yaml_front_matter(quelle)$subtitle
+  link <- function(format, endung) {
+    sprintf('[%s](slides/%s.%s){target="_blank" aria-label="%s: Folien als %s"}',
+            format, deck, endung, thema, format)
+  }
+  data.frame(Buchteil = teil, Thema = thema,
+             HTML = link("HTML", "html"), PDF = link("PDF", "pdf"))
+}
+
+folien <- lapply(yaml::read_yaml("_quarto.yml")$book$chapters, function(eintrag) {
+  if (is.character(eintrag)) return(folien_zeile(eintrag, "Einstieg"))
+  do.call(rbind, lapply(eintrag$chapters, folien_zeile, teil = eintrag$part))
+})
+folien <- do.call(rbind, folien)
+# Buchteil nur in der ersten Zeile des jeweiligen Teils nennen
+folien$Buchteil[duplicated(folien$Buchteil)] <- ""
+
+knitr::kable(folien, format = "pipe", row.names = FALSE)
+```
 
 :::
 

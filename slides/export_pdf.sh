@@ -17,6 +17,7 @@ SLIDES_DIR="slides"
 PORT=8743
 
 decks=(
+  index
   0200-zielarten
   0250-inferenz
   0300-Wskt
