@@ -5,9 +5,9 @@
 # Ablauf:
 #   1. Buch rendern (Rscript render.R) -> docs/
 #   2. Folien: Mermaid-Diagramme (nur geaenderte), alle Decks als HTML,
-#      danach alle Decks als PDF (decktape). Reihenfolge wichtig: Die Decks
+#      danach alle Decks als PDF (decktape) und alle PDFs als ZIP. Reihenfolge wichtig: Die Decks
 #      verweisen auf Abbildungen aus <kapitel>_files/, die Schritt 1 erzeugt.
-#   3. img/ und die fertigen Foliendecks (slides/*.html, *.pdf, site_libs,
+#   3. img/ und die fertigen Foliendecks (slides/*.html, *.pdf, *.zip, site_libs,
 #      mermaid/*.png) nach docs/ spiegeln (keine Quelltexte/Skripte)
 #   4. Pruefen, dass jedes Bild, auf das ein Deck verweist, in docs/ liegt
 #      -- sonst Abbruch VOR dem Veroeffentlichen
@@ -45,6 +45,13 @@ for arg in "$@"; do
   esac
 done
 
+# Ohne PDF-Export muessen die PDFs aller Decks schon da sein (fuer das ZIP) --
+# jetzt pruefen statt erst nach dem Rendern des Buchs.
+if $skip_slide_pdfs && ! slides/zip_pdfs.sh --check; then
+  echo "Abbruch: --skip-slide-pdfs setzt vorhandene PDFs aller Decks voraus." >&2
+  exit 1
+fi
+
 logfile="${TMPDIR:-/tmp}/publish-all-$(date +%Y%m%d-%H%M%S).log"
 warnfile="${logfile%.log}.warnings"
 : > "$warnfile"
@@ -66,7 +73,7 @@ fi
 # Jeder Schritt meldet sich als "[n/N] Text" mit der bisher verstrichenen
 # Zeit; am Ende (oder bei Abbruch) die Gesamtdauer und ggf. der Schritt, in
 # dem es schiefging. Farbig nur, wenn die Ausgabe ein Terminal ist.
-TOTAL_STEPS=8
+TOTAL_STEPS=9
 current_step=0
 current_label="Start"
 start_time=$(date +%s)
@@ -212,6 +219,9 @@ else
   step "Folien: Decks als PDF exportieren"
   run slides/export_pdf.sh
 fi
+
+step "Folien: ZIP mit allen PDFs packen"
+run slides/zip_pdfs.sh
 
 step "Bilder für Foliendecks nach docs/img/ ergänzen"
 # quarto render kopiert nach docs/img nur Bilder, die vom Buch referenziert
