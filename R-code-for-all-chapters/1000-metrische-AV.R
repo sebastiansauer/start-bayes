@@ -350,7 +350,7 @@ ggplot(penguins, aes(x = species, y = body_mass_g, fill = species)) +
                          .width = 0, point_colour = NA) +  # Wolke
   geom_boxplot(width = 0.12, outlier.shape = NA, alpha = 0.6) +
   ggdist::stat_dots(aes(colour = species), side = "left", justification = 1.15,
-                    width = 0.5, binwidth = 60, show.legend = FALSE) +  # Regen
+                    width = 0.5, binwidth = 60, overflow = "keep", show.legend = FALSE) +  # Regen
   scale_fill_manual(values = species_linie) +  # wie in @tbl-penguins
   scale_colour_manual(values = species_linie) +
   labs(x = "Pinguinart (species)",
