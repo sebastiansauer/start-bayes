@@ -219,6 +219,19 @@
 \makeatother
 
 
+% Kästen mit schlichtem Kopf (v. a. "Lösung"): Quarto setzt deren Überschrift
+% nicht als tcolorbox-Titel, sondern als \vspace{-3mm}\textbf{...} in den
+% Kasteninhalt. Dadurch klebt sie am oberen Rahmen. Die 3mm hier gleichen das
+% aus; Kästen mit echtem Titel (Hinweis, Wichtig, ...) bleiben unverändert.
+\makeatletter
+\AtBeginDocument{%
+  \@ifpackageloaded{tcolorbox}{%
+    \tcbset{before upper={\ifx\kvtcb@title\@empty\vspace*{3mm}\fi}}%
+  }{}%
+}
+\makeatother
+
+
 % Badge "zentral" hinter Überschriften (Attribut {.zentral}, Filter
 % specifics/zentral.lua). Okabe-Ito-Blau, weisse Kapitälchen: in S/W-Druck
 % dunkelgrau mit heller Schrift, das Wort selbst trägt die Bedeutung.
