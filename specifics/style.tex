@@ -203,11 +203,14 @@
 % So bleibt das Listing an Ort und Stelle; \caption funktioniert über
 % \@captype. \Needspace: Passen Beschriftung + ca. 4 Codezeilen nicht mehr
 % auf die Seite, beginnt das Listing auf der nächsten.
+% Das optionale Argument [1][] wird bewusst verschluckt: In Kästen (Callouts,
+% z.B. Lösungen) schreibt Quarto \begin{codelisting}[H]; ohne das Argument
+% stünde "[H]" als Text im PDF.
 \usepackage{needspace}
 \makeatletter
 \AtBeginDocument{%
   \@ifundefined{codelisting}{}{%
-    \renewenvironment{codelisting}%
+    \renewenvironment{codelisting}[1][]%
       {\par\addvspace{\medskipamount}\Needspace{6\baselineskip}%
        \def\@captype{codelisting}\let\centering\relax}%
       {\par\addvspace{\medskipamount}}%
