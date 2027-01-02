@@ -24,9 +24,6 @@ Lesen Sie zur Vorbereitung folgendes Kapitel im Eigenstudium:
 
 - [Statistik1, Kap. "Geradenmodelle 2"](https://sebastiansauer.github.io/statistik1/090-regression2)^[<https://sebastiansauer.github.io/statistik1/090-regression2>]
 
-In diesem Kapitel rechnen wir mit Potenzen und Logarithmen.
-Falls Ihnen die Regeln nicht mehr geläufig sind, schlagen Sie sie in @sec-regeln-potenzen und @sec-regeln-logarithmus nach.
-
 
 In diesem Kapitel benötigen Sie folgende R-Pakete:
 
@@ -182,7 +179,7 @@ pred_gerade <- range(predict(m_sex_gerade))
 @fig-sex-gerade zeigt das Ergebnis.
 Für den leichtesten Pinguin sagt das Modell den Wert `r dez(pred_gerade[1], 2)` vorher, für den schwersten `r dez(pred_gerade[2], 2)`.
 Wenn wir die Vorhersage als Wahrscheinlichkeit für "Männchen" lesen, ist das Unsinn:
-Eine Wahrscheinlichkeit liegt zwischen 0 und 1.
+Eine Wahrscheinlichkeit liegt zwischen 0 und 1 (vgl. @sec-kolmogorov).
 
 Es gibt noch ein zweites Problem.
 Das Modell nimmt an, dass die Daten um die Gerade herum *normalverteilt* streuen, und zwar überall gleich stark ($\sigma$).
@@ -211,7 +208,7 @@ $$ {#eq-lm-bausteine}
 In @eq-lm-bausteine stecken drei Entscheidungen, von denen uns die dritte bisher gar nicht aufgefallen ist:
 
 1. **Verteilung**: Aus welcher Verteilung stammt die AV? Bisher immer: Normalverteilung.
-2. **Linearer Prädiktor**: Wie werden die UV verrechnet? Als gewichtete Summe, $\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots$
+2. **Lineares Modell**: Wie werden die UV verrechnet? Als gewichtete Summe, $\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots$
 3. **Linkfunktion**: Wie ist der lineare Prädiktor mit dem Parameter der Verteilung verbunden? Bisher: direkt, ohne Umrechnung. Beide sind *gleich*.
 
 Die Idee des GLM (@def-glm) ist einfach: Baustein 2 bleibt, aber die Bausteine 1 und 3 darf man *austauschen*, damit sie zur AV passen.
@@ -335,7 +332,7 @@ Der *Logit* (auch *Log-Odds*) ist der natürliche Logarithmus der Odds (@def-odd
 $$\operatorname{logit}(p) = \log\left(\frac{p}{1-p}\right) \quad \square$$
 :::
 
-Der Logarithmus (@def-logarithmus) macht aus Zahlen zwischen 0 und 1 negative Zahlen.
+Der Logarithmus macht aus Zahlen zwischen 0 und 1 negative Zahlen.
 Damit ist auch die Untergrenze weg: Der Logit kann jeden Wert von $-\infty$ bis $+\infty$ annehmen, genau wie der lineare Prädiktor.
 
 @fig-p-odds-logit zeigt beide Schritte:
@@ -443,8 +440,6 @@ Ist $L = \operatorname{logit}(p)$, so gilt:
 $$p = \frac{e^L}{1 + e^L} \quad \square$$
 :::
 
-Die Herleitung finden Sie Schritt für Schritt in @exm-logit-umstellen.
-
 Diese Umkehrfunktion des Logits heißt *logistische Funktion*; daher hat die logistische Regression ihren Namen.
 
 In R erledigen das zwei Funktionen: `qlogis()` macht aus $p$ den Logit (@def-logit), `plogis()` macht aus dem Logit wieder $p$ (@thm-inv-logit).
@@ -525,7 +520,7 @@ Die Trefferwahrscheinlichkeit $p_i$ darf für jeden Pinguin anders sein; sie hä
 $$
 \begin{aligned}
 \color{red}{\text{maennlich}_i} & \color{red}\sim \color{red}{\operatorname{Binomial}(1, p_i)} && \color{red}{\text{Likelihood}} \\
-\color[RGB]{0,158,115}{\operatorname{logit}(p_i)} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Linearer Prädiktor mit Link} } \\
+\color[RGB]{0,158,115}{\operatorname{logit}(p_i)} & \color[RGB]{0,158,115}= \color[RGB]{0,158,115}{\beta_0 + \beta_1\cdot \text{mass-c}_i}  && \color[RGB]{0,158,115}{\text{Lineares Modell mit Link} } \\
 \color{blue}{\beta_0} & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 1.5)} && \color{blue}{\text{Priori Achsenabschnitt}} \\
 \color{blue}{\beta_1}  & \color{blue}\sim \color{blue}{\operatorname{Normal}(0, 5)}  && \color{blue}{\text{Priori Regressionsgewicht}}
 \end{aligned}\quad \square
@@ -604,10 +599,10 @@ Prüfen Sie Prioris daher immer auf der Skala, auf der Sie denken [@mcelreath202
 Für $\beta_1$ gilt das Gleiche.
 Mit $\operatorname{Normal}(0, 5)$ halten wir Werte zwischen etwa $-10$ und $10$ für plausibel.
 Das klingt nach viel, aber die Einheit ist ein ganzes Kilogramm -- bei Adelie-Pinguinen ein riesiger Unterschied.
-Auf 100 Gramm gerechnet sind es etwa $\pm 1$ auf der Logit-Skala.
+Auf 100 Gramm gerechnet sind das etwa $\pm 1$ auf der Logit-Skala.
 Da unsere Priori-Verteilung bei 0 zentriert ist, legt sie auch nicht fest, ob schwere Pinguine eher Männchen oder eher Weibchen sind.
 
-@fig-prior-kurven zeigt je 50 Kurven, die vor dem Blick in die Daten denkbar sind (in der Überschrift steht jeweils zuerst die Priori-Verteilung für $\beta_0$, dann die für $\beta_1$).
+@fig-prior-kurven zeigt je 50 Kurven, die vor dem Blick in die Daten denkbar sind.
 Mit breiten Prioris (links) springen die meisten Kurven schlagartig von 0 auf 1 oder umgekehrt, als gäbe es ein magisches Grenzgewicht.
 Mit unseren Prioris (rechts) sind sanfte wie steile, steigende wie fallende Kurven möglich.
 
@@ -625,8 +620,8 @@ kurven <- function(sd_b0, sd_b1, name, n = 50) {
     mutate(p = plogis(b0 + b1 * (body_mass_kg - mw_adelie)))
 }
 bind_rows(
-  kurven(10, 50, "Normal(0, 10), Normal(0, 50)"),
-  kurven(1.5, 5, "Normal(0, 1.5), Normal(0, 5)")) |>
+  kurven(10, 50, "β₀ ~ Normal(0, 10)\nβ₁ ~ Normal(0, 50)"),
+  kurven(1.5, 5, "β₀ ~ Normal(0, 1.5)\nβ₁ ~ Normal(0, 5)")) |>
   mutate(priori = fct_inorder(priori)) |>
   ggplot(aes(x = body_mass_kg, y = p, group = nr)) +
   geom_line(alpha = .35) +
@@ -654,8 +649,8 @@ m_sex_masse <-
     family = binomial(),  # binäre AV, Logit als Linkfunktion
     prior = normal(0, 5),  # Regressionsgewicht (beta 1)
     prior_intercept = normal(0, 1.5),  # beta 0
-    seed = 42,
-    refresh = 0,
+    seed = 42,  # Reproduzierbarkeit
+    refresh = 0,  # wenig Output
     data = adelie)
 
 parameters(m_sex_masse)
@@ -695,12 +690,13 @@ Es ist der *Logit*, der pro Kilogramm um diesen Wert steigt.
 Verständlicher wird das Modell, wenn wir es nach Wahrscheinlichkeiten fragen.
 Wie wahrscheinlich ist es, dass ein Adelie-Pinguin mit 3.0, 3.5, 4.0 bzw. 4.5 kg ein Männchen ist?
 
-Von Hand geht das so, hier für 4.0 kg mit den Punktschätzern: Erst den linearen Prädiktor aus @thm-m-sex-masse berechnen, dann mit der logistischen Funktion (@thm-inv-logit) in eine Wahrscheinlichkeit umrechnen.
+Von Hand geht das so, hier für 4.0 kg mit den Punktschätzern: Erst den linearen Prädiktor aus @thm-m-sex-masse berechnen, 
+dann mit der logistischen Funktion (@thm-inv-logit) in eine Wahrscheinlichkeit umrechnen.
 
 ```{r}
 L <- coef(m_sex_masse)[1] +
   coef(m_sex_masse)[2] * (4.0 - mean(adelie$body_mass_kg))
-plogis(L) |> unname()
+plogis(L) |> unname()  # Name entfernen, nur die Zahl lassen
 ```
 
 Damit nutzen wir aber nur *einen* Wert pro Parameter und ignorieren die Ungewissheit.
@@ -715,7 +711,7 @@ p_post <- posterior_epred(m_sex_masse, newdata = neue_pinguine)
 dim(p_post)  # Zeilen: Stichproben; Spalten: neue Pinguine
 ```
 
-Wie gewohnt fassen wir jede Spalte zusammen, s. @tbl-pred-sex.
+Mit `apply(p_post, 2, ...)` fassen wir jede Spalte der Matrix einzeln zusammen (`2` steht für Spalten, `1` stünde für Zeilen), s. @tbl-pred-sex.
 
 ```{r}
 pred_sex <-
@@ -776,13 +772,13 @@ gitter |>
   tufte_aus()
 ```
 
-Schneller geht es mit `easystats`: `estimate_relation(m_sex_masse) |> plot()` zeichnet eine ähnliche Abbildung in einer Zeile.
+Schneller geht es mit  `estimate_relation(m_sex_masse) |> plot()` zeichnet eine ähnliche Abbildung in einer Zeile.
 
 
 ### Wo kippt die Vorhersage?
 
 Bei welchem Gewicht sind beide Geschlechter gleich wahrscheinlich?
-Dort ist $p = 0.5$, der Logit also 0. Setzt man das in den linearen Prädiktor von @thm-m-sex-masse ein, folgt @eq-kipppunkt:
+Dort ist $p = 0.5$, der Logit also 0. Setzt man das in das linearen Modell von @thm-m-sex-masse ein, folgt @eq-kipppunkt:
 
 $$0 = \beta_0 + \beta_1 \cdot \text{mass-c} \quad \Leftrightarrow \quad \text{mass-c} = -\frac{\beta_0}{\beta_1}$$ {#eq-kipppunkt}
 
@@ -796,8 +792,7 @@ m_sex_masse_post |>
   summarise(
     grenze = median(grenze_kg),
     lo = quantile(grenze_kg, .025),
-    hi = quantile(grenze_kg, .975)) |>
-  display()
+    hi = quantile(grenze_kg, .975))
 ```
 
 Adelie-Pinguine, die schwerer als etwa `r dez(grenze_kg, 2)` kg sind, sind laut Modell eher Männchen.
@@ -838,7 +833,7 @@ Das *Odds Ratio* (Chancenverhältnis, OR) ist das Verhältnis zweier Odds.
 In der logistischen Regression gibt $e^{\beta_1}$ an, um welchen *Faktor* sich die Odds verändern, wenn die UV um eine Einheit steigt. $\square$
 :::
 
-Warum $e^{\beta_1}$? Weil eine Addition auf der Log-Skala einer Multiplikation auf der ursprünglichen Skala entspricht (@thm-potenzregeln), s. @eq-odds-faktor (die Odds sind nach @def-logit die Exponentialfunktion des Logits):
+Warum $e^{\beta_1}$? Weil eine Addition auf der Log-Skala einer Multiplikation auf der ursprünglichen Skala entspricht, s. @eq-odds-faktor (die Odds sind nach @def-logit die Exponentialfunktion des Logits):
 
 $$\text{Odds}(x + 1) = e^{\beta_0 + \beta_1 (x+1)} = e^{\beta_0 + \beta_1 x} \cdot e^{\beta_1} = \text{Odds}(x) \cdot e^{\beta_1}$$ {#eq-odds-faktor}
 
@@ -852,8 +847,7 @@ m_sex_masse_post |>
   summarise(
     or = median(or_100g),
     lo = quantile(or_100g, .025),
-    hi = quantile(or_100g, .975)) |>
-  display()
+    hi = quantile(or_100g, .975))
 ```
 
 Mit je 100 Gramm mehr Gewicht verdoppeln sich also in etwa die Odds, dass ein Adelie-Pinguin ein Männchen ist.
@@ -904,11 +898,11 @@ Achtung: Ein relatives Risiko ist das Verhältnis zweier *Wahrscheinlichkeiten*,
 Bei seltenen Ereignissen sind beide fast gleich; beim Anstieg von 20 % auf 40 % beträgt das Odds Ratio dagegen $\frac{0.4/0.6}{0.2/0.8} \approx 2.7$. $\square$
 :::
 
-::: {.callout-tip}
+<!-- ::: {.callout-tip}
 Faustregel [@gelman2021]: $\beta_1/4$ ist ungefähr der *größtmögliche* Anstieg der Wahrscheinlichkeit, wenn die UV um eine Einheit steigt.
 Die Regel taugt nur für kleine Effekte, denn eine Wahrscheinlichkeit kann nicht um mehr als 1 steigen.
 Für 100 Gramm ergibt sich $`r dez(b1 / 10, 2, mathe = TRUE)`/4 \approx `r dez(b1 / 40, 2, mathe = TRUE)`$, also höchstens etwa `r dez(b1 / 40 * 100, 0)` Prozentpunkte.
-:::
+::: -->
 
 
 ### Vorsicht, Kausalität
@@ -958,7 +952,7 @@ m_sex_alle <-
 ```
 
 ```{r}
-coef(m_sex_alle)
+coef(m_sex_alle)  # Punktschätzer
 ```
 
 Nanu? Der Koeffizient ist von `r dez(b1, 2)` auf `r dez(coef(m_sex_alle)[2], 2)` geschrumpft.
@@ -1099,7 +1093,7 @@ mean(adelie$body_mass_kg) -
   unname((b["(Intercept)"] + b["speciesGentoo"]) / b["body_mass_kg_c"])
 ```
 
-Ab etwa `r dez(grenze_gentoo)` kg ist ein Gentoo eher ein Männchen.
+Ab etwa `r dez(grenze_gentoo)` kg ist ein Gentoo eher ein Männchen.^[`unname()` entfernt den Namen eines Werts (hier `"(Intercept)"` aus `coef()`), sodass in folgenden Schritten mit der reinen Zahl weitergearbeitet werden kann.]
 :::
 
 
@@ -1162,6 +1156,38 @@ So schließt sich der Kreis von den ersten Bayes-Modellen zur Regression.
 :::
 
 
+:::{#exr-globus-stan-glm}
+### Globusversuch mit `stan_glm()` nachrechnen
+Rechnen Sie den Globusversuch (6-mal Wasser, 3-mal Land) aus Kapitel 5 als logistische Regression ohne UV mit `stan_glm()` nach:
+
+a) Erstellen Sie einen kleinen Tibble mit `w = 6` und `l = 3` und passen Sie das Modell `cbind(w, l) ~ 1` mit `prior_intercept = normal(0, 1.5)` an.
+b) Rechnen Sie den geschätzten Achsenabschnitt $\beta_0$ sowie das 95-%-Intervall in Wahrscheinlichkeiten (Wasseranteil) um. $\square$
+:::
+
+::: {.callout-tip appearance="minimal" collapse="true"}
+### Lösung
+
+```{r}
+globus <- tibble(w = 6, l = 3)
+
+m_globus <-
+  stan_glm(
+    cbind(w, l) ~ 1,
+    family = binomial(),
+    prior_intercept = normal(0, 1.5),
+    seed = 42,
+    refresh = 0,
+    data = globus)
+
+plogis(coef(m_globus)) |> unname()
+plogis(as.matrix(m_globus)) |> quantile(c(.025, .5, .975))
+```
+
+Der geschätzte Wasseranteil liegt bei rund 0.65 (95-%-Intervall: etwa 0.37 bis 0.88).
+Wegen der leicht informativen Priori-Verteilung `normal(0, 1.5)` (die Werte um 0.5 bevorzugt) fällt der Median etwas kleiner aus als bei der Gleichverteilung in der Bayesbox ($6/9 \approx 0.67$).
+:::
+
+
 
 ## Modellgüte und ROPE
 
@@ -1177,8 +1203,7 @@ adelie |>
   mutate(
     p = fitted(m_sex_masse),
     vorhersage = ifelse(p > 0.5, 1, 0)) |>
-  summarise(trefferquote = mean(vorhersage == maennlich)) |>
-  display()
+  summarise(trefferquote = mean(vorhersage == maennlich))
 ```
 
 ```{r}
@@ -1216,7 +1241,15 @@ Werte aus logistischen Regressionen sollte man nicht direkt mit denen aus linear
 Auch das ROPE-Verfahren (@sec-rope) funktioniert wie gewohnt:
 
 ```{r}
-rope(m_sex_masse) |> display()
+#| results: hide
+rope(m_sex_masse)
+```
+
+```{r}
+#| echo: false
+rope(m_sex_masse) |>
+  select(-Effects, -Component) |>
+  display()
 ```
 
 Für logistische Modelle wählt `rope()` automatisch andere Grenzen, nämlich $\pm 0.18$ auf der *Logit-Skala*.
@@ -1278,6 +1311,8 @@ quiz_logist_files <- list(
   "exr/breite-priori-logit-skala-schoice/breite-priori-logit-skala-schoice.Rmd",
   "exr/logit-grenzwert-berechnen-schoice/logit-grenzwert-berechnen-schoice.Rmd",
   "exr/odds-ratio-interpretation-schoice/odds-ratio-interpretation-schoice.Rmd",
+  "exr/warum-exp-beta1-schoice/warum-exp-beta1-schoice.Rmd",
+  "exr/odds-ratio-konstant-schoice/odds-ratio-konstant-schoice.Rmd",
   "exr/odds-verdoppeln-wahrscheinlichkeit-schoice/odds-verdoppeln-wahrscheinlichkeit-schoice.Rmd",
   "exr/trefferquote-nullmodell-schoice/trefferquote-nullmodell-schoice.Rmd"
 )
