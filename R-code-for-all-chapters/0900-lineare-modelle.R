@@ -393,7 +393,7 @@ p_post_at <-
                color = dunkelgrau, linewidth = 1.2) +
   geom_text(data = m_adelie_masse_c_post_long_summary |> 
               mutate(farbe_text = okabe_text[1:4]),
-            aes(x = m, y = Inf, label = paste(sub(".", ",", Masse, fixed = TRUE), "kg"), color = farbe_text),
+            aes(x = m, y = Inf, label = paste(Masse, "kg"), color = farbe_text),
             vjust = 1.2, fontface = "bold") +
   scale_fill_manual(values = farben_masse, guide = "none") +
   scale_color_identity() +
@@ -487,7 +487,6 @@ mu42 |>
   xlab(expression(mu["flipper | mass = 4.2"])) +
   scale_x_continuous(limits = c(186, 198))
 
-#|echo: false
 mu42 |>
   eti(ci = .9)
 

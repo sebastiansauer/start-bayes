@@ -217,8 +217,8 @@ gg_exp <- function(r, max_x = NULL, probs = c(0.05, .25, .50, .75, .95)) {
              aes(x = q,
                  label = sprintf("%.2f", prob),
                  y = prob),
-             size = 5,
-             direction = "x",
+             size = 3.5,
+             direction = "y",
              seed = 42) +
     ohne_y_achse() +
     theme(plot.margin = margin(2, 4, 2, 4))
@@ -227,11 +227,11 @@ gg_exp <- function(r, max_x = NULL, probs = c(0.05, .25, .50, .75, .95)) {
 
 ojs_define(farbe_flaeche = mittelgrau)
 
-gg_exp(r = 2) + labs(subtitle = "lambda = 2")
-gg_exp(r = 1) + labs(subtitle = "lambda = 1")
-gg_exp(r = 1/2) + labs(subtitle = "lambda = 1/2")
-gg_exp(r = 1/4) + labs(subtitle = "lambda = 1/4")
-gg_exp(r = 1/8) + labs(subtitle = "lambda = 1/8")
+gg_exp(r = 2) + labs(title = NULL)
+gg_exp(r = 1) + labs(title = NULL)
+gg_exp(r = 1/2) + labs(title = NULL)
+gg_exp(r = 1/4) + labs(title = NULL)
+gg_exp(r = 1/8) + labs(title = NULL)
 
 qexp(p = c(0.025, .975), rate = 1/8)
 

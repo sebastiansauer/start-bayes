@@ -155,7 +155,7 @@ ggline(bayesbox_6w_9v , x = "p_grid", y = "post")
 
 ::: {.content-visible when-format="html"}
 
-Abb. @fig-post1b zeigt die resultierende Bayesbox;
+@fig-post1b zeigt die resultierende Bayesbox;
 vor allem ist die Post-Verteilung wichtig.
 
 ```{r}
@@ -180,7 +180,7 @@ p_d
 :::
 
 ::: {.content-visible unless-format="html"}
-Abb. @fig-post1a zeigt die resultierende Bayesbox (s. @exm-globus69);
+@fig-post1a zeigt die resultierende Bayesbox (s. @exm-globus69);
 vor allem ist die Post-Verteilung wichtig.
 ```{r}
 #| echo: false
@@ -717,9 +717,8 @@ B. nach Parameterwerten (Quantilen, q)
 - Welcher Wert wird mit 95 % Wahrscheinlichkeit nicht überschritten?
 - Mit 5 % Wahrscheinlichkeit liegt der Parameterwert nicht unter welchem Wert?
 - Welcher Parameterwert hat die höchste Wahrscheinlichkeit?
-- Wie ungewiss ist das Modell über die Parameterwerte?
+- Wie ungewiss ist das Modell über die Parameterwerte? $\square$
 
-$\square$
 :::
 
 
@@ -1069,7 +1068,7 @@ Mit einer Wahrscheinlichkeit von 90 % ist der kleinste zu erwartende Wasserant
 
 ### Perzentilintervall (PI)
 
-Intervalle (Bereiche), die die "abzuschneidende" Wahrscheinlichkeitsmasse hälftig auf die beiden Ränder aufteilen, nennen wir *Perzentilintervalle* (PI) oder (synonym) *Equal-Tails-Intervalle* (ETI), s. Abb. @fig-eti-hdi.^[Hier auf Basis  der Post-Verteilung `samples_6w_9v`.] Es sind eine bestimmte Art von Konfidenzintervallen. $\square$
+Intervalle (Bereiche), die die "abzuschneidende" Wahrscheinlichkeitsmasse hälftig auf die beiden Ränder aufteilen, nennen wir *Perzentilintervalle* (PI) oder (synonym) *Equal-Tails-Intervalle* (ETI), s. @fig-eti-hdi.^[Hier auf Basis  der Post-Verteilung `samples_6w_9v`.] Es sind eine bestimmte Art von Konfidenzintervallen. $\square$
 :::
 
 
@@ -1240,7 +1239,34 @@ farbe = "#0072B2"
 :::
 
 ::: {.content-visible unless-format="html"}
-![Quantile in 10%-Schriten durch die Verteilung von `bayesbox_g100_samples`](img/p_deciles-static.png){#fig-quantiles-anim width=90% fig-alt="Zehn kleine Panels mit derselben eingipfligen Dichtekurve über p_grid; in jedem markiert eine senkrechte Linie ein Dezil, von Dezil 1 links im Anstieg der Kurve bis Dezil 10 am rechten Rand."}
+::: {#fig-quantiles-anim}
+
+```{r}
+#| echo: false
+#| fig-width: 7
+#| fig-height: 3.6
+#| out-width: 100%
+#| fig-alt: "Zehn kleine Panels mit derselben eingipfligen Dichtekurve über dem Wasseranteil; in jedem ist die Fläche bis zum jeweiligen Quantil (10 % bis 100 %) blau gefüllt. Mit steigendem Quantil wandert die Grenze von links im Anstieg der Kurve bis zum rechten Rand."
+d_dezile <-
+  tibble(prozent = seq(10, 100, by = 10),
+         q = quantile(bayesbox_g100_samples$p_grid, probs = prozent / 100),
+         dezil = factor(paste0(prozent, "%"), levels = paste0(prozent, "%")))
+
+d_dezile |>
+  cross_join(select(bayesbox_g100, p_grid, post)) |>
+  ggplot(aes(x = p_grid, y = post)) +
+  geom_area(data = \(d) filter(d, p_grid <= q), fill = blue) +
+  geom_line() +
+  facet_wrap(~ dezil, ncol = 5) +
+  scale_x_continuous(breaks = c(0, .5, 1), labels = c("0", "0.5", "1")) +
+  labs(x = "Wasseranteil", y = NULL) +
+  ohne_gitter() +
+  ohne_y_achse()
+```
+
+Quantile in 10-%-Schritten durch die Verteilung von `bayesbox_g100_samples`
+
+:::
 :::
 
 ### Schiefe Posteriori-Verteilungen sind möglich
@@ -1289,7 +1315,7 @@ samples_3w_3v |>
 
 
 
-Hier z. B. ein 50 %-Perzentilintervall, s. Abb. @fig-schief, (a).
+Hier z. B. ein 50 %-Perzentilintervall, s. @fig-schief, (a).
 
 
 
@@ -1426,7 +1452,7 @@ Der wahrscheinlichste Parameterwert ($1$) *ist* im HDI enthalten, was Sinn macht
 Bei einem HDI sind die abgeschnittenen Ränder *nicht* mehr gleich groß,
 im Sinne davon, dass sie nicht (zwangsläufig) die gleiche Wahrscheinlichkeitsmasse enthalten.
 Beim PI ist die Wahrscheinlichkeitsmasse in diesen Rändern hingegen gleich groß.
-Je unsymmetrischer die Verteilung, desto weiter liegen die Punktschätzer (von $\pi$) auseinander (und umgekehrt), s. Abb. @fig-post-pointestimates.
+Je unsymmetrischer die Verteilung, desto weiter liegen die Punktschätzer (von $\pi$) auseinander (und umgekehrt), s. @fig-post-pointestimates.
 Umgekehrt sind Mittelwert, Median und Modus identisch bei einer punktsymmetrischen Verteilung wie einer Normalverteilung.
 
 

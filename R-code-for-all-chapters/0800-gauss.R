@@ -118,9 +118,12 @@ p_m_adelie_post <-
   aes(x = mu, y = sigma) +
   geom_point(alpha = .1) +
   labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"),
-       y = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"))
+       y = expression("Streuung [mm] (" * sigma * ")"))
 
+# y-Titel hier ausnahmsweise an der Achse: über dem Panel steht die Randverteilung
+op <- options(y_label_oben = FALSE)
 p10 <- ggExtra::ggMarginal(p_m_adelie_post, type = "density")
+options(op)
 
 p20 <- 
   m_adelie_post |> 
@@ -217,6 +220,17 @@ m_adelie_neue_prioris_tibble |>
   ggplot(aes(x = `(Intercept)`)) +  # Aus dem Paket `ggplot2`
   geom_histogram() +
   labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), y = "Häufigkeit")
+
+# m_adelie_neue_prioris_tibble |>
+#   gghistogram(x = "`(Intercept)`", fill = mittelgrau, color = "white") +
+#   labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"),
+#        y = "Häufigkeit")
+
+m_adelie_neue_prioris_tibble |>
+  ggplot(aes(x = `(Intercept)`)) +
+  geom_histogram() +
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), 
+       y = "Häufigkeit")
 
 m_adelie |> as_tibble() |> head()
 

@@ -200,6 +200,8 @@ s. @fig-adelie-dens.
 
 ```{r}
 #| label: fig-adelie-dens
+#| fig-width: 7
+#| out-width: 100%
 #| fig-cap: Verteilungen der Variablen im Adelie-Datensatz. Schnabel- und Flossenlänge sind recht symmetrisch bzw. annähernd normalverteilt, die Körpermasse ist leicht rechtsschief.
 #| fig-alt: "Drei Dichtediagramme nebeneinander mit Rug-Strichen für die Rohwerte der Adelie-Pinguine: Schnabellänge (bill_length_mm) mit Gipfel um 38 mm; Körpermasse (body_mass_kg) mit Gipfel um 3.6 kg; Flossenlänge (flipper_length_mm) mit Gipfel um 190 mm. Alle drei Kurven sind eingipflig; Schnabel- und Flossenlänge sind recht symmetrisch, die Körpermasse ist leicht rechtsschief."
 
@@ -517,9 +519,12 @@ p_m_adelie_post <-
   aes(x = mu, y = sigma) +
   geom_point(alpha = .1) +
   labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"),
-       y = expression("Streuung der Flossenlänge [mm] (" * sigma * ")"))
+       y = expression("Streuung [mm] (" * sigma * ")"))
 
+# y-Titel hier ausnahmsweise an der Achse: über dem Panel steht die Randverteilung
+op <- options(y_label_oben = FALSE)
 p10 <- ggExtra::ggMarginal(p_m_adelie_post, type = "density")
+options(op)
 
 p20 <- 
   m_adelie_post |> 
@@ -940,6 +945,8 @@ da Spaltennamen in R nicht mit Sonderzeichen anfangen dürfen (sondern mit Buchs
 Daher müssen wir den Namen mit "Samthandschuhen" anpacken. 
 Auf Errisch sind das die Backticks, die wir um den Namen rumwickeln müssen, s. die folgende Syntax und @fig-adelie-mu-hist.
 
+::::: {.content-visible when-format="html"}
+
 ::::{#fig-adelie-mu-hist}
 
 ::: panel-tabset
@@ -967,6 +974,36 @@ m_adelie_neue_prioris_tibble |>
 Posteriori-Verteilung der mittleren Flossenlänge $\mu$ der Adelie-Pinguine (Modell `m_adelie_neue_prioris`), einmal mit `{ggpubr}` und einmal mit `{ggplot2}` erstellt
 
 ::::
+
+:::::
+
+<!-- PDF: Das panel-tabset im #fig-Div waere ein zu grosser Float (Beschriftung
+fiel aus der Seite). Im Druck daher beide Codes, aber nur ein Diagramm. -->
+
+::::: {.content-visible unless-format="html"}
+
+```{r}
+#| eval: false
+#| lst-cap: "Histogramm mit `{ggpubr}`"
+m_adelie_neue_prioris_tibble |> 
+  gghistogram(x = "`(Intercept)`", fill = mittelgrau, color = "white") +
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), 
+       y = "Häufigkeit")
+```
+
+```{r}
+#| label: fig-adelie-mu-hist
+#| lst-cap: "Histogramm mit `{ggplot2}`"
+#| fig-cap: "Posteriori-Verteilung der mittleren Flossenlänge $\\mu$ der Adelie-Pinguine (Modell `m_adelie_neue_prioris`), erstellt mit `{ggplot2}`; mit `{ggpubr}` sieht das Diagramm praktisch gleich aus"
+#| fig-alt: "Histogramm der Post-Stichproben der mittleren Flossenlänge μ (x-Achse) mit Häufigkeit (y-Achse): symmetrisch und glockenförmig mit Gipfel bei etwa 190 mm."
+m_adelie_neue_prioris_tibble |>
+  ggplot(aes(x = `(Intercept)`)) +
+  geom_histogram() +
+  labs(x = expression("Mittelwert der Flossenlänge [mm] (" * mu * ")"), 
+       y = "Häufigkeit")
+```
+
+:::::
 
 Als Ausblick: Ein Vergleich mehrerer Priori-Werte wäre auch nützlich, 
 um ein skeptisches Publikum von der Wahl (bzw. der Indifferenz) der gewählten Priori-Werte zu überzeugen.

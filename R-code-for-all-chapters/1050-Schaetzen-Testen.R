@@ -47,15 +47,18 @@ rope(m_penguins_species) |>
   print_md()
 
 plot(rope(m_penguins_species)) +
-  scale_fill_intervall()
+  scale_fill_intervall() +
+  labs(title = NULL, x = "Mögliche Parameterwerte", y = NULL)
 
 parameters(m_penguins_species) |> 
   plot() +
   geom_rect(aes(xmin = 0-80, xmax = 0+80, ymin = -Inf, ymax = Inf),
-              fill = blue, alpha = 0.2, color = NA)
+              fill = blue, alpha = 0.2, color = NA) +
+  labs(x = "Koeffizient", y = NULL)
 
 plot(rope(m_penguins_species, range = c(-200, 200))) +
-  scale_fill_intervall()
+  scale_fill_intervall() +
+  labs(title = NULL, x = "Mögliche Parameterwerte", y = NULL)
 
 rope(m_penguins_species, range = c(-500, 500), ci = .89, ci_method = "HDI") |>
   dplyr::select(-Effects, -Component, -CI) |>

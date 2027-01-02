@@ -117,7 +117,16 @@
   BoldItalicFeatures={RawFeature={fallback=emojifallback;axis={wght=700}}}
 ]
 \setsansfont{Lato}[RawFeature={fallback=emojifallback}]
-\setmonofont{Roboto}[RawFeature={fallback=emojifallback}]
+% Schreibmaschinenschrift: muss dicktengleich sein, sonst stehen die Spalten der
+% R-Ausgaben nicht untereinander (Roboto ist es nicht). Schmaler Schnitt und
+% Scale=0.89: Die R-Ausgabe (77 Zeichen, options(width) in _common.R, plus "## ")
+% passt genau in den Satzspiegel.
+\setmonofont{NotoSansMono-Condensed}[
+  Extension=.ttf,
+  BoldFont=NotoSansMono-CondensedBold,
+  Scale=0.89,
+  RawFeature={fallback=emojifallback}
+]
 
 
 \definecolor{ycol}{RGB}{230,159,0}
@@ -173,7 +182,9 @@
     \addcontentsline{toc}{part}{#1}%
   \fi
   \markboth{}{}%
-  \clearpage
+  % Kein \clearpage hier: \part hat die neue Seite schon begonnen; ein weiterer
+  % Umbruch erzeugte vor jedem Teil eine leere Seite, auf die zudem das
+  % Inhaltsverzeichnis zeigte.
   \thispagestyle{empty} % <-- removes page number
   {\centering
     \interlinepenalty \@M
@@ -221,12 +232,34 @@
 \AtBeginDocument{%
   \@ifundefined{codelisting}{}{%
     \renewenvironment{codelisting}[1][]%
-      {\par\addvspace{\medskipamount}\Needspace{6\baselineskip}%
+      {\par\if@nobreak\else\addvspace{\medskipamount}\Needspace{6\baselineskip}\fi%
        \def\@captype{codelisting}\let\centering\relax}%
       {\par\addvspace{\medskipamount}}%
   }%
 }
 \makeatother
+
+
+% Keine verwaisten Köpfe am Seitenende: Überschriften, Beispiele/Definitionen/
+% Übungen und Kästen beginnen auf der nächsten Seite, wenn darunter nicht noch
+% ein paar Zeilen Inhalt passen. \if@nobreak: direkt unter einer Überschrift kein
+% weiterer Umbruch (sonst bliebe die Überschrift allein stehen).
+\makeatletter
+\newcommand*{\platzfuer}[1]{\par\if@nobreak\else\Needspace{#1\baselineskip}\fi}
+\newcommand*{\platzkopf}[1]{\platzfuer{10}}
+\AddtoDoHook{heading/preinit/section}{\platzkopf}
+\AddtoDoHook{heading/preinit/subsection}{\platzkopf}
+\AddtoDoHook{heading/preinit/subsubsection}{\platzkopf}
+\AtBeginDocument{%
+  \@for\umg:=theorem,definition,exercise,example\do{%
+    \@ifundefined{\umg}{}{%
+      \expandafter\AtBeginEnvironment\expandafter{\umg}{\platzfuer{5}}}}%
+  \@ifpackageloaded{tcolorbox}{%
+    \AtBeginEnvironment{tcolorbox}{\platzfuer{12}}}{}%
+}
+\makeatother
+% Literaturverzeichnis eine Stufe kleiner
+\AtBeginEnvironment{CSLReferences}{\small}
 
 
 % Kästen mit schlichtem Kopf (v. a. "Lösung"): Quarto setzt deren Überschrift

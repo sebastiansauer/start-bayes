@@ -42,7 +42,7 @@ plot_titanic_anteil <- function(var, xlab = NULL, x_labels = waiver()) {
     mutate(
       anteil = n / sum(n),
       status = if_else(Survived == "1", "überlebt", "gestorben"),
-      label = sprintf("%s %.2f", status, anteil),
+      label = sprintf("%s\n%.2f", status, anteil),
       textfarbe = balken_textfarbe(if_else(Survived == "1", blue, orange))
     ) |>
     ungroup()
@@ -53,7 +53,8 @@ plot_titanic_anteil <- function(var, xlab = NULL, x_labels = waiver()) {
       aes(label = label, color = textfarbe),
       position = position_stack(vjust = 0.5),
       fontface = "bold",
-      size = 3.6
+      lineheight = 0.9,
+      size = 3.2
     ) +
     referenzlinie(yintercept = prop_surv, colour = dunkelgrau) +
     annotate(

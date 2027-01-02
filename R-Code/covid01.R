@@ -37,12 +37,12 @@ d2 <- ungroup(d2)
 plot_covid1 <-
   tufte_bars(d2, "Land", "people_fully_vaccinated_per_hundred",
              sprintf("%.1f", d2$people_fully_vaccinated_per_hundred),
-             x_lab = "Land: Anteil vollständig Geimpfter (je 100 Einwohner)")
+             x_lab = "Vollständig Geimpfte je 100 Einwohner")
 
 
 plot_covid2 <-
   tufte_bars(d2, "Land", "total_deaths_per_million",
              sprintf("%.0f", d2$total_deaths_per_million),
-             x_lab = "Land: Corona-Tote (je Million Einwohner)")
+             x_lab = "Corona-Tote je Million Einwohner")
 
 

@@ -333,6 +333,22 @@ plot(eti_80) +
 
 ojs_define(post_grid = bayesbox_g100 |> dplyr::select(p = p_grid, post))
 
+d_dezile <-
+  tibble(prozent = seq(10, 100, by = 10),
+         q = quantile(bayesbox_g100_samples$p_grid, probs = prozent / 100),
+         dezil = factor(paste0(prozent, "%"), levels = paste0(prozent, "%")))
+
+d_dezile |>
+  cross_join(select(bayesbox_g100, p_grid, post)) |>
+  ggplot(aes(x = p_grid, y = post)) +
+  geom_area(data = \(d) filter(d, p_grid <= q), fill = blue) +
+  geom_line() +
+  facet_wrap(~ dezil, ncol = 5) +
+  scale_x_continuous(breaks = c(0, .5, 1), labels = c("0", "0.5", "1")) +
+  labs(x = "Wasseranteil", y = NULL) +
+  ohne_gitter() +
+  ohne_y_achse()
+
 bayesbox_3w_3v <-  # Bayesbox basteln
   tibble(p_grid = seq(0,1, by = .01),
          prior = 1) |> 

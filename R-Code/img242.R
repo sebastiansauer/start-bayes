@@ -82,7 +82,4 @@ plot242 <- p3 +
   p2 +
   p1 +
   p4 +
-  plot_layout(ncol = 2) +
-  plot_annotation(
-    caption = "Posterior-Verteilung bei unterschiedlicher Gitterfeinheit; 6 Erfolge bei 9 Versuchen, uniforme Prior-Verteilung"
-  )
+  plot_layout(ncol = 2)

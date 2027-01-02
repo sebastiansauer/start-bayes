@@ -71,7 +71,7 @@ ggplot(kidiq) +
   scale_shape_manual(values = formen_mk, guide = "none") +
   labs(x = "Schulabschluss der Mutter (mom_hs)",
        # Schlüssel (Symbol + Farbe je Gruppe) im y-Titel, s. _common.R
-       y = paste0("IQ des Kindes (kid_score); Mutter ",
+       y = paste0("IQ des Kindes (kid_score);<br>Mutter ",
                   gruppen_schluessel(c("ohne", "mit"), farben_mk, formen_mk),
                   " Schulabschluss"))
 
@@ -79,11 +79,13 @@ ggplot(kidiq) +
 # rope(m_kid_hs, range = c(-5, 5))
 
 rope(m_kid_hs, range = c(-5, 5)) |> plot() +
-  scale_fill_intervall()
+  scale_fill_intervall() +
+  labs(title = NULL, x = "Mögliche Parameterwerte", y = NULL)
 parameters(m_kid_hs) |> 
   plot() +
   geom_rect(aes(xmin = 0-2, xmax = 0+2, ymin = -Inf, ymax = Inf),
-              fill = blue, alpha = 0.2, color = NA)
+              fill = blue, alpha = 0.2, color = NA) +
+  labs(x = "Koeffizient", y = NULL)
 
 m_kid_hs_post <-
   m_kid_hs |> 
@@ -195,10 +197,10 @@ ggplot(as.data.frame(pred), aes(x = mom_iq)) +
   scale_color_manual(values = farben_hs, guide = "none") +
   scale_fill_manual(values = farben_hs, guide = "none") +
   scale_shape_manual(values = formen_hs, guide = "none") +
-  scale_x_continuous(expand = expansion(mult = c(0.02, 0.25))) +
+  scale_x_continuous(expand = expansion(mult = c(0.02, 0.35))) +
   labs(x = "IQ der Mutter (mom_iq)",
        # Schlüssel (Symbol + Farbe je Gruppe) im y-Titel, s. _common.R
-       y = paste0("IQ des Kindes (kid_score); Mutter ",
+       y = paste0("IQ des Kindes (kid_score);<br>Mutter ",
                   gruppen_schluessel(namen_hs, farben_hs, formen_hs),
                   " Schulabschluss (mom_hs)"))
 
@@ -268,7 +270,7 @@ plot_hs_geraden <- function(modell, daten, xvar, xbereich, xlab) {
     scale_shape_manual(values = formen_hs, guide = "none") +
     scale_x_continuous(expand = expansion(mult = c(0.02, 0.25))) +
     labs(x = xlab,
-         y = paste0("IQ des Kindes (kid_score); Mutter ",
+         y = paste0("IQ des Kindes (kid_score);<br>Mutter ",
                     gruppen_schluessel(namen_hs, farben_hs, formen_hs),
                     " Schulabschluss (mom_hs)"))
 }
@@ -442,7 +444,7 @@ p1 <-
   geom_abline(intercept = coef(m_kid_iq)[1],
               slope = coef(m_kid_iq)[2],
               color = beta1col, linewidth = trend_linienbreite) +
-  labs(title = "m_kid_iq: IQ der Mutter",
+  labs(title = "m_kid_iq",
        x = "IQ der Mutter (mom_iq)", y = "IQ des Kindes (kid_score)")
 
 p2 <-
@@ -452,8 +454,8 @@ kidiq |>
   geom_abline(intercept = coef(m_kid_age)[1],
               slope = coef(m_kid_age)[2],
               color = beta1col, linewidth = trend_linienbreite) +
-  labs(title = "m_kid_age: Alter der Mutter",
-       x = "Alter der Mutter [Jahre] (mom_age)", y = "IQ des Kindes (kid_score)")
+  labs(title = "m_kid_age",
+       x = "Alter der Mutter\n[Jahre] (mom_age)", y = "IQ des Kindes (kid_score)")
 
 plots(p1, p2)
 

@@ -22,7 +22,7 @@ plot_ask_for_quantile <- function(
     ggplot(aes(x = p_grid, y = post)) +
     geom_line() +
     labs(
-      title = "Welcher Wasseranteil\nwird mit 50% Wahrscheinlichkeit\nnicht übertroffen?",
+      title = "Welcher Wasseranteil wird\nmit 50% Wahrscheinlichkeit\nnicht übertroffen?",
       x = "Wasseranteil",
       y = "Wahrscheinlichkeitsdichte"
     ) +

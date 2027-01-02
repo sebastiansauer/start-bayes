@@ -36,7 +36,7 @@ df$Label <- ifelse(
     "überlebt\n", percent(df$Prozent, accuracy = 1),
     "\n(", df$Anzahl, "/", df$Summe, ")"
   ),
-  paste0("nicht überlebt ", percent(df$Prozent, accuracy = 1))
+  paste0("gestorben ", percent(df$Prozent, accuracy = 1))
 )
 
 # Füllfarben; Textfarbe je Füllung: weiß auf Dunkelblau, fast schwarz auf Orange
@@ -52,14 +52,13 @@ plot_kausalstudie_a <-
     aes(label = Label, color = Textfarbe),
     position = position_stack(vjust = 0.5),
     lineheight = 0.9,
-    size = 3.4,
+    size = 3.2,
     fontface = "bold"
   ) +
   facet_wrap(~Gruppe) +
   scale_fill_manual(values = farben_status) +
   scale_color_identity() +
   labs(
-    x = NULL, y = NULL,
-    title = "Überlebensrate nach Geschlecht, mit/ohne Medikament"
+    x = NULL, y = NULL
   ) +
   theme_balken()

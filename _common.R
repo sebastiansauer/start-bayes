@@ -120,8 +120,19 @@ y_label_nach_oben <- function(plot) {
                  error = function(e) NULL)
   if (inherits(ti, "ggplot2::element_blank")) return(plot)
   ylab <- ggplot2::get_labs(plot)$y
-  if (is.null(ylab) || !is.character(ylab) || !nzchar(ylab[1])) return(plot)
   sub <- ggplot2::get_labs(plot)$subtitle
+  # y-Titel als Formel (expression): nur ohne vorhandenen Untertitel, da sich
+  # Formel und Text nicht zusammenkleben lassen
+  if (is.expression(ylab) || is.call(ylab)) {
+    if (!is.null(sub)) return(plot)
+    return(plot +
+      ggplot2::labs(subtitle = ylab) +
+      ggplot2::theme(axis.title.y = ggplot2::element_blank(),
+                     plot.title.position = "panel",
+                     plot.subtitle = ggplot2::element_text(
+                       hjust = 0, margin = ggplot2::margin(b = 6))))
+  }
+  if (is.null(ylab) || !is.character(ylab) || !nzchar(ylab[1])) return(plot)
   # y-Titel mit HTML (z. B. gruppen_schluessel()) per ggtext rendern
   md <- .ist_markdown(ylab[1])
   el <- if (md) ggtext::element_markdown else ggplot2::element_text

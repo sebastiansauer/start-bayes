@@ -52,11 +52,11 @@ p_ali_punktschaetzung <-
   p_ali_basis +
   annotate("text", x = Inf, y = mw_y, label = sprintf("MW: %.0f", mw_y),
            hjust = -0.15, size = 5, color = dunkelgrau) +
-  annotate("text", x = mw_x, y = Inf, label = sprintf("MW: %.0f", mw_x),
+  annotate("text", x = mw_x, y = -Inf, label = sprintf("MW: %.0f", mw_x),
            hjust = -0.1, vjust = -0.6, size = 5, color = dunkelgrau) +
   ali_beschriftung(30, 110, 2.5, -1, -0.3) +
   coord_cartesian(clip = "off") +
-  theme(plot.margin = margin(1, 3.2, 0.5, 0.5, "cm"))
+  theme(plot.margin = margin(0.2, 2.2, 0.2, 0.2, "cm"))
 
 p_ali_punktschaetzung
 
