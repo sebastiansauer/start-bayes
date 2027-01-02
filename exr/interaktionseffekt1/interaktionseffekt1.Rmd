@@ -159,8 +159,7 @@ d_five_options_with_sim_data <-
                       .f = sim_data)) %>% 
   mutate(interact_eff_sample = map_dbl(d_sim,
                                    get_interaction_sample)) %>% 
-  sample_n(size = nrow(.)) %>%  # shuffle it 
-  mutate(id = glue("Diagramm {LETTERS[1:nrow(.)]}"))
+  sample_n(size = nrow(.))  # shuffle it
 
 ```
 
@@ -169,24 +168,21 @@ d_five_options_with_sim_data <-
 
 
 
-```{r interaktionseffekt1-plot-scatter, echo = FALSE, comment = "", results = "hide", message = FALSE, fig.show='hold'}
+```{r interaktionseffekt1-plot-scatter, echo = FALSE, comment = "", results = "hide", message = FALSE, fig.width = 4, fig.asp = 0.55, fig.show = 'hide'}
 
-gg_scatter <- function(d_sim, id){
+gg_scatter <- function(d_sim){
   
   ggplot(data = d_sim) +
     aes(y = yi, x = x, color = factor(g), shape = factor(g)) +
     geom_point() +
     geom_smooth(method = "lm", se = FALSE) +
-    ggtitle(id) +
     labs(color = "Gruppe",
          shape = "Gruppe") +
     scale_x_continuous(limits = c(xmin, xmax)) +
     scale_y_continuous(limits = c(-500, + 500))
 }
 
-d_five_options_with_sim_data %>% 
-  select(d_sim, id) %>% 
-  pmap(gg_scatter)
+walk(d_five_options_with_sim_data$d_sim, ~ print(gg_scatter(.x)))
 
 
 
@@ -199,44 +195,37 @@ d_five_options_with_sim_data %>%
 Wählen Sie das Diagramm, in dem *kein* Interaktionseffekt (in der Population) vorhanden ist (bzw. wählen Sie das Diagramm, das dies am ehesten darstellt).
 
 
-Answerlist
-----------
+```{r interaktionseffekt1-questionlist, echo = FALSE, results = "asis"}
+# Jedes Diagramm steht direkt in seiner Antwortoption, damit die Zuordnung auch
+# beim Mischen der Optionen stimmt. Im PDF steht der Buchstabe der Option oben
+# neben dem Diagramm, nicht unten.
+bild_option <- function(datei) {
+  if ("pdf" %in% knitr::opts_chunk$get("dev")) {
+    paste0("\\raisebox{\\dimexpr-\\height+1.5ex\\relax}{\\includegraphics[width=7cm]{", datei, "}}")
+  } else {
+    paste0("![](", datei, "){width=3.5in}")
+  }
+}
 
-* Diagramm A
-* Diagramm B
-* Diagramm C
-* Diagramm D
-* Diagramm E
+dateien <- knitr::fig_chunk("interaktionseffekt1-plot-scatter", knitr::opts_chunk$get("dev")[1], number = 1:5)
+exams::answerlist(bild_option(dateien), markup = "markdown")
+```
 
 
 Solution
 ========
 
 
-Das Streudiagramm ``r d_five_options_with_sim_data$id[d_five_options_with_sim_data$is_correct == TRUE]`` zeigt *keinen* Interaktionseffekt.
+Ohne Interaktionseffekt verlaufen die Regressionsgeraden der beiden Gruppen (etwa) parallel. Das trifft nur auf das richtige Diagramm zu; in den übrigen unterscheiden sich die Steigungen deutlich.
 
 
 Aufgabenname: `interaktionseffekt1`
 
 
 
-```{r interaktionseffekt1-solutionlabels, include = FALSE}
-sol_lab <- ifelse(d_five_options_with_sim_data$is_correct, "Wahr", "Falsch")
+```{r interaktionseffekt1-solutionlist, echo = FALSE, results = "asis"}
+exams::answerlist(ifelse(d_five_options_with_sim_data$is_correct, "Wahr", "Falsch"), markup = "markdown")
 ```
-
-Answerlist
-----------
-
-* `r sol_lab[1]`
-* `r sol_lab[2]`
-* `r sol_lab[3]`
-* `r sol_lab[4]`
-* `r sol_lab[5]`
-
-
-
-
-
 
 
 Meta-information

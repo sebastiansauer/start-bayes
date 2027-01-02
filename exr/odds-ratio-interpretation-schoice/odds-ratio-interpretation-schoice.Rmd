@@ -12,11 +12,35 @@ Answerlist
 
 Solution
 ========
-Der Koeffizient steht auf der Logit-Skala: Pro Einheit der UV *steigt* der Logit um $\beta_1 = 0.7$. Eine Addition auf der Log-Skala entspricht einer Multiplikation auf der ursprünglichen Skala:
+Richtig ist: „Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppeln sich ungefähr die *Odds*, die Prüfung zu bestehen“.
+
+**Herleitung.** Das Modell ist nur auf der Logit-Skala linear, also für die logarithmierten Odds:
+
+$$\ln(\text{Odds}) = \beta_0 + \beta_1 x \quad \text{mit} \quad \text{Odds} = \frac{p}{1-p}$$
+
+*Schritt 1:* Ein Zehnerblock mehr bedeutet, dass $x$ um 1 steigt. Der *Logit* steigt dann um $\beta_1 = 0.7$.
+
+*Schritt 2:* Um vom Logit zu den Odds zu kommen, wendet man die e-Funktion an. Aus „plus 0.7“ wird dabei „mal $e^{0.7}$“, denn $e^{a+b} = e^a \cdot e^b$.
+
+*Schritt 3:* Die neuen Odds sind also ungefähr doppelt so groß wie die alten:
 
 $$\text{Odds}(x+1) = e^{\beta_0 + \beta_1 (x+1)} = \text{Odds}(x) \cdot e^{\beta_1} \approx \text{Odds}(x) \cdot 2.0$$
 
-Das Odds Ratio $e^{0.7} \approx 2.0$ bedeutet also: Die Odds verdoppeln sich ungefähr pro Zehnerblock. Richtig ist also „Mit jedem zusätzlichen Block von zehn Fahrstunden verdoppeln sich ungefähr die *Odds*, die Prüfung zu bestehen“.
+Der Faktor $e^{\beta_1}$ heißt *Odds Ratio*.
+
+**Zahlenbeispiel.** Angenommen, die Wahrscheinlichkeit zu bestehen beträgt anfangs 20 %. Mit dem gerundeten Faktor 2 ergibt sich:
+
+| Zusätzliche Blöcke | Logit | Odds | Wahrscheinlichkeit |
+|:------------------:|:-----:|:----:|:------------------:|
+| 0 | $-1.39$ | 0.25 | 20 % |
+| 1 | $-0.69$ | 0.5 | 33 % |
+| 2 | $0$ | 1 | 50 % |
+| 3 | $0.69$ | 2 | 67 % |
+| 4 | $1.39$ | 4 | 80 % |
+
+Beim Logit kommt in jeder Zeile derselbe Betrag hinzu (ca. 0.7), die Odds werden in jeder Zeile mit demselben Faktor multipliziert (ca. 2). Die Wahrscheinlichkeit steigt dagegen ungleichmäßig: um 13, 17, 17 und 13 Prozentpunkte.
+
+**Merksatz.** Logit *plus* $\beta_1$, Odds *mal* $e^{\beta_1}$; wie stark sich die Wahrscheinlichkeit ändert, hängt vom Ausgangswert ab.
 
 Warum die Distraktoren falsch sind:
 
